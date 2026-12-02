@@ -4675,7 +4675,12 @@ class $BudgetCategoriesTable extends BudgetCategories
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'REFERENCES categories (id) ON DELETE CASCADE'));
   @override
-  List<GeneratedColumn> get $columns => [budgetId, categoryId];
+  late final GeneratedColumnWithTypeConverter<double?, int> capAmount =
+      GeneratedColumn<int>('cap_amount', aliasedName, true,
+              type: DriftSqlType.int, requiredDuringInsert: false)
+          .withConverter<double?>($BudgetCategoriesTable.$convertercapAmountn);
+  @override
+  List<GeneratedColumn> get $columns => [budgetId, categoryId, capAmount];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4713,6 +4718,9 @@ class $BudgetCategoriesTable extends BudgetCategories
           .read(DriftSqlType.int, data['${effectivePrefix}budget_id'])!,
       categoryId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}category_id'])!,
+      capAmount: $BudgetCategoriesTable.$convertercapAmountn.fromSql(
+          attachedDatabase.typeMapping
+              .read(DriftSqlType.int, data['${effectivePrefix}cap_amount'])),
     );
   }
 
@@ -4720,17 +4728,28 @@ class $BudgetCategoriesTable extends BudgetCategories
   $BudgetCategoriesTable createAlias(String alias) {
     return $BudgetCategoriesTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $convertercapAmount =
+      const CentsConverter();
+  static TypeConverter<double?, int?> $convertercapAmountn =
+      NullAwareTypeConverter.wrap($convertercapAmount);
 }
 
 class BudgetCategory extends DataClass implements Insertable<BudgetCategory> {
   final int budgetId;
   final int categoryId;
-  const BudgetCategory({required this.budgetId, required this.categoryId});
+  final double? capAmount;
+  const BudgetCategory(
+      {required this.budgetId, required this.categoryId, this.capAmount});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['budget_id'] = Variable<int>(budgetId);
     map['category_id'] = Variable<int>(categoryId);
+    if (!nullToAbsent || capAmount != null) {
+      map['cap_amount'] = Variable<int>(
+          $BudgetCategoriesTable.$convertercapAmountn.toSql(capAmount));
+    }
     return map;
   }
 
@@ -4738,6 +4757,9 @@ class BudgetCategory extends DataClass implements Insertable<BudgetCategory> {
     return BudgetCategoriesCompanion(
       budgetId: Value(budgetId),
       categoryId: Value(categoryId),
+      capAmount: capAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(capAmount),
     );
   }
 
@@ -4747,6 +4769,7 @@ class BudgetCategory extends DataClass implements Insertable<BudgetCategory> {
     return BudgetCategory(
       budgetId: serializer.fromJson<int>(json['budgetId']),
       categoryId: serializer.fromJson<int>(json['categoryId']),
+      capAmount: serializer.fromJson<double?>(json['capAmount']),
     );
   }
   @override
@@ -4755,18 +4778,25 @@ class BudgetCategory extends DataClass implements Insertable<BudgetCategory> {
     return <String, dynamic>{
       'budgetId': serializer.toJson<int>(budgetId),
       'categoryId': serializer.toJson<int>(categoryId),
+      'capAmount': serializer.toJson<double?>(capAmount),
     };
   }
 
-  BudgetCategory copyWith({int? budgetId, int? categoryId}) => BudgetCategory(
+  BudgetCategory copyWith(
+          {int? budgetId,
+          int? categoryId,
+          Value<double?> capAmount = const Value.absent()}) =>
+      BudgetCategory(
         budgetId: budgetId ?? this.budgetId,
         categoryId: categoryId ?? this.categoryId,
+        capAmount: capAmount.present ? capAmount.value : this.capAmount,
       );
   BudgetCategory copyWithCompanion(BudgetCategoriesCompanion data) {
     return BudgetCategory(
       budgetId: data.budgetId.present ? data.budgetId.value : this.budgetId,
       categoryId:
           data.categoryId.present ? data.categoryId.value : this.categoryId,
+      capAmount: data.capAmount.present ? data.capAmount.value : this.capAmount,
     );
   }
 
@@ -4774,53 +4804,64 @@ class BudgetCategory extends DataClass implements Insertable<BudgetCategory> {
   String toString() {
     return (StringBuffer('BudgetCategory(')
           ..write('budgetId: $budgetId, ')
-          ..write('categoryId: $categoryId')
+          ..write('categoryId: $categoryId, ')
+          ..write('capAmount: $capAmount')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(budgetId, categoryId);
+  int get hashCode => Object.hash(budgetId, categoryId, capAmount);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is BudgetCategory &&
           other.budgetId == this.budgetId &&
-          other.categoryId == this.categoryId);
+          other.categoryId == this.categoryId &&
+          other.capAmount == this.capAmount);
 }
 
 class BudgetCategoriesCompanion extends UpdateCompanion<BudgetCategory> {
   final Value<int> budgetId;
   final Value<int> categoryId;
+  final Value<double?> capAmount;
   final Value<int> rowid;
   const BudgetCategoriesCompanion({
     this.budgetId = const Value.absent(),
     this.categoryId = const Value.absent(),
+    this.capAmount = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BudgetCategoriesCompanion.insert({
     required int budgetId,
     required int categoryId,
+    this.capAmount = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : budgetId = Value(budgetId),
         categoryId = Value(categoryId);
   static Insertable<BudgetCategory> custom({
     Expression<int>? budgetId,
     Expression<int>? categoryId,
+    Expression<int>? capAmount,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (budgetId != null) 'budget_id': budgetId,
       if (categoryId != null) 'category_id': categoryId,
+      if (capAmount != null) 'cap_amount': capAmount,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   BudgetCategoriesCompanion copyWith(
-      {Value<int>? budgetId, Value<int>? categoryId, Value<int>? rowid}) {
+      {Value<int>? budgetId,
+      Value<int>? categoryId,
+      Value<double?>? capAmount,
+      Value<int>? rowid}) {
     return BudgetCategoriesCompanion(
       budgetId: budgetId ?? this.budgetId,
       categoryId: categoryId ?? this.categoryId,
+      capAmount: capAmount ?? this.capAmount,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4834,6 +4875,10 @@ class BudgetCategoriesCompanion extends UpdateCompanion<BudgetCategory> {
     if (categoryId.present) {
       map['category_id'] = Variable<int>(categoryId.value);
     }
+    if (capAmount.present) {
+      map['cap_amount'] = Variable<int>(
+          $BudgetCategoriesTable.$convertercapAmountn.toSql(capAmount.value));
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4845,6 +4890,7 @@ class BudgetCategoriesCompanion extends UpdateCompanion<BudgetCategory> {
     return (StringBuffer('BudgetCategoriesCompanion(')
           ..write('budgetId: $budgetId, ')
           ..write('categoryId: $categoryId, ')
+          ..write('capAmount: $capAmount, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6745,6 +6791,251 @@ class SmsInboxItemsCompanion extends UpdateCompanion<SmsInboxItem> {
   }
 }
 
+class $ExchangeRatesTable extends ExchangeRates
+    with TableInfo<$ExchangeRatesTable, ExchangeRate> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExchangeRatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _currencyCodeMeta =
+      const VerificationMeta('currencyCode');
+  @override
+  late final GeneratedColumn<String> currencyCode = GeneratedColumn<String>(
+      'currency_code', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 3, maxTextLength: 3),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _rateToKesScaledMeta =
+      const VerificationMeta('rateToKesScaled');
+  @override
+  late final GeneratedColumn<int> rateToKesScaled = GeneratedColumn<int>(
+      'rate_to_kes_scaled', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [currencyCode, rateToKesScaled, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'exchange_rates';
+  @override
+  VerificationContext validateIntegrity(Insertable<ExchangeRate> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('currency_code')) {
+      context.handle(
+          _currencyCodeMeta,
+          currencyCode.isAcceptableOrUnknown(
+              data['currency_code']!, _currencyCodeMeta));
+    } else if (isInserting) {
+      context.missing(_currencyCodeMeta);
+    }
+    if (data.containsKey('rate_to_kes_scaled')) {
+      context.handle(
+          _rateToKesScaledMeta,
+          rateToKesScaled.isAcceptableOrUnknown(
+              data['rate_to_kes_scaled']!, _rateToKesScaledMeta));
+    } else if (isInserting) {
+      context.missing(_rateToKesScaledMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {currencyCode};
+  @override
+  ExchangeRate map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExchangeRate(
+      currencyCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}currency_code'])!,
+      rateToKesScaled: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}rate_to_kes_scaled'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $ExchangeRatesTable createAlias(String alias) {
+    return $ExchangeRatesTable(attachedDatabase, alias);
+  }
+}
+
+class ExchangeRate extends DataClass implements Insertable<ExchangeRate> {
+  final String currencyCode;
+  final int rateToKesScaled;
+  final DateTime updatedAt;
+  const ExchangeRate(
+      {required this.currencyCode,
+      required this.rateToKesScaled,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['currency_code'] = Variable<String>(currencyCode);
+    map['rate_to_kes_scaled'] = Variable<int>(rateToKesScaled);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ExchangeRatesCompanion toCompanion(bool nullToAbsent) {
+    return ExchangeRatesCompanion(
+      currencyCode: Value(currencyCode),
+      rateToKesScaled: Value(rateToKesScaled),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ExchangeRate.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExchangeRate(
+      currencyCode: serializer.fromJson<String>(json['currencyCode']),
+      rateToKesScaled: serializer.fromJson<int>(json['rateToKesScaled']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'currencyCode': serializer.toJson<String>(currencyCode),
+      'rateToKesScaled': serializer.toJson<int>(rateToKesScaled),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ExchangeRate copyWith(
+          {String? currencyCode, int? rateToKesScaled, DateTime? updatedAt}) =>
+      ExchangeRate(
+        currencyCode: currencyCode ?? this.currencyCode,
+        rateToKesScaled: rateToKesScaled ?? this.rateToKesScaled,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  ExchangeRate copyWithCompanion(ExchangeRatesCompanion data) {
+    return ExchangeRate(
+      currencyCode: data.currencyCode.present
+          ? data.currencyCode.value
+          : this.currencyCode,
+      rateToKesScaled: data.rateToKesScaled.present
+          ? data.rateToKesScaled.value
+          : this.rateToKesScaled,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExchangeRate(')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('rateToKesScaled: $rateToKesScaled, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(currencyCode, rateToKesScaled, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExchangeRate &&
+          other.currencyCode == this.currencyCode &&
+          other.rateToKesScaled == this.rateToKesScaled &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ExchangeRatesCompanion extends UpdateCompanion<ExchangeRate> {
+  final Value<String> currencyCode;
+  final Value<int> rateToKesScaled;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const ExchangeRatesCompanion({
+    this.currencyCode = const Value.absent(),
+    this.rateToKesScaled = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExchangeRatesCompanion.insert({
+    required String currencyCode,
+    required int rateToKesScaled,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : currencyCode = Value(currencyCode),
+        rateToKesScaled = Value(rateToKesScaled);
+  static Insertable<ExchangeRate> custom({
+    Expression<String>? currencyCode,
+    Expression<int>? rateToKesScaled,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (currencyCode != null) 'currency_code': currencyCode,
+      if (rateToKesScaled != null) 'rate_to_kes_scaled': rateToKesScaled,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExchangeRatesCompanion copyWith(
+      {Value<String>? currencyCode,
+      Value<int>? rateToKesScaled,
+      Value<DateTime>? updatedAt,
+      Value<int>? rowid}) {
+    return ExchangeRatesCompanion(
+      currencyCode: currencyCode ?? this.currencyCode,
+      rateToKesScaled: rateToKesScaled ?? this.rateToKesScaled,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (currencyCode.present) {
+      map['currency_code'] = Variable<String>(currencyCode.value);
+    }
+    if (rateToKesScaled.present) {
+      map['rate_to_kes_scaled'] = Variable<int>(rateToKesScaled.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExchangeRatesCompanion(')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('rateToKesScaled: $rateToKesScaled, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6767,6 +7058,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PayeeCategoryRulesTable payeeCategoryRules =
       $PayeeCategoryRulesTable(this);
   late final $SmsInboxItemsTable smsInboxItems = $SmsInboxItemsTable(this);
+  late final $ExchangeRatesTable exchangeRates = $ExchangeRatesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6785,7 +7077,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         savingsGoals,
         goalContributions,
         payeeCategoryRules,
-        smsInboxItems
+        smsInboxItems,
+        exchangeRates
       ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
@@ -11331,12 +11624,14 @@ typedef $$BudgetCategoriesTableCreateCompanionBuilder
     = BudgetCategoriesCompanion Function({
   required int budgetId,
   required int categoryId,
+  Value<double?> capAmount,
   Value<int> rowid,
 });
 typedef $$BudgetCategoriesTableUpdateCompanionBuilder
     = BudgetCategoriesCompanion Function({
   Value<int> budgetId,
   Value<int> categoryId,
+  Value<double?> capAmount,
   Value<int> rowid,
 });
 
@@ -11383,6 +11678,11 @@ class $$BudgetCategoriesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnWithTypeConverterFilters<double?, double, int> get capAmount =>
+      $composableBuilder(
+          column: $table.capAmount,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
+
   $$BudgetsTableFilterComposer get budgetId {
     final $$BudgetsTableFilterComposer composer = $composerBuilder(
         composer: this,
@@ -11433,6 +11733,9 @@ class $$BudgetCategoriesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get capAmount => $composableBuilder(
+      column: $table.capAmount, builder: (column) => ColumnOrderings(column));
+
   $$BudgetsTableOrderingComposer get budgetId {
     final $$BudgetsTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -11483,6 +11786,9 @@ class $$BudgetCategoriesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumnWithTypeConverter<double?, int> get capAmount =>
+      $composableBuilder(column: $table.capAmount, builder: (column) => column);
+
   $$BudgetsTableAnnotationComposer get budgetId {
     final $$BudgetsTableAnnotationComposer composer = $composerBuilder(
         composer: this,
@@ -11550,21 +11856,25 @@ class $$BudgetCategoriesTableTableManager extends RootTableManager<
           updateCompanionCallback: ({
             Value<int> budgetId = const Value.absent(),
             Value<int> categoryId = const Value.absent(),
+            Value<double?> capAmount = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               BudgetCategoriesCompanion(
             budgetId: budgetId,
             categoryId: categoryId,
+            capAmount: capAmount,
             rowid: rowid,
           ),
           createCompanionCallback: ({
             required int budgetId,
             required int categoryId,
+            Value<double?> capAmount = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               BudgetCategoriesCompanion.insert(
             budgetId: budgetId,
             categoryId: categoryId,
+            capAmount: capAmount,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -13250,6 +13560,156 @@ typedef $$SmsInboxItemsTableProcessedTableManager = ProcessedTableManager<
     ),
     SmsInboxItem,
     PrefetchHooks Function()>;
+typedef $$ExchangeRatesTableCreateCompanionBuilder = ExchangeRatesCompanion
+    Function({
+  required String currencyCode,
+  required int rateToKesScaled,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+typedef $$ExchangeRatesTableUpdateCompanionBuilder = ExchangeRatesCompanion
+    Function({
+  Value<String> currencyCode,
+  Value<int> rateToKesScaled,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$ExchangeRatesTableFilterComposer
+    extends Composer<_$AppDatabase, $ExchangeRatesTable> {
+  $$ExchangeRatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get currencyCode => $composableBuilder(
+      column: $table.currencyCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get rateToKesScaled => $composableBuilder(
+      column: $table.rateToKesScaled,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$ExchangeRatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExchangeRatesTable> {
+  $$ExchangeRatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get currencyCode => $composableBuilder(
+      column: $table.currencyCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get rateToKesScaled => $composableBuilder(
+      column: $table.rateToKesScaled,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ExchangeRatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExchangeRatesTable> {
+  $$ExchangeRatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get currencyCode => $composableBuilder(
+      column: $table.currencyCode, builder: (column) => column);
+
+  GeneratedColumn<int> get rateToKesScaled => $composableBuilder(
+      column: $table.rateToKesScaled, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ExchangeRatesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $ExchangeRatesTable,
+    ExchangeRate,
+    $$ExchangeRatesTableFilterComposer,
+    $$ExchangeRatesTableOrderingComposer,
+    $$ExchangeRatesTableAnnotationComposer,
+    $$ExchangeRatesTableCreateCompanionBuilder,
+    $$ExchangeRatesTableUpdateCompanionBuilder,
+    (
+      ExchangeRate,
+      BaseReferences<_$AppDatabase, $ExchangeRatesTable, ExchangeRate>
+    ),
+    ExchangeRate,
+    PrefetchHooks Function()> {
+  $$ExchangeRatesTableTableManager(_$AppDatabase db, $ExchangeRatesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExchangeRatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExchangeRatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExchangeRatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> currencyCode = const Value.absent(),
+            Value<int> rateToKesScaled = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ExchangeRatesCompanion(
+            currencyCode: currencyCode,
+            rateToKesScaled: rateToKesScaled,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String currencyCode,
+            required int rateToKesScaled,
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ExchangeRatesCompanion.insert(
+            currencyCode: currencyCode,
+            rateToKesScaled: rateToKesScaled,
+            updatedAt: updatedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable<$ExchangeRatesTable, ExchangeRate>(table),
+                    BaseReferences<_$AppDatabase, $ExchangeRatesTable,
+                        ExchangeRate>(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$ExchangeRatesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $ExchangeRatesTable,
+    ExchangeRate,
+    $$ExchangeRatesTableFilterComposer,
+    $$ExchangeRatesTableOrderingComposer,
+    $$ExchangeRatesTableAnnotationComposer,
+    $$ExchangeRatesTableCreateCompanionBuilder,
+    $$ExchangeRatesTableUpdateCompanionBuilder,
+    (
+      ExchangeRate,
+      BaseReferences<_$AppDatabase, $ExchangeRatesTable, ExchangeRate>
+    ),
+    ExchangeRate,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13282,4 +13742,6 @@ class $AppDatabaseManager {
       $$PayeeCategoryRulesTableTableManager(_db, _db.payeeCategoryRules);
   $$SmsInboxItemsTableTableManager get smsInboxItems =>
       $$SmsInboxItemsTableTableManager(_db, _db.smsInboxItems);
+  $$ExchangeRatesTableTableManager get exchangeRates =>
+      $$ExchangeRatesTableTableManager(_db, _db.exchangeRates);
 }

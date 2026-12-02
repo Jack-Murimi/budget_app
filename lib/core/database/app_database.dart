@@ -2,12 +2,14 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import '../../features/categories/models/category_system_keys.dart';
+import '../../shared/utils/currency_converter.dart';
 import 'converters/cents_converter.dart';
 import 'tables/accounts_table.dart';
 import 'tables/budget_categories_table.dart';
 import 'tables/budgets_table.dart';
 import 'tables/categories_table.dart';
 import 'tables/debts_table.dart';
+import 'tables/exchange_rates_table.dart';
 import 'tables/fuliza_records_table.dart';
 import 'tables/payee_category_rules_table.dart';
 import 'tables/recurring_transactions_table.dart';
@@ -33,6 +35,7 @@ part 'app_database.g.dart';
   GoalContributions,
   PayeeCategoryRules,
   SmsInboxItems,
+  ExchangeRates,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -41,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 24;
 
   Future<bool> _tableExists(String table) async {
     final rows = await customSelect(
@@ -84,6 +87,7 @@ class AppDatabase extends _$AppDatabase {
           );
           await _seedDefaultCategories();
           await _seedDefaultAccounts();
+          await _seedDefaultExchangeRates();
         },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
@@ -474,6 +478,18 @@ class AppDatabase extends _$AppDatabase {
                 'CREATE INDEX IF NOT EXISTS idx_transaction_splits_category_id ON transaction_splits (category_id)',
               );
             }
+          }
+          if (from < 23) {
+            if (await _tableExists('budget_categories') &&
+                !await _columnExists('budget_categories', 'cap_amount')) {
+              await m.addColumn(budgetCategories, budgetCategories.capAmount);
+            }
+          }
+          if (from < 24) {
+            if (!await _tableExists('exchange_rates')) {
+              await m.createTable(exchangeRates);
+            }
+            await _seedDefaultExchangeRates();
           }
         },
         beforeOpen: (details) async {
@@ -884,6 +900,22 @@ class AppDatabase extends _$AppDatabase {
           icon: const Value('brand_cash'),
         ),
       ]);
+    });
+  }
+
+  Future<void> _seedDefaultExchangeRates() async {
+    await batch((b) {
+      b.insertAll(
+        exchangeRates,
+        [
+          for (final entry in CurrencyConverter.defaultRatesScaled.entries)
+            ExchangeRatesCompanion.insert(
+              currencyCode: entry.key,
+              rateToKesScaled: entry.value,
+            ),
+        ],
+        mode: InsertMode.insertOrIgnore,
+      );
     });
   }
 }

@@ -101,7 +101,7 @@ class AppTheme {
 
     final surface = oled ? Colors.black : base.surface;
     final outline = base.outlineVariant.withValues(alpha: oled ? 0.5 : 0.6);
-    const radius = 20.0;
+    const radius = 16.0;
 
     return ThemeData(
       useMaterial3: true,

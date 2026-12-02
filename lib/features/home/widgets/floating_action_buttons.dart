@@ -129,13 +129,13 @@ Future<void> _openBatchPasteFlow(
         summary.totalImported,
         summary.skippedDuplicates,
       ),
-      color: Colors.green.shade700,
+      color: Theme.of(context).colorScheme.primary,
     );
   } else {
     _showMpesaToast(
       context,
       l10n.batchImportSuccess(summary.totalImported),
-      color: Colors.green.shade700,
+      color: Theme.of(context).colorScheme.primary,
     );
   }
 }
@@ -173,7 +173,7 @@ Future<void> _handleMpesaParseResult(
       _showMpesaToast(
         context,
         l10n.fulizaRepaidToast(CurrencyFormatter.format(result.amount)),
-        color: Colors.green.shade700,
+        color: Theme.of(context).colorScheme.primary,
         seconds: 5,
       );
     }

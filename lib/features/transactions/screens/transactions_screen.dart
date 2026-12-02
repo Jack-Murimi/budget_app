@@ -14,6 +14,7 @@ import '../../home/widgets/floating_action_buttons.dart';
 import '../../home/widgets/transaction_list_item.dart';
 import '../models/transaction_model.dart';
 import '../providers/transaction_providers.dart';
+import '../widgets/transactions_calendar_view.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   final bool isEmbedded;
@@ -27,6 +28,7 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   bool _searchExpanded = false;
+  bool _calendarMode = false;
 
   @override
   void initState() {
@@ -208,6 +210,20 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ),
         actions: [
           IconButton(
+            icon: Icon(
+              _calendarMode
+                  ? Icons.view_list_rounded
+                  : Icons.calendar_month_outlined,
+            ),
+            tooltip: _calendarMode
+                ? l10n.listViewTooltip
+                : l10n.calendarViewTooltip,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              setState(() => _calendarMode = !_calendarMode);
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.playlist_add_rounded),
             tooltip: l10n.batchPasteTitle,
             onPressed: () {
@@ -272,7 +288,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ],
       ),
 
-      body: Column(
+      body: _calendarMode
+          ? TransactionsCalendarView(
+              onDeleteTransaction: (txn) => _confirmDelete(context, txn),
+            )
+          : Column(
         children: [
           // Active filter chips — smooth animated reveal
           AnimatedSize(

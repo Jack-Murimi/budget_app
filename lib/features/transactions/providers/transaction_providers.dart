@@ -4,6 +4,8 @@ import '../../../core/database/app_database.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../main.dart';
 import '../../categories/providers/category_providers.dart';
+import '../../recurring/providers/recurring_providers.dart';
+import '../models/calendar_day_summary.dart';
 import '../repositories/transaction_repository.dart';
 import '../models/transaction_model.dart';
 
@@ -126,5 +128,23 @@ final filteredTransactionsProvider = Provider<AsyncValue<List<TransactionModel>>
       return true;
     }).toList();
   });
+});
+
+final calendarMonthProvider = StateProvider<DateTime>((ref) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, 1);
+});
+
+final calendarMonthDataProvider = Provider<AsyncValue<CalendarMonthData>>((ref) {
+  final month = ref.watch(calendarMonthProvider);
+  final txnsAsync = ref.watch(allTransactionsProvider);
+  final recurring = ref.watch(allRecurringProvider).valueOrNull ?? const [];
+  return txnsAsync.whenData(
+    (txns) => CalendarAggregator.aggregateMonth(
+      month: month,
+      transactions: txns,
+      recurring: recurring,
+    ),
+  );
 });
 

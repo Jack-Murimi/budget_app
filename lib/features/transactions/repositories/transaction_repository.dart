@@ -307,6 +307,9 @@ class TransactionRepository {
         final debt = await (db.select(db.debts)
               ..where((d) => d.id.equals(r.debtId)))
             .getSingleOrNull();
+        await (db.delete(db.debtRepayments)
+              ..where((row) => row.id.equals(r.id)))
+            .go();
         if (debt != null) {
           final updatedOutstanding =
               CentsConverter.toCents(debt.outstanding) +
@@ -315,10 +318,20 @@ class TransactionRepository {
               .write(DebtsCompanion(
             outstanding: Value(CentsConverter.fromCents(updatedOutstanding)),
           ));
+          if (debt.direction == 'lent' &&
+              CentsConverter.toCents(debt.principal) == 0) {
+            final remainingRepayments = await (db.select(db.debtRepayments)
+                  ..where((row) => row.debtId.equals(debt.id)))
+                .get();
+            final remainingDisbursements = await (db.select(db.transactions)
+                  ..where((row) => row.debtId.equals(debt.id)))
+                .get();
+            if (remainingRepayments.isEmpty && remainingDisbursements.isEmpty) {
+              await (db.delete(db.debts)..where((d) => d.id.equals(debt.id)))
+                  .go();
+            }
+          }
         }
-        await (db.delete(db.debtRepayments)
-              ..where((row) => row.id.equals(r.id)))
-            .go();
       }
 
       // 3. Delete the transaction itself.
@@ -345,8 +358,10 @@ class TransactionRepository {
             final amtCents = CentsConverter.toCents(txn.amount);
             final newPrincipal =
                 math.max(0, CentsConverter.toCents(debt.principal) - amtCents);
-            final newOutstanding = math.max(
-                0, CentsConverter.toCents(debt.outstanding) - amtCents);
+            final newOutstanding = debt.direction == 'lent'
+                ? CentsConverter.toCents(debt.outstanding) - amtCents
+                : math.max(
+                    0, CentsConverter.toCents(debt.outstanding) - amtCents);
             await (db.update(db.debts)..where((d) => d.id.equals(debt.id)))
                 .write(DebtsCompanion(
               principal: Value(CentsConverter.fromCents(newPrincipal)),
@@ -448,7 +463,9 @@ class TransactionRepository {
               final intCents = CentsConverter.toCents(debt.interest);
               int newOutCents;
               var newIntCents = intCents;
-              if (deltaCents > 0) {
+              if (debt.direction == 'lent') {
+                newOutCents = outCents - deltaCents;
+              } else if (deltaCents > 0) {
                 if (debt.direction == 'borrowed' && deltaCents > outCents) {
                   newIntCents += deltaCents - outCents;
                   newOutCents = 0;
@@ -482,8 +499,10 @@ class TransactionRepository {
           if (debt != null) {
             final newPrincipal = math.max(
                 0, CentsConverter.toCents(debt.principal) + deltaCents);
-            final newOutstanding = math.max(
-                0, CentsConverter.toCents(debt.outstanding) + deltaCents);
+            final newOutstanding = debt.direction == 'lent'
+                ? CentsConverter.toCents(debt.outstanding) + deltaCents
+                : math.max(
+                    0, CentsConverter.toCents(debt.outstanding) + deltaCents);
             await (db.update(db.debts)..where((d) => d.id.equals(debt.id)))
                 .write(DebtsCompanion(
               principal: Value(CentsConverter.fromCents(newPrincipal)),

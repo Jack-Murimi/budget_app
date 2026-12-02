@@ -5,15 +5,18 @@ import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/database/app_database.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/motion.dart';
+import '../providers/auto_backup_provider.dart';
 import '../providers/backup_reminder_provider.dart';
 import '../services/csv_portability_service.dart';
 import '../services/database_backup_service.dart';
 import '../services/encrypted_backup_service.dart';
+import '../services/google_drive_backup_service.dart';
 
 enum _CsvExportChoice { folder, transactions, accounts, categories }
 
@@ -25,6 +28,7 @@ class DataPortabilityScreen extends StatefulWidget {
     this.pickOpenFile,
     this.pickDirectoryPath,
     this.onBackupCompleted,
+    this.driveBackupService,
   });
 
   final AppDatabase db;
@@ -34,14 +38,49 @@ class DataPortabilityScreen extends StatefulWidget {
       pickOpenFile;
   final Future<String?> Function()? pickDirectoryPath;
   final VoidCallback? onBackupCompleted;
+  final GoogleDriveBackupService? driveBackupService;
 
   @override
   State<DataPortabilityScreen> createState() => _DataPortabilityScreenState();
 }
 
 class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
+  late final GoogleDriveBackupService _driveService =
+      widget.driveBackupService ?? GoogleDriveBackupService();
   bool _busy = false;
   String? _statusMessage;
+  String? _driveEmail;
+  CloudBackupFileInfo? _driveBackupInfo;
+
+  ProviderContainer? _maybeContainer() {
+    try {
+      return ProviderScope.containerOf(context, listen: false);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreDriveSession();
+  }
+
+  Future<void> _restoreDriveSession() async {
+    try {
+      final email = await _driveService.restoreSession();
+      if (!mounted || email == null) return;
+      setState(() => _driveEmail = email);
+      await _refreshDriveBackupInfo();
+    } catch (_) {}
+  }
+
+  Future<void> _refreshDriveBackupInfo() async {
+    try {
+      final info = await _driveService.getBackupInfo();
+      if (mounted) setState(() => _driveBackupInfo = info);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -174,6 +213,157 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
                       icon: const Icon(Icons.restore_outlined),
                       label: Text(l10n.restoreEncryptedBackup),
                     ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FadeSlideIn(
+            index: 2,
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.secondaryContainer
+                                .withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.cloud_outlined,
+                            color: theme.colorScheme.secondary,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            l10n.googleDriveBackupHeading,
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.googleDriveBackupDesc,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_driveEmail == null) ...[
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _connectDrive,
+                        icon: const Icon(Icons.login_outlined),
+                        label: Text(l10n.connectGoogleAccount),
+                      ),
+                    ] else ...[
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.account_circle_outlined,
+                            size: 18,
+                            color: theme.colorScheme.secondary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.googleAccountConnected(_driveEmail!),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _busy ? null : _disconnectDrive,
+                            child: Text(l10n.disconnectGoogleAccount),
+                          ),
+                        ],
+                      ),
+                      if (_driveBackupInfo?.modifiedTime != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.cloudBackupLastUpdated(
+                            DateFormat.yMMMd().add_jm().format(
+                                  _driveBackupInfo!.modifiedTime!,
+                                ),
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _backupToDrive,
+                        icon: const Icon(Icons.cloud_upload_outlined),
+                        label: Text(l10n.backupToGoogleDrive),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _restoreFromDrive,
+                        icon: const Icon(Icons.cloud_download_outlined),
+                        label: Text(l10n.restoreFromGoogleDrive),
+                      ),
+                      if (_maybeContainer() != null) ...[
+                        const Divider(height: 24),
+                        Builder(
+                          builder: (context) {
+                            final container = _maybeContainer()!;
+                            final auto = container.read(autoBackupProvider);
+                            return Column(
+                              children: [
+                                SwitchListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(l10n.autoDriveBackupTitle),
+                                  subtitle: Text(l10n.autoDriveBackupDesc),
+                                  value: auto.enabled,
+                                  onChanged: _busy
+                                      ? null
+                                      : (v) => _toggleAutoDrive(v),
+                                ),
+                                if (auto.enabled)
+                                  DropdownButtonFormField<int>(
+                                    initialValue: auto.intervalDays,
+                                    decoration: InputDecoration(
+                                      labelText: l10n.autoDriveBackupFrequency,
+                                      border: const OutlineInputBorder(),
+                                      isDense: true,
+                                    ),
+                                    items: [
+                                      DropdownMenuItem(
+                                        value: 1,
+                                        child: Text(l10n.autoDriveDaily),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 7,
+                                        child: Text(l10n.autoDriveWeekly),
+                                      ),
+                                    ],
+                                    onChanged: (days) async {
+                                      if (days == null) return;
+                                      await container
+                                          .read(autoBackupProvider.notifier)
+                                          .setIntervalDays(days);
+                                      if (mounted) setState(() {});
+                                    },
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ],
                   ],
                 ),
               ),
@@ -396,6 +586,118 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
       await DatabaseBackupService(widget.db).restore(snapshot);
       if (mounted) _message(l10n.backupRestored);
     }, errorMessage: l10n.couldNotRestoreBackup);
+  }
+
+  Future<void> _connectDrive() async {
+    final l10n = context.l10n;
+    try {
+      final email = await _driveService.signIn();
+      if (!mounted || email == null) return;
+      setState(() => _driveEmail = email);
+      await _refreshDriveBackupInfo();
+    } catch (e) {
+      if (mounted) _message(l10n.couldNotConnectGoogle('$e'));
+    }
+  }
+
+  Future<void> _disconnectDrive() async {
+    final l10n = context.l10n;
+    await _driveService.signOut();
+    final container = _maybeContainer();
+    if (container != null) {
+      await container.read(autoBackupProvider.notifier).disable();
+    }
+    if (!mounted) return;
+    setState(() {
+      _driveEmail = null;
+      _driveBackupInfo = null;
+    });
+    _message(l10n.googleAccountDisconnected);
+  }
+
+  Future<void> _toggleAutoDrive(bool enable) async {
+    final l10n = context.l10n;
+    final container = _maybeContainer();
+    if (container == null) return;
+    if (!enable) {
+      await container.read(autoBackupProvider.notifier).disable();
+      if (mounted) {
+        setState(() {});
+        _message(l10n.autoDriveDisabled);
+      }
+      return;
+    }
+    final passphrase = await _passphrase(
+      context,
+      l10n.createBackupTitle,
+      requireConfirmation: true,
+    );
+    if (passphrase == null || !mounted) return;
+    await container
+        .read(autoBackupProvider.notifier)
+        .enable(passphrase: passphrase);
+    if (mounted) {
+      setState(() {});
+      _message(l10n.autoDriveEnabled);
+    }
+  }
+
+  Future<void> _backupToDrive() async {
+    final l10n = context.l10n;
+    final passphrase = await _passphrase(
+      context,
+      l10n.createBackupTitle,
+      requireConfirmation: true,
+    );
+    if (passphrase == null || !mounted) return;
+
+    await _runBusy(l10n.uploadingToGoogleDrive, () async {
+      try {
+        final info = await _driveService.backup(
+          widget.db,
+          passphrase: passphrase,
+        );
+        if (mounted) setState(() => _driveBackupInfo = info);
+        _notifyBackupCompleted();
+        if (mounted) _message(l10n.googleDriveBackupSaved);
+      } catch (e) {
+        if (mounted) _message(l10n.couldNotUploadDriveBackup('$e'));
+      }
+    });
+  }
+
+  Future<void> _restoreFromDrive() async {
+    final l10n = context.l10n;
+    String? encrypted;
+    await _runBusy(l10n.downloadingFromGoogleDrive, () async {
+      try {
+        encrypted = await _driveService.downloadEncryptedBackup();
+      } catch (e) {
+        if (mounted) _message(l10n.couldNotRestoreDriveBackup('$e'));
+      }
+    });
+    if (!mounted) return;
+    if (encrypted == null) {
+      _message(l10n.cloudBackupNoneFound);
+      return;
+    }
+
+    final passphrase = await _passphrase(context, l10n.restoreBackupTitle);
+    if (passphrase == null || !mounted) return;
+
+    await _runBusy(l10n.decryptingRestoringBackup, () async {
+      try {
+        final snapshot = await _driveService.decryptBackup(
+          encrypted!,
+          passphrase: passphrase,
+        );
+        if (!mounted || !await _confirmRestore(context)) return;
+        await _driveService.applySnapshot(widget.db, snapshot);
+        if (mounted) _message(l10n.backupRestored);
+      } catch (e) {
+        if (mounted) _message(l10n.couldNotRestoreDriveBackup('$e'));
+      }
+    });
   }
 
   Future<bool> _save(String name, String data) async {

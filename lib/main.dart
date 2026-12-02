@@ -12,6 +12,9 @@ import 'features/debts/providers/debt_providers.dart';
 import 'features/fuliza/providers/fuliza_providers.dart';
 import 'features/home/screens/main_navigation_screen.dart';
 import 'features/home/widgets/floating_action_buttons.dart';
+import 'features/portability/providers/auto_backup_provider.dart';
+import 'features/portability/providers/backup_reminder_provider.dart';
+import 'features/portability/services/google_drive_backup_service.dart';
 import 'features/recurring/providers/recurring_providers.dart';
 import 'features/settings/auth_gate.dart';
 import 'features/settings/auth_service.dart';
@@ -144,6 +147,20 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
             latestFuliza: latestFuliza,
             requestPermission: true,
           );
+    } catch (_) {}
+    if (!mounted) return;
+    try {
+      final autoSettings = ref.read(autoBackupProvider);
+      final lastBackupAt = ref.read(backupReminderProvider).lastBackupAt;
+      await AutoDriveBackupCoordinator.runIfDue(
+        db: ref.read(dbProvider),
+        settings: autoSettings,
+        driveService: GoogleDriveBackupService(),
+        passphraseStore: const FlutterSecurePassphraseStore(),
+        lastBackupAt: lastBackupAt,
+        onBackedUp: (when) =>
+            ref.read(backupReminderProvider.notifier).markBackedUp(when),
+      );
     } catch (_) {}
   }
 

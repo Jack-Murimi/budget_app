@@ -11,6 +11,8 @@ import '../../categories/providers/category_providers.dart';
 import '../models/budget_model.dart';
 import '../providers/budget_providers.dart';
 import '../utils/budget_period_helper.dart';
+import '../widgets/budget_pacing_badge.dart';
+import '../widgets/budget_period_history_card.dart';
 import 'budgets_screen.dart';
 
 class BudgetDetailScreen extends ConsumerWidget {
@@ -60,6 +62,8 @@ class BudgetDetailScreen extends ConsumerWidget {
         budgetWithProgress;
     final transactionsAsync =
         ref.watch(budgetTransactionsAsyncProvider(liveBudget.budget));
+    final historyAsync =
+        ref.watch(budgetPeriodHistoryProvider(liveBudget.budget));
     final isPinned = ref.watch(pinnedBudgetIdsProvider).contains(liveBudget.id);
     final canPin = !liveBudget.isOverall && !liveBudget.isArchived;
 
@@ -146,6 +150,13 @@ class BudgetDetailScreen extends ConsumerWidget {
           FadeSlideIn(
             child: Card(
               margin: const EdgeInsets.all(16),
+              color: theme.colorScheme.surfaceContainerHigh,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: progressColor.withValues(alpha: 0.35),
+                ),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -234,6 +245,11 @@ class BudgetDetailScreen extends ConsumerWidget {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    BudgetPacingBadge(
+                      budget: liveBudget,
+                      showDayProgress: true,
+                    ),
                     if (!liveBudget.isOverall &&
                         liveBudget.categories.isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -271,6 +287,14 @@ class BudgetDetailScreen extends ConsumerWidget {
             FadeSlideIn(
               index: 1,
               child: _CategoryBreakdownCard(budget: liveBudget),
+            ),
+          if (historyAsync.valueOrNull case final history? when history.isNotEmpty)
+            FadeSlideIn(
+              index: 2,
+              child: BudgetPeriodHistoryCard(
+                period: liveBudget.period,
+                history: history,
+              ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -387,9 +411,11 @@ class BudgetDetailScreen extends ConsumerWidget {
     );
     if (result == null) return;
 
-    await ref
-        .read(budgetRepositoryProvider)
-        .updateBudget(result.companion, categoryIds: result.categoryIds);
+    await ref.read(budgetRepositoryProvider).updateBudget(
+          result.companion,
+          categoryIds: result.categoryIds,
+          categoryCaps: result.categoryCaps,
+        );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.budgetUpdated)),
@@ -522,12 +548,23 @@ class _BreakdownRow extends StatelessWidget {
     );
     final sharePercent =
         totalSpent > 0 ? (slice.spent / totalSpent * 100).round() : 0;
-    final barValue =
-        budgetLimit > 0 ? (slice.spent / budgetLimit).clamp(0.0, 1.0) : 0.0;
+    final barValue = slice.hasCap
+        ? slice.capProgress
+        : (budgetLimit > 0 ? (slice.spent / budgetLimit).clamp(0.0, 1.0) : 0.0);
+    final barColor = slice.isOverCap ? theme.colorScheme.error : catColor;
 
     final subtitleParts = <String>[
       l10n.categoryTxnCount(slice.transactionCount),
-      if (totalSpent > 0) l10n.categoryBreakdownShare(sharePercent),
+      if (slice.hasCap)
+        slice.isOverCap
+            ? l10n.categoryCapExceeded(
+                CurrencyFormatter.formatCompact(slice.spent - slice.capAmount!),
+              )
+            : l10n.categoryCapLabel(
+                CurrencyFormatter.formatCompact(slice.capAmount!),
+              )
+      else if (totalSpent > 0)
+        l10n.categoryBreakdownShare(sharePercent),
     ];
 
     return Column(
@@ -576,8 +613,11 @@ class _BreakdownRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              CurrencyFormatter.format(slice.spent),
+              slice.hasCap
+                  ? '${CurrencyFormatter.formatCompact(slice.spent)} / ${CurrencyFormatter.formatCompact(slice.capAmount!)}'
+                  : CurrencyFormatter.format(slice.spent),
               style: theme.textTheme.bodyMedium?.copyWith(
+                color: slice.isOverCap ? theme.colorScheme.error : null,
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -587,7 +627,7 @@ class _BreakdownRow extends StatelessWidget {
         const SizedBox(height: 6),
         AnimatedProgressBar(
           value: barValue,
-          color: catColor,
+          color: barColor,
           minHeight: 5,
         ),
       ],

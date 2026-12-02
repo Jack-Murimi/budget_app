@@ -203,6 +203,13 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       ref.read(categoryRepositoryProvider).getCategoryById(id);
 
   void _onDescChanged() {
+    if (_hasSystemKey(
+          CategorySystemKeys.loanRepaymentReceived,
+          'loan repayment received',
+        ) &&
+        mounted) {
+      setState(() {});
+    }
     _descDebounce?.cancel();
     _descDebounce = Timer(const Duration(milliseconds: 600), () {
       final text = _descCtrl.text.trim();
@@ -244,6 +251,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       _selectedCategory = cat;
       _categorySuggested = true;
       _selectedLoanDebtId = null;
+      _autoSelectBorrowerIfMatched();
     });
   }
 
@@ -294,7 +302,12 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   }
 
   void _onAmountChanged() {
-    if (_isSplitMode && mounted) {
+    if (!mounted) return;
+    if (_isSplitMode ||
+        _hasSystemKey(
+          CategorySystemKeys.loanRepaymentReceived,
+          'loan repayment received',
+        )) {
       setState(() {});
     }
   }
@@ -361,6 +374,30 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     });
   }
 
+  void _autoSelectBorrowerIfMatched() {
+    if (!_hasSystemKey(
+      CategorySystemKeys.loanRepaymentReceived,
+      'loan repayment received',
+    )) {
+      return;
+    }
+    final allLent = ref.read(allLentDebtsProvider).valueOrNull;
+    if (allLent == null) return;
+    final payee = _descCtrl.text.trim().toLowerCase();
+    if (payee.isNotEmpty) {
+      final match = allLent
+          .where((d) => d.debt.counterparty.trim().toLowerCase() == payee)
+          .firstOrNull;
+      if (match != null) {
+        _selectedLoanDebtId = match.debt.id;
+        return;
+      }
+    }
+    if (allLent.isEmpty) {
+      _selectedLoanDebtId = kNewBorrowerDebtId;
+    }
+  }
+
   Future<void> _pickCategory() async {
     final cat = await showCategoryPicker(context, initialType: _type);
     if (cat == null || !mounted) return;
@@ -368,6 +405,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       _selectedCategory = cat;
       _categorySuggested = false;
       _selectedLoanDebtId = null;
+      _autoSelectBorrowerIfMatched();
     });
   }
 
@@ -558,31 +596,25 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
           CategorySystemKeys.loanRepaymentReceived,
           'loan repayment received',
         );
-    if (isLoanRepaymentReceived && _selectedLoanDebtId == null) {
-      _toast(l10n.selectWhoRepaying);
-      return;
-    }
 
     Debt? matchedDebt;
     if (isLoanRepaymentReceived) {
-      final lentDebts = ref.read(lentDebtsProvider).value ?? [];
-      final match = lentDebts
-          .where((d) => d.debt.id == _selectedLoanDebtId)
-          .firstOrNull;
-      if (match == null) {
-        _toast(l10n.borrowerNoOutstanding);
+      if (_selectedLoanDebtId != null &&
+          _selectedLoanDebtId != kNewBorrowerDebtId) {
+        final lentDebts = ref.read(allLentDebtsProvider).value ??
+            await ref.read(debtRepositoryProvider).watchAllLent().first;
+        final match = lentDebts
+            .where((d) => d.debt.id == _selectedLoanDebtId)
+            .firstOrNull;
+        if (match == null) {
+          _toast(l10n.borrowerNotFound);
+          return;
+        }
+        matchedDebt = match.debt;
+      } else if (payee.isEmpty) {
+        _toast(l10n.selectBorrowerOrEnterName);
         return;
       }
-      final amount = _parseMoney(_amountCtrl.text)!;
-      if (amount > match.debt.outstanding + 0.005) {
-        _toast(
-          l10n.amountExceedsOutstanding(
-            CurrencyFormatter.format(match.debt.outstanding),
-          ),
-        );
-        return;
-      }
-      matchedDebt = match.debt;
     }
 
     final rawRef = widget.parseResult?.mpesaRef.trim();
@@ -625,6 +657,13 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
           .read(debtRepositoryProvider)
           .recordRepaymentWithTransaction(
             debtId: matchedDebt.id,
+            transaction: companion,
+          );
+    } else if (isLoanRepaymentReceived) {
+      id = await ref
+          .read(debtRepositoryProvider)
+          .recordLentRepaymentByCounterparty(
+            counterparty: payee,
             transaction: companion,
           );
     } else if (isLoanRepayment && matchedBorrowedDebt != null) {
@@ -1032,6 +1071,8 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
               _gap,
               BorrowerDropdownField(
                 selectedDebtId: _selectedLoanDebtId,
+                enteredAmount: _parseMoney(_amountCtrl.text),
+                payeeName: _descCtrl.text.trim(),
                 onChanged: (v) => _edit(() => _selectedLoanDebtId = v),
               ),
             ],

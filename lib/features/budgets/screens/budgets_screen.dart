@@ -13,6 +13,7 @@ import '../../categories/widgets/multi_category_picker.dart';
 import '../models/budget_model.dart';
 import '../providers/budget_providers.dart';
 import '../utils/budget_period_helper.dart';
+import '../widgets/budget_pacing_badge.dart';
 import 'budget_detail_screen.dart';
 
 class BudgetsScreen extends ConsumerStatefulWidget {
@@ -225,6 +226,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
+                const SizedBox(height: 8),
+                BudgetPacingBadge(budget: b),
               ],
             ),
           ),
@@ -267,6 +270,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+              const SizedBox(height: 6),
+              BudgetPacingBadge(budget: b),
               if (b.rolloverAmount > 0)
                 Text(
                   l10n.rolloverPlusBadge(
@@ -299,6 +304,8 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+              const SizedBox(height: 6),
+              BudgetPacingBadge(budget: b),
             ],
           ),
           trailing: _showArchived
@@ -377,9 +384,11 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       builder: (_) => const BudgetFormDialog(),
     );
     if (result == null) return;
-    await ref
-        .read(budgetRepositoryProvider)
-        .insertBudget(result.companion, categoryIds: result.categoryIds);
+    await ref.read(budgetRepositoryProvider).insertBudget(
+          result.companion,
+          categoryIds: result.categoryIds,
+          categoryCaps: result.categoryCaps,
+        );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.budgetCreated)),
@@ -412,6 +421,10 @@ class _BudgetFormDialogState extends State<BudgetFormDialog> {
 
   late String _period = widget.existing?.period ?? 'monthly';
   late List<Category> _selectedCategories = List.of(widget.initialCategories);
+  late final Map<int, double?> _categoryCaps = {
+    for (final b in widget.existing?.categoryBreakdown ?? const <BudgetCategoryBreakdown>[])
+      if (b.capAmount != null) b.category.id: b.capAmount,
+  };
   late bool _rollover = widget.existing?.budget.rollover ?? false;
   late DateTime _customStart =
       widget.existing?.budget.startDate ?? DateTime.now();
@@ -425,6 +438,62 @@ class _BudgetFormDialogState extends State<BudgetFormDialog> {
     _nameCtrl.dispose();
     _amountCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _editCategoryCap(Category cat) async {
+    final l10n = context.l10n;
+    final ctrl = TextEditingController(
+      text: _categoryCaps[cat.id]?.toStringAsFixed(0) ?? '',
+    );
+    final updated = await showDialog<double?>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.setCategoryCapTitle(cat.name)),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: l10n.categoryCapOptional,
+            prefixText: 'KES ',
+            border: const OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          if (_categoryCaps[cat.id] != null)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, -1.0),
+              child: Text(l10n.clearCap),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final raw = ctrl.text.replaceAll(',', '').trim();
+              if (raw.isEmpty) {
+                Navigator.pop(ctx, -1.0);
+                return;
+              }
+              final val = double.tryParse(raw);
+              if (val == null || val <= 0) return;
+              Navigator.pop(ctx, val);
+            },
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (!mounted || updated == null) return;
+    setState(() {
+      if (updated < 0) {
+        _categoryCaps.remove(cat.id);
+      } else {
+        _categoryCaps[cat.id] = updated;
+      }
+    });
   }
 
   Future<void> _pickStartDate() async {
@@ -569,7 +638,14 @@ class _BudgetFormDialogState extends State<BudgetFormDialog> {
                         size: 16,
                         color: parseHexColor(cat.colorHex),
                       ),
-                      label: Text(cat.name),
+                      label: Text(
+                        _categoryCaps[cat.id] != null
+                            ? '${cat.name} · ${CurrencyFormatter.formatCompact(_categoryCaps[cat.id]!)}'
+                            : cat.name,
+                      ),
+                      onPressed: _selectedCategories.length > 1
+                          ? () => _editCategoryCap(cat)
+                          : null,
                       onDeleted: () => setState(() {
                         _selectedCategories.removeWhere((c) => c.id == cat.id);
                       }),
@@ -635,6 +711,7 @@ class _BudgetFormDialogState extends State<BudgetFormDialog> {
                     rollover: Value(rolloverFlag),
                   ),
                   categoryIds: categoryIds,
+                  categoryCaps: Map.of(_categoryCaps),
                 ),
               );
             } else {
@@ -651,6 +728,7 @@ class _BudgetFormDialogState extends State<BudgetFormDialog> {
                     rollover: Value(rolloverFlag),
                   ),
                   categoryIds: categoryIds,
+                  categoryCaps: Map.of(_categoryCaps),
                 ),
               );
             }

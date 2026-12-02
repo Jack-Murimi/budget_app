@@ -40,6 +40,13 @@ final budgetTransactionsAsyncProvider =
   return repo.watchBudgetTransactions(budget);
 });
 
+final budgetPeriodHistoryProvider =
+    FutureProvider.autoDispose.family<List<BudgetPeriodSnapshot>, Budget>(
+        (ref, budget) {
+  final repo = ref.watch(budgetRepositoryProvider);
+  return repo.getPeriodHistory(budget);
+});
+
 class PinnedBudgetsNotifier extends Notifier<List<int>> {
   static const int maxPinned = 3;
 

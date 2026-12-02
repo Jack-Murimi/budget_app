@@ -407,11 +407,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fulizaLinkedToast =>
-      'Fuliza linked ✓  Transaction updated with Fuliza details.';
+      'Fuliza linked. Transaction updated with Fuliza details.';
 
   @override
   String get fulizaRecordedToast =>
-      'Fuliza recorded ✓  Paste the paired M-Pesa send message next.';
+      'Fuliza recorded. Paste the paired M-Pesa send message next.';
 
   @override
   String get fulizaRepayAlreadyRecorded =>
@@ -419,7 +419,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fulizaRepaidToast(String amount) {
-    return 'Fuliza repaid: $amount  •  Recorded ✓';
+    return 'Fuliza repaid: $amount · Recorded';
   }
 
   @override
@@ -735,7 +735,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterValidExpression => 'Enter a valid expression';
 
   @override
-  String get evaluateExpressionFirst => 'Tap ✓ to evaluate expression first';
+  String get evaluateExpressionFirst => 'Evaluate the expression first';
 
   @override
   String get budgetsTitle => 'Budgets';
@@ -1237,6 +1237,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteRepaymentTooltip => 'Delete repayment';
 
   @override
+  String get excessBadge => 'Excess';
+
+  @override
+  String get excessSectionHeader => 'Excess';
+
+  @override
+  String get excessCredit => 'Excess (Overpaid)';
+
+  @override
+  String get excessReducesNextLoan => 'Automatically reduces their next loan';
+
+  @override
+  String get amountKes => 'Amount (KES)';
+
+  @override
+  String get newOrUnrecordedBorrower =>
+      'New / unrecorded loan (use \'Received from\')';
+
+  @override
+  String unrecordedLoanAccountHint(String name) {
+    return 'Unrecorded loan — will credit $name as excess';
+  }
+
+  @override
+  String get unrecordedLoanExcessHelper =>
+      'Recorded as excess credit under the \'Received from\' name';
+
+  @override
+  String get selectBorrowerOrEnterName =>
+      'Select a borrower or enter their name in \'Received from\'';
+
+  @override
+  String get borrowerNotFound =>
+      'Selected borrower could not be found. Please re-select.';
+
+  @override
+  String overpaymentExcessHelper(String amount) {
+    return 'Will leave an excess of $amount (reduces their next loan)';
+  }
+
+  @override
+  String get settledExcessHelper =>
+      'Settled — payment will be recorded as excess';
+
+  @override
+  String currentExcessHelper(String amount) {
+    return 'Current excess: $amount — payment adds to excess';
+  }
+
+  @override
+  String get recordLoanRepaymentTitle => 'Record loan repayment';
+
+  @override
+  String get recordLoanRepaymentDesc =>
+      'If no loan was recorded yet or the payment exceeds the balance, the extra is saved as an excess credit.';
+
+  @override
   String get bridgeChargesTitle => 'Bridge Loan Charges';
 
   @override
@@ -1531,7 +1588,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recordedPaymentToast(String name) {
-    return 'Recorded \"$name\" payment ✓';
+    return 'Recorded \"$name\" payment';
   }
 
   @override
@@ -2234,4 +2291,180 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dismissBackupReminder => 'Dismiss';
+
+  @override
+  String get googleDriveBackupHeading => 'Google Drive Cloud Backup';
+
+  @override
+  String get googleDriveBackupDesc =>
+      'Store an end-to-end encrypted snapshot in your personal Google Drive app folder. Only you hold the passphrase; Google only sees encrypted data.';
+
+  @override
+  String get connectGoogleAccount => 'Connect Google Account';
+
+  @override
+  String get disconnectGoogleAccount => 'Disconnect';
+
+  @override
+  String googleAccountConnected(String email) {
+    return 'Connected: $email';
+  }
+
+  @override
+  String get googleAccountDisconnected => 'Disconnected Google account.';
+
+  @override
+  String cloudBackupLastUpdated(String date) {
+    return 'Last cloud backup: $date';
+  }
+
+  @override
+  String get cloudBackupNoneFound => 'No Google Drive backup found yet.';
+
+  @override
+  String get backupToGoogleDrive => 'Back up to Google Drive';
+
+  @override
+  String get restoreFromGoogleDrive => 'Restore from Google Drive';
+
+  @override
+  String get uploadingToGoogleDrive =>
+      'Encrypting & uploading to Google Drive...';
+
+  @override
+  String get downloadingFromGoogleDrive =>
+      'Downloading & decrypting from Google Drive...';
+
+  @override
+  String get googleDriveBackupSaved =>
+      'Encrypted backup uploaded to Google Drive.';
+
+  @override
+  String couldNotConnectGoogle(String error) {
+    return 'Could not connect Google account: $error';
+  }
+
+  @override
+  String couldNotUploadDriveBackup(String error) {
+    return 'Could not upload to Google Drive: $error';
+  }
+
+  @override
+  String couldNotRestoreDriveBackup(String error) {
+    return 'Could not restore from Google Drive: $error';
+  }
+
+  @override
+  String pacingSafeDaily(String amount) {
+    return '$amount/day left';
+  }
+
+  @override
+  String get pacingOnTrack => 'On track';
+
+  @override
+  String get pacingOverLimit => 'Over limit';
+
+  @override
+  String pacingAhead(String amount) {
+    return '$amount under pace';
+  }
+
+  @override
+  String pacingBehind(String amount) {
+    return '$amount over pace';
+  }
+
+  @override
+  String pacingTodayMarker(int elapsed, int total) {
+    return 'Day $elapsed of $total';
+  }
+
+  @override
+  String get calendarViewTooltip => 'Calendar view';
+
+  @override
+  String get listViewTooltip => 'List view';
+
+  @override
+  String get calendarNoActivityForDay =>
+      'No transactions or bills on this day.';
+
+  @override
+  String get calendarUpcomingBillsSection => 'Upcoming bills';
+
+  @override
+  String get calendarTransactionsSection => 'Transactions';
+
+  @override
+  String get calendarDueBillBadge => 'Due bill';
+
+  @override
+  String get budgetHistoryHeading => 'Past Periods';
+
+  @override
+  String get budgetHistoryEmpty => 'No previous completed periods yet.';
+
+  @override
+  String get categoryCapOptional => 'Spending cap (optional)';
+
+  @override
+  String categoryCapLabel(String amount) {
+    return 'Cap: $amount';
+  }
+
+  @override
+  String categoryCapExceeded(String amount) {
+    return 'Over cap by $amount';
+  }
+
+  @override
+  String setCategoryCapTitle(String category) {
+    return 'Set cap for $category';
+  }
+
+  @override
+  String get clearCap => 'Clear cap';
+
+  @override
+  String get currencyLabel => 'Currency';
+
+  @override
+  String get currenciesAndRatesTitle => 'Currencies & Exchange Rates';
+
+  @override
+  String get currenciesAndRatesSubtitle =>
+      'Manage exchange rates to KES for net worth';
+
+  @override
+  String rateToKesLabel(String currency) {
+    return '1 $currency in KES';
+  }
+
+  @override
+  String rateUpdated(String currency) {
+    return 'Updated $currency rate';
+  }
+
+  @override
+  String get autoDriveBackupTitle => 'Automatic Cloud Backup';
+
+  @override
+  String get autoDriveBackupDesc =>
+      'Back up automatically to Google Drive when the app opens';
+
+  @override
+  String get autoDriveBackupFrequency => 'Backup frequency';
+
+  @override
+  String get autoDriveDaily => 'Daily';
+
+  @override
+  String get autoDriveWeekly => 'Weekly';
+
+  @override
+  String get autoDriveEnabled => 'Automatic Google Drive backup enabled.';
+
+  @override
+  String get autoDriveDisabled => 'Automatic Google Drive backup disabled.';
 }

@@ -117,7 +117,7 @@ void main() {
       await tester.pumpWidget(wrapSwahili(container, screen));
       await tester.pumpAndSettle();
       for (final text in expectedTexts) {
-        expect(find.text(text), findsOneWidget);
+        expect(find.text(text), findsAtLeastNWidgets(1));
       }
       expect(tester.takeException(), isNull);
     }

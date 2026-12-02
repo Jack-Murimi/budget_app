@@ -411,11 +411,11 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get fulizaLinkedToast =>
-      'Fuliza imeunganishwa ✓  Muamala umesasishwa na maelezo ya Fuliza.';
+      'Fuliza imeunganishwa. Muamala umesasishwa na maelezo ya Fuliza.';
 
   @override
   String get fulizaRecordedToast =>
-      'Fuliza imerekodiwa ✓  Bandika ujumbe wa M-Pesa uliotumwa.';
+      'Fuliza imerekodiwa. Bandika ujumbe wa M-Pesa uliotumwa.';
 
   @override
   String get fulizaRepayAlreadyRecorded =>
@@ -423,7 +423,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String fulizaRepaidToast(String amount) {
-    return 'Fuliza imelipwa: $amount  •  Imerekodiwa ✓';
+    return 'Fuliza imelipwa: $amount · Imerekodiwa';
   }
 
   @override
@@ -740,7 +740,7 @@ class AppLocalizationsSw extends AppLocalizations {
   String get enterValidExpression => 'Ingiza hesabu sahihi';
 
   @override
-  String get evaluateExpressionFirst => 'Gusa ✓ kukokotoa hesabu kwanza';
+  String get evaluateExpressionFirst => 'Kokotoa hesabu kwanza';
 
   @override
   String get budgetsTitle => 'Bajeti';
@@ -1246,6 +1246,63 @@ class AppLocalizationsSw extends AppLocalizations {
   String get deleteRepaymentTooltip => 'Futa marejesho';
 
   @override
+  String get excessBadge => 'Ziada';
+
+  @override
+  String get excessSectionHeader => 'Ziada';
+
+  @override
+  String get excessCredit => 'Ziada (Malipo ya ziada)';
+
+  @override
+  String get excessReducesNextLoan => 'Itapunguza mkopo wao ujao moja kwa moja';
+
+  @override
+  String get amountKes => 'Kiasi (KES)';
+
+  @override
+  String get newOrUnrecordedBorrower =>
+      'Mkopo mpya / usiorekodiwa (tumia \'Imepokelewa kutoka\')';
+
+  @override
+  String unrecordedLoanAccountHint(String name) {
+    return 'Mkopo usiorekodiwa — itahifadhiwa kama ziada kwa $name';
+  }
+
+  @override
+  String get unrecordedLoanExcessHelper =>
+      'Itarekodiwa kama ziada chini ya jina la \'Imepokelewa kutoka\'';
+
+  @override
+  String get selectBorrowerOrEnterName =>
+      'Chagua mkopaji au ingiza jina lake katika \'Imepokelewa kutoka\'';
+
+  @override
+  String get borrowerNotFound =>
+      'Mkopaji aliyechaguliwa hakupatikana. Tafadhali chagua tena.';
+
+  @override
+  String overpaymentExcessHelper(String amount) {
+    return 'Itaacha ziada ya $amount (itapunguza mkopo wao ujao)';
+  }
+
+  @override
+  String get settledExcessHelper =>
+      'Imemalizika — malipo yatarekodiwa kama ziada';
+
+  @override
+  String currentExcessHelper(String amount) {
+    return 'Ziada ya sasa: $amount — malipo yataongeza ziada';
+  }
+
+  @override
+  String get recordLoanRepaymentTitle => 'Rekodi marejesho ya mkopo';
+
+  @override
+  String get recordLoanRepaymentDesc =>
+      'Ikiwa hakuna mkopo uliorekodiwa au malipo yanazidi salio, ziada itahifadhiwa kama salio la ziada.';
+
+  @override
   String get bridgeChargesTitle => 'Gharama za Mikopo ya Bridge';
 
   @override
@@ -1543,7 +1600,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String recordedPaymentToast(String name) {
-    return 'Malipo ya \"$name\" yamerekodiwa ✓';
+    return 'Malipo ya \"$name\" yamerekodiwa';
   }
 
   @override
@@ -2247,4 +2304,182 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get dismissBackupReminder => 'Funga';
+
+  @override
+  String get googleDriveBackupHeading => 'Nakala ya Wingu (Google Drive)';
+
+  @override
+  String get googleDriveBackupDesc =>
+      'Hifadhi nakala iliyosimbwa mwanzo hadi mwisho kwenye folda ya programu ya Google Drive yako binafsi. Ni wewe pekee unayeshikilia neno la siri; Google inaona data iliyosimbwa pekee.';
+
+  @override
+  String get connectGoogleAccount => 'Unganisha Akaunti ya Google';
+
+  @override
+  String get disconnectGoogleAccount => 'Tenganisha';
+
+  @override
+  String googleAccountConnected(String email) {
+    return 'Imeunganishwa: $email';
+  }
+
+  @override
+  String get googleAccountDisconnected => 'Akaunti ya Google imetenganishwa.';
+
+  @override
+  String cloudBackupLastUpdated(String date) {
+    return 'Nakala ya mwisho ya wingu: $date';
+  }
+
+  @override
+  String get cloudBackupNoneFound =>
+      'Hakuna nakala ya Google Drive iliyopatikana bado.';
+
+  @override
+  String get backupToGoogleDrive => 'Hifadhi kwenye Google Drive';
+
+  @override
+  String get restoreFromGoogleDrive => 'Rejesha kutoka Google Drive';
+
+  @override
+  String get uploadingToGoogleDrive =>
+      'Inasimba na kupakia kwenye Google Drive...';
+
+  @override
+  String get downloadingFromGoogleDrive =>
+      'Inapakua na kusimbua kutoka Google Drive...';
+
+  @override
+  String get googleDriveBackupSaved =>
+      'Nakala iliyosimbwa imepakiwa kwenye Google Drive.';
+
+  @override
+  String couldNotConnectGoogle(String error) {
+    return 'Haikuweza kuunganisha akaunti ya Google: $error';
+  }
+
+  @override
+  String couldNotUploadDriveBackup(String error) {
+    return 'Haikuweza kupakia kwenye Google Drive: $error';
+  }
+
+  @override
+  String couldNotRestoreDriveBackup(String error) {
+    return 'Haikuweza kurejesha kutoka Google Drive: $error';
+  }
+
+  @override
+  String pacingSafeDaily(String amount) {
+    return '$amount/siku iliyosalia';
+  }
+
+  @override
+  String get pacingOnTrack => 'Kwenye mstari';
+
+  @override
+  String get pacingOverLimit => 'Imezidi kiwango';
+
+  @override
+  String pacingAhead(String amount) {
+    return '$amount chini ya kasi';
+  }
+
+  @override
+  String pacingBehind(String amount) {
+    return '$amount juu ya kasi';
+  }
+
+  @override
+  String pacingTodayMarker(int elapsed, int total) {
+    return 'Siku $elapsed kati ya $total';
+  }
+
+  @override
+  String get calendarViewTooltip => 'Mwonekano wa kalenda';
+
+  @override
+  String get listViewTooltip => 'Mwonekano wa orodha';
+
+  @override
+  String get calendarNoActivityForDay => 'Hakuna miamala au bili siku hii.';
+
+  @override
+  String get calendarUpcomingBillsSection => 'Bili zinazokuja';
+
+  @override
+  String get calendarTransactionsSection => 'Miamala';
+
+  @override
+  String get calendarDueBillBadge => 'Bili inayostahili';
+
+  @override
+  String get budgetHistoryHeading => 'Vipindi Vilivyopita';
+
+  @override
+  String get budgetHistoryEmpty => 'Hakuna vipindi vilivyokamilika bado.';
+
+  @override
+  String get categoryCapOptional => 'Kikomo cha matumizi (si lazima)';
+
+  @override
+  String categoryCapLabel(String amount) {
+    return 'Kikomo: $amount';
+  }
+
+  @override
+  String categoryCapExceeded(String amount) {
+    return 'Imezidi kikomo kwa $amount';
+  }
+
+  @override
+  String setCategoryCapTitle(String category) {
+    return 'Weka kikomo cha $category';
+  }
+
+  @override
+  String get clearCap => 'Ondoa kikomo';
+
+  @override
+  String get currencyLabel => 'Sarafu';
+
+  @override
+  String get currenciesAndRatesTitle => 'Sarafu na Viwango vya Kubadilishia';
+
+  @override
+  String get currenciesAndRatesSubtitle =>
+      'Dhibiti viwango vya kubadilishia hadi KES kwa thamani halisi';
+
+  @override
+  String rateToKesLabel(String currency) {
+    return '$currency 1 kwa KES';
+  }
+
+  @override
+  String rateUpdated(String currency) {
+    return 'Kiwango cha $currency kimesasishwa';
+  }
+
+  @override
+  String get autoDriveBackupTitle => 'Nakala ya Wingu Kiotomatiki';
+
+  @override
+  String get autoDriveBackupDesc =>
+      'Hifadhi nakala kiotomatiki kwenye Google Drive programu inapofunguliwa';
+
+  @override
+  String get autoDriveBackupFrequency => 'Marudio ya nakala';
+
+  @override
+  String get autoDriveDaily => 'Kila siku';
+
+  @override
+  String get autoDriveWeekly => 'Kila wiki';
+
+  @override
+  String get autoDriveEnabled =>
+      'Nakala ya Google Drive kiotomatiki imewashwa.';
+
+  @override
+  String get autoDriveDisabled =>
+      'Nakala ya Google Drive kiotomatiki imezimwa.';
 }

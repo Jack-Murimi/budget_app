@@ -50,10 +50,12 @@ class BudgetRepository {
 
       final budgetCategoryRows = await _db.select(_db.budgetCategories).get();
       final linkedCatIdsByBudgetId = <int, List<int>>{};
+      final capByBudgetCat = <(int, int), double?>{};
       for (final row in budgetCategoryRows) {
         linkedCatIdsByBudgetId
             .putIfAbsent(row.budgetId, () => [])
             .add(row.categoryId);
+        capByBudgetCat[(row.budgetId, row.categoryId)] = row.capAmount;
       }
 
       final windows = <({
@@ -230,6 +232,7 @@ class BudgetRepository {
                       spentCentsByCat[cat.id] ?? 0,
                     ),
                     transactionCount: countByCat[cat.id] ?? 0,
+                    capAmount: capByBudgetCat[(budget.id, cat.id)],
                   ),
               ]..sort((a, b) {
                 final cmp = b.spent.compareTo(a.spent);
@@ -335,6 +338,7 @@ class BudgetRepository {
   Future<int> insertBudget(
     BudgetsCompanion budget, {
     List<int>? categoryIds,
+    Map<int, double?> categoryCaps = const {},
   }) {
     return _db.transaction(() async {
       if (categoryIds != null) {
@@ -353,6 +357,7 @@ class BudgetRepository {
                   BudgetCategoriesCompanion.insert(
                     budgetId: id,
                     categoryId: cid,
+                    capAmount: Value(categoryCaps[cid]),
                   ),
               ],
             );
@@ -378,6 +383,7 @@ class BudgetRepository {
   Future<bool> updateBudget(
     BudgetsCompanion budget, {
     List<int>? categoryIds,
+    Map<int, double?> categoryCaps = const {},
   }) {
     return _db.transaction(() async {
       final budgetId = budget.id.value;
@@ -402,6 +408,7 @@ class BudgetRepository {
                   BudgetCategoriesCompanion.insert(
                     budgetId: budgetId,
                     categoryId: cid,
+                    capAmount: Value(categoryCaps[cid]),
                   ),
               ],
             );
@@ -450,6 +457,107 @@ class BudgetRepository {
   Future<void> archiveBudget(int id, {bool archive = true}) {
     return (_db.update(_db.budgets)..where((b) => b.id.equals(id)))
         .write(BudgetsCompanion(isArchived: Value(archive)));
+  }
+
+  /// Returns up to [periods] completed historical periods prior to [asOf],
+  /// ordered newest-first, using integer-cents split-aware aggregation.
+  Future<List<BudgetPeriodSnapshot>> getPeriodHistory(
+    Budget budget, {
+    int periods = 6,
+    DateTime? asOf,
+  }) async {
+    final now = asOf ?? DateTime.now();
+    final budgetStartDay = DateTime(
+      budget.startDate.year,
+      budget.startDate.month,
+      budget.startDate.day,
+    );
+
+    final windows = <(DateTime, DateTime)>[];
+    var cursor = now;
+    for (var i = 0; i < periods; i++) {
+      final prev = BudgetPeriodHelper.getPreviousPeriodWindow(budget, cursor);
+      if (prev == null) break;
+      if (!prev.$2.isAfter(budgetStartDay)) break;
+      windows.add(prev);
+      cursor = prev.$1;
+    }
+    if (windows.isEmpty) return const [];
+
+    final oldestStart = windows.last.$1;
+    final newestEnd = windows.first.$2;
+
+    final linkedRows = await (_db.select(_db.budgetCategories)
+          ..where((bc) => bc.budgetId.equals(budget.id)))
+        .get();
+    final rawIds = linkedRows.isNotEmpty
+        ? linkedRows.map((r) => r.categoryId).toList()
+        : (budget.categoryId != null ? [budget.categoryId!] : const <int>[]);
+    final expandedIds = rawIds.isEmpty ? null : await _expandCategoryIds(rawIds);
+
+    final txns = await (_db.select(_db.transactions)
+          ..where((t) => t.type.equals('expense'))
+          ..where((t) => t.excludeFromBudget.equals(false))
+          ..where((t) => t.transactionDate.isBiggerOrEqualValue(oldestStart))
+          ..where((t) => t.transactionDate.isSmallerThanValue(newestEnd)))
+        .get();
+
+    final txnIds = txns.map((t) => t.id).toList();
+    final splitsByTxnId = <int, List<TransactionSplit>>{};
+    if (txnIds.isNotEmpty) {
+      final splits = await (_db.select(_db.transactionSplits)
+            ..where((s) => s.transactionId.isIn(txnIds)))
+          .get();
+      for (final s in splits) {
+        splitsByTxnId.putIfAbsent(s.transactionId, () => []).add(s);
+      }
+    }
+
+    final spentByWindow = List<int>.filled(windows.length, 0);
+    for (final t in txns) {
+      final dt = t.transactionDate;
+      int? windowIndex;
+      for (var i = 0; i < windows.length; i++) {
+        if (!dt.isBefore(windows[i].$1) && dt.isBefore(windows[i].$2)) {
+          windowIndex = i;
+          break;
+        }
+      }
+      if (windowIndex == null) continue;
+
+      final rawSplits = splitsByTxnId[t.id] ?? const <TransactionSplit>[];
+      final allocations = TransactionSplitAllocator.allocateExpenseCents(
+        fallbackCategoryId: t.categoryId,
+        amountCents: CentsConverter.toCents(t.amount),
+        feeCents: CentsConverter.toCents(t.transactionCost) +
+            CentsConverter.toCents(t.fulizaFee),
+        splits: [
+          for (final s in rawSplits)
+            (
+              categoryId: s.categoryId,
+              amountCents: CentsConverter.toCents(s.amount),
+            ),
+        ],
+      );
+      for (final alloc in allocations) {
+        if (expandedIds != null &&
+            (alloc.categoryId == null ||
+                !expandedIds.contains(alloc.categoryId))) {
+          continue;
+        }
+        spentByWindow[windowIndex] += alloc.cents;
+      }
+    }
+
+    return [
+      for (var i = 0; i < windows.length; i++)
+        BudgetPeriodSnapshot(
+          start: windows[i].$1,
+          end: windows[i].$2,
+          budgeted: budget.amount,
+          spent: CentsConverter.fromCents(spentByWindow[i]),
+        ),
+    ];
   }
 
   static (DateTime, DateTime) getPeriodWindow(Budget budget, DateTime now) =>

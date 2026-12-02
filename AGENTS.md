@@ -10,7 +10,7 @@ Offline-first personal finance & M-Pesa budget tracker for Kenya (`com.budgetke.
 
 ## Architecture & Guardrails
 
-- **Stack:** Flutter (`>=3.0.0 <4.0.0`), Riverpod, Drift (SQLite, schema **v22**, `PRAGMA foreign_keys = ON`), `fl_chart`, `intl`, `flutter_svg`, `local_auth`, `cryptography`.
+- **Stack:** Flutter (`>=3.0.0 <4.0.0`), Riverpod, Drift (SQLite, schema **v24**, `PRAGMA foreign_keys = ON`), `fl_chart`, `intl`, `flutter_svg`, `local_auth`, `cryptography`.
 - **Money math:** Monetary columns use integer cents via `CentsConverter` and `CashflowCalculator` — never introduce floating-point rounding drift.
 - **Localization:** User-facing strings must be localized in both `lib/l10n/app_en.arb` and `lib/l10n/app_sw.arb` (`flutter gen-l10n`).
 - **Play Protect safety:** Never re-add `READ_SMS` or `RECEIVE_SMS` permissions to `AndroidManifest.xml`.

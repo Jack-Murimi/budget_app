@@ -496,6 +496,63 @@ void main() {
       expect(await db.select(db.debts).get(), isEmpty);
     });
 
+    test('editing lent overpayment/disbursement preserves negative outstanding and deleting sole unrecorded repayment removes empty debt',
+        () async {
+      final accountId = (await db.select(db.accounts).get()).first.id;
+      final debtRepo = DebtRepository(db);
+
+      // 1. Unrecorded repayment creates 0-principal lent debt; deleting its tx cleans up the debt.
+      final unrecTxId = await debtRepo.recordLentRepaymentByCounterparty(
+        counterparty: 'Carol',
+        transaction: TransactionsCompanion.insert(
+          header: 'Carol repays old loan',
+          amount: 250,
+          type: const Value('income'),
+          accountId: Value(accountId),
+          transactionDate: DateTime(2026, 11, 1),
+        ),
+      );
+      expect(unrecTxId, isNotNull);
+      expect((await db.select(db.debts).get()).single.outstanding, -250.0);
+      await repo.delete(unrecTxId!);
+      expect(await db.select(db.debts).get(), isEmpty);
+
+      // 2. Lent 200, repaid 100 -> edit repayment to 300 -> outstanding becomes -100;
+      //    edit disbursement from 200 -> 150 -> outstanding becomes -150.
+      final disbTxId = await debtRepo.recordLoanGiven(
+        counterparty: 'Dan',
+        transaction: TransactionsCompanion.insert(
+          header: 'Loan to Dan',
+          amount: 200,
+          accountId: Value(accountId),
+          transactionDate: DateTime(2026, 11, 2),
+        ),
+      );
+      var debt = await db.select(db.debts).getSingle();
+      final repTxId = await debtRepo.recordRepaymentWithTransaction(
+        debtId: debt.id,
+        transaction: TransactionsCompanion.insert(
+          header: 'Dan repays',
+          amount: 100,
+          type: const Value('income'),
+          accountId: Value(accountId),
+          transactionDate: DateTime(2026, 11, 3),
+        ),
+      );
+      await repo.updateTransaction(
+        TransactionsCompanion(id: Value(repTxId!), amount: const Value(300)),
+      );
+      debt = await db.select(db.debts).getSingle();
+      expect(debt.outstanding, -100.0);
+
+      await repo.updateTransaction(
+        TransactionsCompanion(id: Value(disbTxId!), amount: const Value(150)),
+      );
+      debt = await db.select(db.debts).getSingle();
+      expect(debt.principal, 150.0);
+      expect(debt.outstanding, -150.0);
+    });
+
     test('insertReversalAndMarkOriginal marks original reversed and excludes both from budget',
         () async {
       await repo.insert(

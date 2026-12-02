@@ -16,10 +16,10 @@ Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [RO
 ## Current Snapshot (2026-11-26)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`)
-- **Version:** `1.0.3+4`
-- **Latest Git Tag:** `v1.0.3`
-- **Database Schema:** Drift SQLite **v22** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.0.3`
+- **Version:** `1.0.4+5`
+- **Latest Git Tag:** `v1.0.4`
+- **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
+- **Working Tree State:** Clean release `v1.0.4`
 
 ---
 
@@ -37,6 +37,9 @@ Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [RO
 - [x] **Branded Kenyan Banks & Wallets (DB v21):** Added `PaymentProvider` / `PaymentProviders` (`lib/features/accounts/models/payment_provider.dart`), `AccountBrandBadge` supporting SVG + raster logos and `fullBleedBadge` (`lib/features/accounts/widgets/account_brand_badge.dart`), `ProviderPickerSheet`, `AddAccountDialog`, and updated `AccountsScreen`, `AccountDetailScreen`, `HomeScreen`, and `TransactionAccountSection`.
 - [x] **Official Brand Logos (`assets/brands/`):** Bundled and verified all 15 static logos (`mpesa.png`, `airtel.svg`, `tkash.jpg`, `cash.svg`, `equity.png`, `kcb.png`, `coop.webp`, `ncba.png`, `absa.svg`, `scb.svg`, `im.png`, `stanbic.png`, `dtb.jpg`, `family.jpg`, `sidian.jpg`) with widget test coverage rendering all 15 `PaymentProviders.all` badges.
 - [x] **Splash & Home FAB Polish:** Added `android/app/src/main/res/drawable/splash_logo.xml`, updated launch backgrounds / Android 12+ splash styles, and updated `HomeFloatingActionButtons`.
+
+### Post-`v1.0.3` Features
+- [x] **Lent Loan Excess & Unrecorded Repayments:** Allowed `Loan Repayment Received` transactions and `DebtsScreen` / `LoanDetailScreen` repayments to accept payments without a prior recorded loan or above the current outstanding balance, storing negative `outstanding` cents as an excess credit (`DebtWithRepayments.hasExcess` / `excessAmount`) that automatically reduces the next loan given to that person; updated `DebtRepository`, `TransactionRepository`, `HomeScreen` / `ReminderNotificationService`, `BorrowerDropdownField`, `TransactionForm`, `RecordRepaymentDialog`, `RecordLentRepaymentDialog`, `DebtsScreen`, `LoanDetailScreen`, `en`/`sw` l10n, and unit/widget tests.
 
 ---
 
@@ -70,4 +73,5 @@ Detailed technical specs for each item live in [ROADMAP.md](./ROADMAP.md).
 ### 5. Backup Safety Net & Quick Housekeeping
 - [x] **Monthly Backup Reminder Nudge:** Added `BackupReminderNotifier` (`backup_reminder_provider.dart`), `BackupReminderBanner` (`HomeScreen` & `MoreScreen`), `last_backup_at` / `backup_reminder_dismissed_at` tracking in `SharedPreferences` via `DataPortabilityScreen`, `en`/`sw` l10n, and 30-day dismissal/reminder tests.
 - [x] **Drift / Analyzer Upgrade & FK Audit:** Upgraded `drift` (`^2.35.4`), `drift_flutter` (`^0.3.1`), `drift_dev` (`^2.35.3`), `build_runner` (`^2.17.1`), and `sqlite3` (`^3.9.2`), removed obsolete Linux `open.overrideFor` test shims, copied read-only `QueryRow.data` maps in `DatabaseBackupService`, migrated `BudgetCategories` & `TransactionSplits` to native Drift `.references(..., onDelete: KeyAction.cascade)`, and verified cascade/repository FK integrity (`PRAGMA foreign_key_check`).
-- [ ] **Optional Encrypted Cloud Sync:** Opt-in E2EE snapshot sync reusing `EncryptedBackupService` (deferred).
+- [x] **Optional Encrypted Cloud Sync (Google Drive):** Added `GoogleDriveBackupService` & `GoogleDriveCloudBackend` (`google_sign_in`, `googleapis` Drive v3 `appDataFolder` scope, `http`), wired Connect/Disconnect, encrypted upload, passphrase-decrypted restore, and optional automatic Daily/Weekly Drive backups (`flutter_secure_storage` + `AutoDriveBackupCoordinator`) into `DataPortabilityScreen` & `main.dart`.
+- [x] **Cashew-Inspired Analytics, Caps & Multi-Currency (DB v23–v24):** Added `BudgetPacingHelper` & `BudgetPacingBadge` (daily safe-to-spend + pace status on `HomeScreen`, `BudgetsScreen`, `BudgetDetailScreen`), `TransactionsCalendarView` (monthly calendar + upcoming recurring bills in `TransactionsScreen`), `BudgetRepository.getPeriodHistory` & `BudgetPeriodHistoryCard`, per-category `capAmount` in `BudgetCategories` (v23), and multi-currency accounts + `ExchangeRates` table (v24) with integer-cents `CurrencyConverter` net worth and offline rate editor in `SettingsScreen`.

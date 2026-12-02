@@ -23,11 +23,13 @@ class DatabaseBackupService {
     'goal_contributions',
     'payee_category_rules',
     'sms_inbox_items',
+    'exchange_rates',
   ];
 
   static const Map<String, Set<String>> _moneyColumnsByTable = {
     'accounts': {'initial_balance'},
     'budgets': {'amount'},
+    'budget_categories': {'cap_amount'},
     'fuliza_records': {'fuliza_amount', 'access_fee', 'outstanding_total'},
     'recurring_transactions': {'amount'},
     'debts': {'principal', 'outstanding', 'interest', 'disbursement_shortfall'},

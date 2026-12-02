@@ -1,24 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/database/converters/cents_converter.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
+import '../../debts/models/debt_model.dart';
 import '../../debts/providers/debt_providers.dart';
 
-/// Dropdown picking which outstanding lent debt is being repaid.
+const int kNewBorrowerDebtId = -1;
+
+/// Dropdown picking which lent debt (or new/unrecorded borrower) is being repaid.
 class BorrowerDropdownField extends ConsumerWidget {
   final int? selectedDebtId;
+  final double? enteredAmount;
+  final String payeeName;
   final ValueChanged<int?> onChanged;
 
   const BorrowerDropdownField({
     super.key,
     required this.selectedDebtId,
+    this.enteredAmount,
+    this.payeeName = '',
     required this.onChanged,
   });
+
+  String _itemLabel(BuildContext context, DebtWithRepayments item) {
+    final l10n = context.l10n;
+    final name = item.debt.counterparty;
+    if (item.hasExcess) {
+      return '$name (${l10n.excessBadge}: ${CurrencyFormatter.format(item.excessAmount)})';
+    }
+    if (item.isSettled) {
+      return '$name (${l10n.settled})';
+    }
+    return '$name (${CurrencyFormatter.format(item.debt.outstanding)})';
+  }
+
+  String? _buildHelperText(
+    BuildContext context, {
+    required DebtWithRepayments? selected,
+    required int? validValue,
+  }) {
+    final l10n = context.l10n;
+    final cleanPayee = payeeName.trim();
+    if (selected != null) {
+      if (enteredAmount != null && enteredAmount! > 0) {
+        final enteredCents = CentsConverter.toCents(enteredAmount!);
+        final projectedCents = selected.outstandingCents - enteredCents;
+        if (projectedCents < 0) {
+          return l10n.overpaymentExcessHelper(
+            CurrencyFormatter.format(
+              CentsConverter.fromCents(-projectedCents),
+            ),
+          );
+        }
+      }
+      if (selected.hasExcess) {
+        return l10n.currentExcessHelper(
+          CurrencyFormatter.format(selected.excessAmount),
+        );
+      }
+      if (selected.isSettled) {
+        return l10n.settledExcessHelper;
+      }
+      return null;
+    }
+    if (validValue == kNewBorrowerDebtId ||
+        (validValue == null && cleanPayee.isNotEmpty)) {
+      return l10n.unrecordedLoanExcessHelper;
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final lentAsync = ref.watch(lentDebtsProvider);
+    final lentAsync = ref.watch(allLentDebtsProvider);
 
     return lentAsync.when(
       loading: () => const SizedBox(
@@ -30,26 +86,43 @@ class BorrowerDropdownField extends ConsumerWidget {
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
       data: (lentDebts) {
+        final cleanPayee = payeeName.trim();
         if (lentDebts.isEmpty) {
           return InputDecorator(
             decoration: InputDecoration(
               labelText: l10n.borrower,
+              helperText: l10n.unrecordedLoanExcessHelper,
               prefixIcon: const Icon(Icons.person_outline),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: Text(l10n.noOutstandingLoans),
+            child: Text(
+              cleanPayee.isNotEmpty
+                  ? l10n.unrecordedLoanAccountHint(cleanPayee)
+                  : l10n.newOrUnrecordedBorrower,
+              overflow: TextOverflow.ellipsis,
+            ),
           );
         }
-        final validValue = lentDebts.any((d) => d.debt.id == selectedDebtId)
+        final validValue = selectedDebtId == kNewBorrowerDebtId ||
+                lentDebts.any((d) => d.debt.id == selectedDebtId)
             ? selectedDebtId
+            : null;
+        final selected = (validValue != null && validValue != kNewBorrowerDebtId)
+            ? lentDebts.where((d) => d.debt.id == validValue).firstOrNull
             : null;
         return DropdownButtonFormField<int>(
           key: ValueKey('borrower_$validValue'),
           isExpanded: true,
           decoration: InputDecoration(
             labelText: l10n.borrowerRequired,
+            helperText: _buildHelperText(
+              context,
+              selected: selected,
+              validValue: validValue,
+            ),
+            helperMaxLines: 2,
             prefixIcon: const Icon(Icons.person_outline),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -57,17 +130,24 @@ class BorrowerDropdownField extends ConsumerWidget {
           ),
           initialValue: validValue,
           hint: Text(l10n.selectWhoRepaying),
-          items: lentDebts
-              .map(
-                (d) => DropdownMenuItem<int>(
-                  value: d.debt.id,
-                  child: Text(
-                    '${d.debt.counterparty} (${CurrencyFormatter.format(d.debt.outstanding)})',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          items: [
+            ...lentDebts.map(
+              (d) => DropdownMenuItem<int>(
+                value: d.debt.id,
+                child: Text(
+                  _itemLabel(context, d),
+                  overflow: TextOverflow.ellipsis,
                 ),
-              )
-              .toList(),
+              ),
+            ),
+            DropdownMenuItem<int>(
+              value: kNewBorrowerDebtId,
+              child: Text(
+                l10n.newOrUnrecordedBorrower,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
           onChanged: onChanged,
         );
       },

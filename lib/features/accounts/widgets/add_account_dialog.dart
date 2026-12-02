@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/color_utils.dart';
+import '../../../shared/utils/currency_converter.dart';
 import '../models/payment_provider.dart';
 import '../providers/account_providers.dart';
 import 'account_brand_badge.dart';
@@ -62,6 +63,7 @@ class _AddAccountDialogState extends ConsumerState<AddAccountDialog> {
       widget.initialProvider?.primaryColorHex ?? '#1B5E20';
   late String _selectedIcon =
       widget.initialProvider?.id ?? 'account_balance_wallet';
+  String _selectedCurrency = CurrencyConverter.baseCurrency;
   bool _isSaving = false;
 
   static const _quickProviders = [
@@ -320,6 +322,21 @@ class _AddAccountDialogState extends ConsumerState<AddAccountDialog> {
                     if (v != null) setState(() => _selectedColor = v);
                   },
                 ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedCurrency,
+                  decoration: InputDecoration(
+                    labelText: l10n.currencyLabel,
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final c in CurrencyConverter.supportedCurrencies)
+                      DropdownMenuItem(value: c, child: Text(c)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _selectedCurrency = v);
+                  },
+                ),
               ],
             ],
           ),
@@ -349,6 +366,7 @@ class _AddAccountDialogState extends ConsumerState<AddAccountDialog> {
               double.tryParse(_balanceCtrl.text.replaceAll(',', '').trim()) ??
                   0.0,
             ),
+            currency: Value(_selectedCurrency),
             colorHex: Value(_selectedColor),
             icon: Value(_selectedIcon),
           ),

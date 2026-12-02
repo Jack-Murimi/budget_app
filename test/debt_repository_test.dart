@@ -1,6 +1,6 @@
 import 'package:budget_app/core/database/app_database.dart';
 import 'package:budget_app/features/debts/repositories/debt_repository.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,17 +55,192 @@ void main() {
         containsAll(['income', 'expense']));
   });
 
-  test('rejects repayments above outstanding balance', () async {
+  test('overpaying a lent loan tracks excess and reduces the next loan',
+      () async {
+    final accountId = (await db.select(db.accounts).get()).first.id;
     final debtId = await repo.create(
-        direction: 'lent',
-        counterparty: 'Amina',
-        principal: 500,
-        interest: 0,
-        product: 'personal');
-    final debt = await (db.select(db.debts)
+      direction: 'lent',
+      counterparty: 'Amina',
+      principal: 200,
+      interest: 0,
+      product: 'personal',
+      accountId: accountId,
+    );
+    var debt = await (db.select(db.debts)
           ..where((row) => row.id.equals(debtId)))
         .getSingle();
-    expect(() => repo.repay(debt: debt, amount: 501), throwsArgumentError);
+
+    // Amina owes 200 and sends 300 -> outstanding = -100 (100 excess).
+    await repo.repay(debt: debt, amount: 300, accountId: accountId);
+
+    var entry =
+        (await repo.watchAllLent().first).firstWhere((d) => d.debt.id == debtId);
+    expect(entry.debt.outstanding, -100.0);
+    expect(entry.hasExcess, isTrue);
+    expect(entry.excessAmount, 100.0);
+    expect(entry.isSettled, isFalse);
+    expect(entry.repaid, 300.0);
+    // Positive-only open lent list excludes excess accounts.
+    expect(await repo.watchLent().first, isEmpty);
+
+    // Next time she asks for 250 via recordLoanGiven -> reduced by 100 excess to 150.
+    await repo.recordLoanGiven(
+      counterparty: 'amina',
+      transaction: TransactionsCompanion.insert(
+        header: 'Lent Amina again',
+        amount: 250,
+        accountId: Value(accountId),
+        transactionDate: DateTime(2026, 11, 10),
+      ),
+    );
+    entry =
+        (await repo.watchAllLent().first).firstWhere((d) => d.debt.id == debtId);
+    expect(entry.debt.principal, 450.0);
+    expect(entry.debt.outstanding, 150.0);
+    expect(entry.hasExcess, isFalse);
+
+    // Overpay again -> 250 on 150 leaves -100 excess, then create(100) settles to 0.
+    await repo.repay(debt: entry.debt, amount: 250, accountId: accountId);
+    final createdId = await repo.create(
+      direction: 'lent',
+      counterparty: 'Amina',
+      principal: 100,
+      interest: 0,
+      product: 'personal',
+      accountId: accountId,
+    );
+    expect(createdId, debtId);
+    entry =
+        (await repo.watchAllLent().first).firstWhere((d) => d.debt.id == debtId);
+    expect(entry.debt.outstanding, 0.0);
+    expect(entry.isSettled, isTrue);
+
+    // Repay 100 on settled -> -100 excess, then lend 40 -> -60 excess.
+    await repo.repay(debt: entry.debt, amount: 100, accountId: accountId);
+    await repo.create(
+      direction: 'lent',
+      counterparty: 'Amina',
+      principal: 40,
+      interest: 0,
+      product: 'personal',
+      accountId: accountId,
+    );
+    entry =
+        (await repo.watchAllLent().first).firstWhere((d) => d.debt.id == debtId);
+    expect(entry.debt.outstanding, -60.0);
+    expect(entry.hasExcess, isTrue);
+    expect(entry.excessAmount, 60.0);
+  });
+
+  test('recordLentRepaymentByCounterparty & repayLentByCounterparty handle unrecorded loans, dedup, and merge',
+      () async {
+    final accountId = (await db.select(db.accounts).get()).first.id;
+
+    // Unrecorded old loan: Brian pays 300 before any loan was recorded.
+    final txId1 = await repo.recordLentRepaymentByCounterparty(
+      counterparty: 'Brian',
+      transaction: TransactionsCompanion.insert(
+        header: 'Brian repayment',
+        amount: 300,
+        type: const Value('income'),
+        accountId: Value(accountId),
+        mpesaRef: const Value('UNREC_1'),
+        transactionDate: DateTime(2026, 11, 1),
+      ),
+    );
+    expect(txId1, isNotNull);
+
+    // Duplicate mpesaRef is ignored cleanly.
+    final dupTx = await repo.recordLentRepaymentByCounterparty(
+      counterparty: 'Brian',
+      transaction: TransactionsCompanion.insert(
+        header: 'Brian repayment dup',
+        amount: 300,
+        type: const Value('income'),
+        accountId: Value(accountId),
+        mpesaRef: const Value('UNREC_1'),
+        transactionDate: DateTime(2026, 11, 1),
+      ),
+    );
+    expect(dupTx, isNull);
+
+    var brianEntry = (await repo.watchAllLent().first).single;
+    expect(brianEntry.debt.principal, 0.0);
+    expect(brianEntry.debt.outstanding, -300.0);
+    expect(brianEntry.hasExcess, isTrue);
+    expect(brianEntry.excessAmount, 300.0);
+
+    // Second unrecorded repayment via repayLentByCounterparty merges case-insensitively.
+    final mergedId = await repo.repayLentByCounterparty(
+      counterparty: 'brian',
+      amount: 150,
+      accountId: accountId,
+      paymentDate: DateTime(2026, 11, 2),
+    );
+    expect(mergedId, brianEntry.debt.id);
+    brianEntry = (await repo.watchAllLent().first).single;
+    expect(brianEntry.debt.outstanding, -450.0);
+    expect(brianEntry.excessAmount, 450.0);
+    expect(brianEntry.repayments.length, 2);
+
+    // Later lending 500 to Brian leaves only 50 owed.
+    await repo.recordLoanGiven(
+      counterparty: 'Brian',
+      transaction: TransactionsCompanion.insert(
+        header: 'Loan to Brian',
+        amount: 500,
+        accountId: Value(accountId),
+        transactionDate: DateTime(2026, 11, 3),
+      ),
+    );
+    brianEntry = (await repo.watchAllLent().first).single;
+    expect(brianEntry.debt.principal, 500.0);
+    expect(brianEntry.debt.outstanding, 50.0);
+    expect(brianEntry.hasExcess, isFalse);
+
+    // updateDebt allows 0 principal for lent debts and preserves negative outstanding;
+    // editing principal to 200 recalculates outstanding = 200 - 450 = -250.
+    await repo.updateDebt(
+      id: brianEntry.debt.id,
+      counterparty: 'Brian',
+      product: 'personal',
+      principal: 0,
+      interest: 0,
+    );
+    var updated = await (db.select(db.debts)
+          ..where((d) => d.id.equals(brianEntry.debt.id)))
+        .getSingle();
+    expect(updated.outstanding, -450.0);
+
+    await repo.updateDebt(
+      id: brianEntry.debt.id,
+      counterparty: 'Brian',
+      product: 'personal',
+      principal: 200,
+      interest: 0,
+    );
+    updated = await (db.select(db.debts)
+          ..where((d) => d.id.equals(brianEntry.debt.id)))
+        .getSingle();
+    expect(updated.outstanding, -250.0);
+
+    // Deleting a 150 repayment restores outstanding from -250 to -100,
+    // and deleting the 300 repayment restores it to +200.
+    final reps = await (db.select(db.debtRepayments)
+          ..where((r) => r.debtId.equals(brianEntry.debt.id))
+          ..orderBy([(r) => OrderingTerm.asc(r.amount)]))
+        .get();
+    await repo.deleteRepayment(reps.first.id, deleteLinkedTransaction: true);
+    updated = await (db.select(db.debts)
+          ..where((d) => d.id.equals(brianEntry.debt.id)))
+        .getSingle();
+    expect(updated.outstanding, -100.0);
+
+    await repo.deleteRepayment(reps.last.id, deleteLinkedTransaction: true);
+    updated = await (db.select(db.debts)
+          ..where((d) => d.id.equals(brianEntry.debt.id)))
+        .getSingle();
+    expect(updated.outstanding, 200.0);
   });
 
   test('watchLent returns only open lent debts', () async {
@@ -363,11 +538,12 @@ void main() {
     // First repayment lowers live outstanding to 200.
     await repo.repay(debt: staleSnapshot, amount: 300);
 
-    // Stale snapshot still claims 500 outstanding, but live check rejects 400.
-    await expectLater(
-      repo.repay(debt: staleSnapshot, amount: 400),
-      throwsArgumentError,
-    );
+    // Stale snapshot still claims 500 outstanding, but live check computes 200 - 400 = -200.
+    await repo.repay(debt: staleSnapshot, amount: 400);
+    final refreshed = await (db.select(db.debts)
+          ..where((row) => row.id.equals(debtId1)))
+        .getSingle();
+    expect(refreshed.outstanding, -200.0);
 
     final emitted = await nextEmission;
     expect(emitted.length, 2);

@@ -26,7 +26,18 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
     final isLentTab = _selectedTab == 0;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.debtsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.debtsTitle),
+        actions: isLentTab
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.payments_outlined),
+                  tooltip: l10n.recordRepayment,
+                  onPressed: () => _showRecordLentRepaymentDialog(context),
+                ),
+              ]
+            : null,
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           HapticFeedback.lightImpact();
@@ -73,6 +84,13 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
     await showDialog<bool>(
       context: context,
       builder: (_) => CreateEditDebtDialog(initialDirection: direction),
+    );
+  }
+
+  Future<void> _showRecordLentRepaymentDialog(BuildContext context) async {
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => const RecordLentRepaymentDialog(),
     );
   }
 }
@@ -169,44 +187,60 @@ class _LentTab extends StatelessWidget {
       );
     }
 
-    final unsettled = lent.where((i) => !i.isSettled).toList()
-      ..sort((a, b) => b.debt.outstanding.compareTo(a.debt.outstanding));
+    final activeOwed = lent.where((i) => i.outstandingCents > 0).toList()
+      ..sort((a, b) => b.outstandingCents.compareTo(a.outstandingCents));
+    final withExcess = lent.where((i) => i.hasExcess).toList()
+      ..sort((a, b) => b.excessAmount.compareTo(a.excessAmount));
     final settled = lent.where((i) => i.isSettled).toList()
-      ..sort((a, b) => b.debt.outstanding.compareTo(a.debt.outstanding));
+      ..sort((a, b) => a.debt.counterparty
+          .toLowerCase()
+          .compareTo(b.debt.counterparty.toLowerCase()));
+
+    Widget sectionDivider(String label) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              const Expanded(child: Divider()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+              ),
+              const Expanded(child: Divider()),
+            ],
+          ),
+        );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
       children: [
-        for (final (i, item) in unsettled.indexed)
+        for (final (i, item) in activeOwed.indexed)
           FadeSlideIn(
             index: i,
             dy: 10,
             child: _LoanPersonCard(item: item),
           ),
-        if (settled.isNotEmpty) ...[
-          if (unsettled.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(
-                      l10n.settled.toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        letterSpacing: 0.9,
-                      ),
-                    ),
-                  ),
-                  const Expanded(child: Divider()),
-                ],
-              ),
+        if (withExcess.isNotEmpty) ...[
+          if (activeOwed.isNotEmpty)
+            sectionDivider(l10n.excessSectionHeader.toUpperCase()),
+          for (final (i, item) in withExcess.indexed)
+            FadeSlideIn(
+              index: activeOwed.length + i,
+              dy: 10,
+              child: _LoanPersonCard(item: item),
             ),
+        ],
+        if (settled.isNotEmpty) ...[
+          if (activeOwed.isNotEmpty || withExcess.isNotEmpty)
+            sectionDivider(l10n.settled.toUpperCase()),
           for (final (i, item) in settled.indexed)
             FadeSlideIn(
-              index: unsettled.length + i,
+              index: activeOwed.length + withExcess.length + i,
               dy: 10,
               child: Opacity(
                 opacity: 0.65,
@@ -229,6 +263,7 @@ class _LoanPersonCard extends StatelessWidget {
     final l10n = context.l10n;
     final debt = item.debt;
     final isSettled = item.isSettled;
+    final hasExcess = item.hasExcess;
     final initial = debt.counterparty.trim().isNotEmpty
         ? debt.counterparty.trim()[0].toUpperCase()
         : '?';
@@ -237,6 +272,23 @@ class _LoanPersonCard extends StatelessWidget {
     final subtitleText = repaymentCount == 0
         ? l10n.noRepaymentsYet
         : l10n.repaymentCount(repaymentCount);
+
+    final avatarBg = hasExcess
+        ? theme.colorScheme.tertiaryContainer
+        : isSettled
+            ? theme.colorScheme.surfaceContainerHighest
+            : theme.colorScheme.primaryContainer;
+    final avatarFg = hasExcess
+        ? theme.colorScheme.onTertiaryContainer
+        : isSettled
+            ? theme.colorScheme.onSurfaceVariant
+            : theme.colorScheme.onPrimaryContainer;
+    final amountValue = hasExcess ? item.excessAmount : debt.outstanding;
+    final amountColor = hasExcess
+        ? theme.colorScheme.tertiary
+        : isSettled
+            ? theme.colorScheme.outline
+            : theme.colorScheme.primary;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -251,12 +303,8 @@ class _LoanPersonCard extends StatelessWidget {
           );
         },
         leading: CircleAvatar(
-          backgroundColor: isSettled
-              ? theme.colorScheme.surfaceContainerHighest
-              : theme.colorScheme.primaryContainer,
-          foregroundColor: isSettled
-              ? theme.colorScheme.onSurfaceVariant
-              : theme.colorScheme.onPrimaryContainer,
+          backgroundColor: avatarBg,
+          foregroundColor: avatarFg,
           child: Text(
             initial,
             style: const TextStyle(fontWeight: FontWeight.bold),
@@ -276,34 +324,37 @@ class _LoanPersonCard extends StatelessWidget {
           ),
         ),
         trailing: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              CurrencyFormatter.format(debt.outstanding),
+              CurrencyFormatter.format(amountValue),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
-                color: isSettled
-                    ? theme.colorScheme.outline
-                    : theme.colorScheme.primary,
+                color: amountColor,
               ),
             ),
-            if (isSettled) ...[
+            if (hasExcess || isSettled) ...[
               const SizedBox(height: 2),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
+                  color: hasExcess
+                      ? theme.colorScheme.tertiaryContainer
+                      : theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  l10n.settled,
+                  hasExcess ? l10n.excessBadge : l10n.settled,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: hasExcess
+                        ? theme.colorScheme.onTertiaryContainer
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),

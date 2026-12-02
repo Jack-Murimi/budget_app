@@ -488,14 +488,21 @@ class _CategoryEditDialogState extends ConsumerState<_CategoryEditDialog> {
                       decoration: BoxDecoration(
                         color: selected
                             ? color.withValues(alpha: 0.2)
-                            : Colors.grey.withValues(alpha: 0.1),
+                            : Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
                         shape: BoxShape.circle,
                         border: selected
                             ? Border.all(width: 2, color: color)
                             : null,
                       ),
-                      child: Icon(icon,
-                          size: 20, color: selected ? color : Colors.grey),
+                      child: Icon(
+                        icon,
+                        size: 20,
+                        color: selected
+                            ? color
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 );

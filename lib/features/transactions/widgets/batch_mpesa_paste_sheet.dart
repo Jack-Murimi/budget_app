@@ -337,8 +337,8 @@ class _BatchMpesaPasteSheetState extends ConsumerState<BatchMpesaPasteSheet> {
                             final r = item.result;
                             final txType = r.resolvedTransactionType;
                             final amountColor = switch (txType) {
-                              'income' => Colors.green.shade700,
-                              'transfer' => cs.primary,
+                              'income' => cs.primary,
+                              'transfer' => cs.tertiary,
                               _ => cs.error,
                             };
                             final catId = _categoryOverrides[index];

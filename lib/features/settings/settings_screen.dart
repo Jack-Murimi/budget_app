@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_info.dart';
 import '../../l10n/l10n.dart';
 import '../../shared/providers/locale_provider.dart';
 import '../../shared/providers/theme_provider.dart';
+import '../../shared/utils/currency_converter.dart';
 import '../../shared/widgets/motion.dart';
+import '../accounts/providers/account_providers.dart';
 import 'auth_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -262,6 +265,25 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _header(context, l10n.currenciesAndRatesTitle),
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ListTile(
+                    leading: const Icon(Icons.currency_exchange_rounded),
+                    title: Text(l10n.currenciesAndRatesTitle),
+                    subtitle: Text(l10n.currenciesAndRatesSubtitle),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openRatesSheet(context, ref),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          FadeSlideIn(
+            index: 4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 _header(context, l10n.settingsAbout),
                 Card(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -269,7 +291,7 @@ class SettingsScreen extends ConsumerWidget {
                     leading: const Icon(Icons.info_outline),
                     title: Text(l10n.appTitle),
                     subtitle: Text(l10n.settingsAboutSubtitle),
-                    trailing: Text('v1.0.0', style: theme.textTheme.bodySmall),
+                    trailing: Text('v$kAppVersion', style: theme.textTheme.bodySmall),
                   ),
                 ),
               ],
@@ -278,6 +300,97 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openRatesSheet(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) => Consumer(
+        builder: (ctx, ref, _) {
+          final rates = ref.watch(exchangeRateMapProvider);
+          final foreign = CurrencyConverter.supportedCurrencies
+              .where((c) => c != CurrencyConverter.baseCurrency)
+              .toList();
+          return ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              Text(
+                l10n.currenciesAndRatesTitle,
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              for (final code in foreign)
+                ListTile(
+                  title: Text(code),
+                  subtitle: Text(
+                    '1 $code = ${((rates[code] ?? 0) / CurrencyConverter.scale).toStringAsFixed(2)} KES',
+                  ),
+                  trailing: const Icon(Icons.edit_outlined, size: 18),
+                  onTap: () => _editRateDialog(
+                    ctx,
+                    ref,
+                    code,
+                    (rates[code] ?? 0) / CurrencyConverter.scale,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _editRateDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String code,
+    double currentRate,
+  ) async {
+    final l10n = context.l10n;
+    final ctrl = TextEditingController(text: currentRate.toStringAsFixed(2));
+    final saved = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.rateToKesLabel(code)),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            prefixText: 'KES ',
+            border: OutlineInputBorder(),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final val =
+                  double.tryParse(ctrl.text.replaceAll(',', '').trim());
+              if (val != null && val > 0) Navigator.pop(ctx, val);
+            },
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (saved == null) return;
+    await ref.read(exchangeRateRepositoryProvider).upsertRate(
+          currencyCode: code,
+          rateToKes: saved,
+        );
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.rateUpdated(code))),
+      );
+    }
   }
 
   Widget _header(BuildContext context, String label) {

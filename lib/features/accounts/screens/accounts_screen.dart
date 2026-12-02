@@ -636,7 +636,10 @@ class _AccountCard extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                CurrencyFormatter.format(account.balance),
+                                CurrencyFormatter.format(
+                                  account.balance,
+                                  currency: account.currency,
+                                ),
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,

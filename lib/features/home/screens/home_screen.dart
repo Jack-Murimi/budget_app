@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/services/widget_update_service.dart';
 import '../../../l10n/l10n.dart';
+import '../../../main.dart';
 import '../../../shared/providers/theme_provider.dart';
 import '../../../shared/utils/color_utils.dart';
 import '../../../shared/utils/currency_formatter.dart';
@@ -17,17 +18,20 @@ import '../../add_transaction/screens/add_transaction_screen.dart';
 import '../../budgets/providers/budget_providers.dart';
 import '../../budgets/screens/budget_detail_screen.dart';
 import '../../budgets/screens/budgets_screen.dart';
+import '../../budgets/widgets/budget_pacing_badge.dart';
 import '../../debts/providers/debt_providers.dart';
 import '../../debts/screens/debts_screen.dart';
 import '../../fuliza/providers/fuliza_providers.dart';
 import '../../fuliza/screens/fuliza_screen.dart';
-import '../../portability/widgets/backup_reminder_banner.dart';
+import '../../portability/providers/backup_reminder_provider.dart';
+import '../../portability/screens/data_portability_screen.dart';
 import '../../recurring/providers/recurring_providers.dart';
 import '../../recurring/screens/recurring_screen.dart';
 import '../../transactions/providers/transaction_providers.dart';
 import '../providers/navigation_providers.dart';
 import '../widgets/category_pie_chart.dart';
 import '../widgets/floating_action_buttons.dart';
+import '../widgets/home_alert_banner.dart';
 import '../widgets/spending_summary_card.dart';
 import '../widgets/transaction_list_item.dart';
 
@@ -41,6 +45,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   double? _lastSyncedSpend;
   double? _lastSyncedBalance;
+  bool _alertsExpanded = false;
 
   @override
   void initState() {
@@ -124,129 +129,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   Consumer(
                     builder: (context, ref, _) {
-                      final dueAsync = ref.watch(dueOrOverdueRecurringProvider);
-                      return dueAsync.when(
-                        data: (items) {
-                          if (items.isEmpty) return const SizedBox.shrink();
-                          final theme = Theme.of(context);
-                          final overdueCount =
-                              items.where((i) => i.isOverdue).length;
-                          final isAlert = overdueCount > 0;
-
-                          return FadeSlideIn(
-                            index: 1,
-                            dy: 12,
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                              child: Pressable(
-                                haptic: true,
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) => const RecurringScreen()),
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 12),
-                                  decoration: BoxDecoration(
-                                    color: isAlert
-                                        ? theme.colorScheme.errorContainer
-                                            .withValues(alpha: 0.7)
-                                        : theme.colorScheme.tertiaryContainer
-                                            .withValues(alpha: 0.7),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: (isAlert
-                                              ? theme.colorScheme.error
-                                              : theme.colorScheme.tertiary)
-                                          .withValues(alpha: 0.35),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 34,
-                                        height: 34,
-                                        decoration: BoxDecoration(
-                                          color: (isAlert
-                                                  ? theme.colorScheme.error
-                                                  : theme.colorScheme.tertiary)
-                                              .withValues(alpha: 0.16),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          isAlert
-                                              ? Icons.warning_amber_rounded
-                                              : Icons.schedule_rounded,
-                                          color: isAlert
-                                              ? theme.colorScheme.error
-                                              : theme.colorScheme
-                                                  .onTertiaryContainer,
-                                          size: 18,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          isAlert
-                                              ? l10n.billsOverdueCount(
-                                                  overdueCount)
-                                              : l10n.billsDueSoonCount(
-                                                  items.length),
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: isAlert
-                                                ? theme.colorScheme
-                                                    .onErrorContainer
-                                                : theme.colorScheme
-                                                    .onTertiaryContainer,
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        l10n.view,
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                          color: isAlert
-                                              ? theme.colorScheme.error
-                                              : theme.colorScheme
-                                                  .onTertiaryContainer,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 18,
-                                        color: isAlert
-                                            ? theme.colorScheme.error
-                                            : theme.colorScheme
-                                                .onTertiaryContainer,
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                      final alerts = <_HomeAlertItem>[];
+                      final dueRecurring =
+                          ref.watch(dueOrOverdueRecurringProvider).valueOrNull ??
+                              const [];
+                      if (dueRecurring.isNotEmpty) {
+                        final overdueCount =
+                            dueRecurring.where((i) => i.isOverdue).length;
+                        final isAlert = overdueCount > 0;
+                        alerts.add(
+                          _HomeAlertItem(
+                            priority: isAlert ? 0 : 2,
+                            icon: isAlert
+                                ? Icons.warning_amber_rounded
+                                : Icons.schedule_rounded,
+                            message: isAlert
+                                ? l10n.billsOverdueCount(overdueCount)
+                                : l10n.billsDueSoonCount(dueRecurring.length),
+                            isAlert: isAlert,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RecurringScreen(),
                               ),
                             ),
-                          );
-                        },
-                        loading: () => const SizedBox.shrink(),
-                        error: (_, __) => const SizedBox.shrink(),
-                      );
-                    },
-                  ),
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final theme = Theme.of(context);
-                      final debts = ref.watch(debtsProvider).valueOrNull ?? const [];
-                      final fuliza = ref.watch(latestFulizaProvider).valueOrNull;
+                          ),
+                        );
+                      }
+
+                      final debts =
+                          ref.watch(debtsProvider).valueOrNull ?? const [];
+                      final fuliza =
+                          ref.watch(latestFulizaProvider).valueOrNull;
                       final now = DateTime.now();
                       final today = DateTime(now.year, now.month, now.day);
                       final cutoff = today.add(const Duration(days: 3));
-
                       var overdueCount = 0;
                       var dueSoonCount = 0;
                       var hasDebtDue = false;
@@ -254,7 +171,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                       for (final entry in debts) {
                         final d = entry.debt;
-                        if (entry.isSettled || d.dueDate == null) continue;
+                        if (entry.isSettled ||
+                            entry.hasExcess ||
+                            d.dueDate == null) {
+                          continue;
+                        }
                         final dueDay = DateTime(
                           d.dueDate!.year,
                           d.dueDate!.month,
@@ -285,113 +206,88 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       }
 
                       final totalDue = overdueCount + dueSoonCount;
-                      if (totalDue == 0) return const SizedBox.shrink();
-
-                      final isAlert = overdueCount > 0;
-                      return FadeSlideIn(
-                        index: 1,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                          child: Pressable(
-                            haptic: true,
+                      if (totalDue > 0) {
+                        final isAlert = overdueCount > 0;
+                        alerts.add(
+                          _HomeAlertItem(
+                            priority: isAlert ? 1 : 3,
+                            icon: isAlert
+                                ? Icons.event_busy_rounded
+                                : Icons.event_available_rounded,
+                            message: isAlert
+                                ? l10n.debtOverdueBanner(overdueCount)
+                                : l10n.debtDueSoonBanner(totalDue),
+                            isAlert: isAlert,
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    (!hasDebtDue && hasFulizaDue)
-                                        ? const FulizaScreen()
-                                        : const DebtsScreen(),
-                              ),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isAlert
-                                    ? theme.colorScheme.errorContainer
-                                        .withValues(alpha: 0.7)
-                                    : theme.colorScheme.tertiaryContainer
-                                        .withValues(alpha: 0.7),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: (isAlert
-                                          ? theme.colorScheme.error
-                                          : theme.colorScheme.tertiary)
-                                      .withValues(alpha: 0.35),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 34,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: (isAlert
-                                              ? theme.colorScheme.error
-                                              : theme.colorScheme.tertiary)
-                                          .withValues(alpha: 0.16),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      isAlert
-                                          ? Icons.event_busy_rounded
-                                          : Icons.event_available_rounded,
-                                      color: isAlert
-                                          ? theme.colorScheme.error
-                                          : theme
-                                              .colorScheme.onTertiaryContainer,
-                                      size: 18,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      isAlert
-                                          ? l10n.debtOverdueBanner(overdueCount)
-                                          : l10n.debtDueSoonBanner(totalDue),
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: isAlert
-                                            ? theme
-                                                .colorScheme.onErrorContainer
-                                            : theme.colorScheme
-                                                .onTertiaryContainer,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    l10n.view,
-                                    style:
-                                        theme.textTheme.labelMedium?.copyWith(
-                                      color: isAlert
-                                          ? theme.colorScheme.error
-                                          : theme
-                                              .colorScheme.onTertiaryContainer,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 18,
-                                    color: isAlert
-                                        ? theme.colorScheme.error
-                                        : theme
-                                            .colorScheme.onTertiaryContainer,
-                                  ),
-                                ],
+                                builder: (_) => (!hasDebtDue && hasFulizaDue)
+                                    ? const FulizaScreen()
+                                    : const DebtsScreen(),
                               ),
                             ),
                           ),
-                        ),
+                        );
+                      }
+
+                      final backupState = ref.watch(backupReminderProvider);
+                      final hasTxns =
+                          ref.watch(hasAnyTransactionsProvider).valueOrNull ??
+                              false;
+                      if (backupState.shouldShow(hasTransactions: hasTxns)) {
+                        final days = backupState.daysSinceLastBackup();
+                        alerts.add(
+                          _HomeAlertItem(
+                            priority: 4,
+                            icon: Icons.cloud_upload_outlined,
+                            title: l10n.backupReminderTitle,
+                            message: days == null
+                                ? l10n.backupReminderNever
+                                : l10n.backupReminderDaysAgo(days),
+                            isAlert: false,
+                            onDismiss: () => ref
+                                .read(backupReminderProvider.notifier)
+                                .dismiss(),
+                            dismissTooltip: l10n.dismissBackupReminder,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => DataPortabilityScreen(
+                                  db: ref.read(dbProvider),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (alerts.isEmpty) return const SizedBox.shrink();
+                      alerts.sort((a, b) => a.priority.compareTo(b.priority));
+                      final visible =
+                          _alertsExpanded ? alerts : [alerts.first];
+                      final extra = _alertsExpanded ? 0 : alerts.length - 1;
+
+                      return Column(
+                        children: [
+                          for (final (i, alert) in visible.indexed)
+                            HomeAlertBanner(
+                              icon: alert.icon,
+                              title: alert.title,
+                              message: alert.message,
+                              isAlert: alert.isAlert,
+                              onTap: alert.onTap,
+                              extraCount: i == 0 ? extra : 0,
+                              onExpandExtras: (i == 0 && extra > 0)
+                                  ? () =>
+                                      setState(() => _alertsExpanded = true)
+                                  : null,
+                              onDismiss: alert.onDismiss,
+                              dismissTooltip: alert.dismissTooltip,
+                            ),
+                        ],
                       );
                     },
                   ),
-                  const BackupReminderBanner(),
                   Consumer(
                     builder: (context, ref, _) {
                       final theme = Theme.of(context);
@@ -479,6 +375,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           value: budget.progress,
                                           color: statusColor,
                                           minHeight: 8,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        BudgetPacingBadge(
+                                          budget: budget,
+                                          showDayProgress: true,
                                         ),
                                       ],
                                     ),
@@ -603,6 +504,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                     : theme.colorScheme.primary,
                                             minHeight: 6,
                                           ),
+                                          const SizedBox(height: 8),
+                                          BudgetPacingBadge(budget: budget),
                                         ],
                                       ),
                                     ),
@@ -709,8 +612,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                       ),
                                                       const SizedBox(height: 1),
                                                       Text(
-                                                        CurrencyFormatter
-                                                            .format(a.balance),
+                                                        CurrencyFormatter.format(
+                                                          a.balance,
+                                                          currency: a.currency,
+                                                        ),
                                                         style: theme.textTheme
                                                             .titleSmall
                                                             ?.copyWith(
@@ -841,6 +746,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     );
   }
+}
+
+class _HomeAlertItem {
+  const _HomeAlertItem({
+    required this.priority,
+    required this.icon,
+    this.title,
+    required this.message,
+    required this.isAlert,
+    required this.onTap,
+    this.onDismiss,
+    this.dismissTooltip,
+  });
+
+  final int priority;
+  final IconData icon;
+  final String? title;
+  final String message;
+  final bool isAlert;
+  final VoidCallback onTap;
+  final VoidCallback? onDismiss;
+  final String? dismissTooltip;
 }
 
 class _EmptyState extends ConsumerWidget {

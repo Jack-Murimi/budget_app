@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/database/converters/cents_converter.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/utils/date_formatter.dart';
@@ -61,7 +62,8 @@ class LoanDetailScreen extends ConsumerWidget {
         ),
       );
     }
-    if (currentItem.disbursements.isEmpty) {
+    if (currentItem.disbursements.isEmpty &&
+        CentsConverter.toCents(debt.principal) > 0) {
       entries.add(
         _TimelineEntry(
           date: debt.createdAt,
@@ -91,7 +93,7 @@ class LoanDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: isSettled
+      floatingActionButton: (isBorrowed && isSettled)
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _repay(context, debt),
@@ -193,25 +195,51 @@ class LoanDetailScreen extends ConsumerWidget {
                       ),
                     ],
                     const Divider(height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          l10n.outstanding,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        AnimatedAmount(
-                          value: debt.outstanding,
-                          format: CurrencyFormatter.format,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: isSettled
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.error,
+                    if (currentItem.hasExcess) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            l10n.excessCredit,
+                            style: theme.textTheme.titleSmall,
                           ),
+                          AnimatedAmount(
+                            value: currentItem.excessAmount,
+                            format: CurrencyFormatter.format,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.tertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.excessReducesNextLoan,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      ],
-                    ),
+                      ),
+                    ] else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            l10n.outstanding,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          AnimatedAmount(
+                            value: debt.outstanding,
+                            format: CurrencyFormatter.format,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: isSettled
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.error,
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),

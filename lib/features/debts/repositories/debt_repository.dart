@@ -54,8 +54,33 @@ class DebtRepository {
         return result;
       });
 
-  Stream<List<DebtWithRepayments>> watchLent() => watchAll().map(
-      (all) => all.where((d) => d.debt.direction == 'lent' && !d.isSettled).toList());
+  Stream<List<DebtWithRepayments>> watchLent() => watchAll().map((all) =>
+      all.where((d) => d.debt.direction == 'lent' && d.outstandingCents > 0).toList());
+
+  Stream<List<DebtWithRepayments>> watchAllLent() => watchAll().map((all) {
+        final lent = all.where((d) => d.debt.direction == 'lent').toList();
+        int groupRank(DebtWithRepayments item) {
+          if (item.outstandingCents > 0) return 0;
+          if (item.hasExcess) return 1;
+          return 2;
+        }
+
+        lent.sort((a, b) {
+          final rankCmp = groupRank(a).compareTo(groupRank(b));
+          if (rankCmp != 0) return rankCmp;
+          switch (groupRank(a)) {
+            case 0:
+              return b.outstandingCents.compareTo(a.outstandingCents);
+            case 1:
+              return b.excessAmount.compareTo(a.excessAmount);
+            default:
+              return a.debt.counterparty
+                  .toLowerCase()
+                  .compareTo(b.debt.counterparty.toLowerCase());
+          }
+        });
+        return lent;
+      });
 
   Stream<List<DebtWithRepayments>> watchBorrowed() => watchAll().map((all) =>
       all.where((d) => d.debt.direction == 'borrowed' && !d.isSettled).toList());
@@ -98,18 +123,67 @@ class DebtRepository {
     }
     return _db.transaction(() async {
       final totalCents = principalCents + interestCents;
-      final id = await _db.into(_db.debts).insert(DebtsCompanion.insert(
-          direction: direction,
-          counterparty: counterparty.trim(),
-          product: Value(product),
-          principal: CentsConverter.fromCents(principalCents),
-          outstanding: CentsConverter.fromCents(totalCents),
-          interest: Value(CentsConverter.fromCents(interestCents)),
-          disbursementShortfall:
-              Value(CentsConverter.fromCents(shortfallCents)),
-          accountId: Value(accountId),
-          dueDate: Value(dueDate),
-          notes: Value(notes.trim())));
+      final cleanName = counterparty.trim();
+      final cleanNotes = notes.trim();
+      int id;
+      if (direction == 'lent') {
+        final existing = await (_db.select(_db.debts)
+              ..where((row) =>
+                  row.direction.equals('lent') &
+                  row.counterparty.lower().equals(cleanName.toLowerCase()))
+              ..limit(1))
+            .getSingleOrNull();
+        if (existing != null) {
+          final newPrincipal =
+              CentsConverter.toCents(existing.principal) + principalCents;
+          final newInterest =
+              CentsConverter.toCents(existing.interest) + interestCents;
+          final newOutstanding =
+              CentsConverter.toCents(existing.outstanding) + totalCents;
+          final existingNotes = existing.notes.trim();
+          final mergedNotes = cleanNotes.isEmpty
+              ? existing.notes
+              : (existingNotes.isEmpty
+                  ? cleanNotes
+                  : '$existingNotes\n$cleanNotes');
+          await (_db.update(_db.debts)
+                ..where((row) => row.id.equals(existing.id)))
+              .write(DebtsCompanion(
+            principal: Value(CentsConverter.fromCents(newPrincipal)),
+            interest: Value(CentsConverter.fromCents(newInterest)),
+            outstanding: Value(CentsConverter.fromCents(newOutstanding)),
+            dueDate: dueDate != null ? Value(dueDate) : const Value.absent(),
+            notes: Value(mergedNotes),
+          ));
+          id = existing.id;
+        } else {
+          id = await _db.into(_db.debts).insert(DebtsCompanion.insert(
+              direction: direction,
+              counterparty: cleanName,
+              product: Value(product),
+              principal: CentsConverter.fromCents(principalCents),
+              outstanding: CentsConverter.fromCents(totalCents),
+              interest: Value(CentsConverter.fromCents(interestCents)),
+              disbursementShortfall:
+                  Value(CentsConverter.fromCents(shortfallCents)),
+              accountId: Value(accountId),
+              dueDate: Value(dueDate),
+              notes: Value(cleanNotes)));
+        }
+      } else {
+        id = await _db.into(_db.debts).insert(DebtsCompanion.insert(
+            direction: direction,
+            counterparty: cleanName,
+            product: Value(product),
+            principal: CentsConverter.fromCents(principalCents),
+            outstanding: CentsConverter.fromCents(totalCents),
+            interest: Value(CentsConverter.fromCents(interestCents)),
+            disbursementShortfall:
+                Value(CentsConverter.fromCents(shortfallCents)),
+            accountId: Value(accountId),
+            dueDate: Value(dueDate),
+            notes: Value(cleanNotes)));
+      }
       if (accountId != null) {
         final creditedCents = (direction == 'borrowed' &&
                 shortfallCents > 0 &&
@@ -118,7 +192,7 @@ class DebtRepository {
             : principalCents;
         await _db.into(_db.transactions).insert(TransactionsCompanion.insert(
             header:
-                '${direction == 'borrowed' ? 'Loan received' : 'Loan given'}: ${counterparty.trim()}',
+                '${direction == 'borrowed' ? 'Loan received' : 'Loan given'}: $cleanName',
             amount: CentsConverter.fromCents(creditedCents),
             type: Value(direction == 'borrowed' ? 'income' : 'expense'),
             accountId: Value(accountId),
@@ -264,10 +338,6 @@ class DebtRepository {
       final freshDebt = await (_db.select(_db.debts)
             ..where((row) => row.id.equals(debt.id)))
           .getSingle();
-      final outstandingCents = CentsConverter.toCents(freshDebt.outstanding);
-      if (freshDebt.direction == 'lent' && amountCents > outstandingCents) {
-        throw ArgumentError('Invalid repayment amount');
-      }
       final date = paymentDate ?? DateTime.now();
       final txId = transactionId ??
           (accountId == null
@@ -310,10 +380,6 @@ class DebtRepository {
       final freshDebt = await (_db.select(_db.debts)
             ..where((row) => row.id.equals(debtId)))
           .getSingle();
-      final outstandingCents = CentsConverter.toCents(freshDebt.outstanding);
-      if (freshDebt.direction == 'lent' && amountCents > outstandingCents) {
-        throw ArgumentError('Invalid repayment amount');
-      }
 
       // Do not set debtId on repayment transactions; debt_id is for disbursements.
       final txId = await _db.into(_db.transactions).insert(
@@ -336,6 +402,117 @@ class DebtRepository {
     });
   }
 
+  Future<int?> recordLentRepaymentByCounterparty({
+    required String counterparty,
+    required TransactionsCompanion transaction,
+  }) async {
+    final name = counterparty.trim();
+    final amountCents = CentsConverter.toCents(transaction.amount.value);
+    if (name.isEmpty || amountCents <= 0) {
+      throw ArgumentError('Counterparty and amount are required');
+    }
+    final normalizedRef = _normalizeRef(transaction.mpesaRef);
+    return _db.transaction(() async {
+      if (await _hasDuplicateRef(normalizedRef)) return null;
+
+      final existing = await (_db.select(_db.debts)
+            ..where((row) =>
+                row.direction.equals('lent') &
+                row.counterparty.lower().equals(name.toLowerCase()))
+            ..limit(1))
+          .getSingleOrNull();
+
+      final accountId =
+          transaction.accountId.present ? transaction.accountId.value : null;
+      final debtId = existing?.id ??
+          await _db.into(_db.debts).insert(DebtsCompanion.insert(
+                direction: 'lent',
+                counterparty: name,
+                product: const Value('personal'),
+                principal: 0.0,
+                outstanding: CentsConverter.fromCents(-amountCents),
+                accountId: Value(accountId),
+              ));
+
+      // Do not set debtId on repayment transactions; debt_id is for disbursements.
+      final txId = await _db.into(_db.transactions).insert(
+            transaction.copyWith(
+              mpesaRef: Value(normalizedRef),
+              debtId: const Value(null),
+            ),
+          );
+
+      await _db.into(_db.debtRepayments).insert(DebtRepaymentsCompanion.insert(
+            debtId: debtId,
+            amount: CentsConverter.fromCents(amountCents),
+            accountId: Value(accountId),
+            paymentDate: transaction.transactionDate.value,
+            transactionId: Value(txId),
+          ));
+
+      if (existing != null) {
+        await _applyRepaymentToDebt(existing, amountCents);
+      }
+      return txId;
+    });
+  }
+
+  Future<int> repayLentByCounterparty({
+    required String counterparty,
+    required double amount,
+    int? accountId,
+    DateTime? paymentDate,
+  }) async {
+    final name = counterparty.trim();
+    final amountCents = CentsConverter.toCents(amount);
+    if (name.isEmpty || amountCents <= 0) {
+      throw ArgumentError('Counterparty and amount are required');
+    }
+    return _db.transaction(() async {
+      final existing = await (_db.select(_db.debts)
+            ..where((row) =>
+                row.direction.equals('lent') &
+                row.counterparty.lower().equals(name.toLowerCase()))
+            ..limit(1))
+          .getSingleOrNull();
+
+      final debtId = existing?.id ??
+          await _db.into(_db.debts).insert(DebtsCompanion.insert(
+                direction: 'lent',
+                counterparty: name,
+                product: const Value('personal'),
+                principal: 0.0,
+                outstanding: CentsConverter.fromCents(-amountCents),
+                accountId: Value(accountId),
+              ));
+
+      final date = paymentDate ?? DateTime.now();
+      final txId = accountId == null
+          ? null
+          : await _db.into(_db.transactions).insert(
+              TransactionsCompanion.insert(
+                header: 'Repayment: $name',
+                amount: CentsConverter.fromCents(amountCents),
+                type: const Value('income'),
+                accountId: Value(accountId),
+                transactionDate: date,
+              ));
+
+      await _db.into(_db.debtRepayments).insert(DebtRepaymentsCompanion.insert(
+            debtId: debtId,
+            amount: CentsConverter.fromCents(amountCents),
+            accountId: Value(accountId),
+            paymentDate: date,
+            transactionId: Value(txId),
+          ));
+
+      if (existing != null) {
+        await _applyRepaymentToDebt(existing, amountCents);
+      }
+      return debtId;
+    });
+  }
+
   Future<void> _applyRepaymentToDebt(Debt freshDebt, int amountCents) async {
     final outstandingCents = CentsConverter.toCents(freshDebt.outstanding);
     final interestCents = CentsConverter.toCents(freshDebt.interest);
@@ -343,7 +520,9 @@ class DebtRepository {
         (freshDebt.direction == 'borrowed' && amountCents > outstandingCents)
             ? (amountCents - outstandingCents)
             : 0;
-    final newOutstandingCents = math.max(0, outstandingCents - amountCents);
+    final newOutstandingCents = freshDebt.direction == 'lent'
+        ? (outstandingCents - amountCents)
+        : math.max(0, outstandingCents - amountCents);
     final newInterestCents = interestCents + extraInterestCents;
 
     await (_db.update(_db.debts)..where((row) => row.id.equals(freshDebt.id)))
@@ -367,7 +546,7 @@ class DebtRepository {
     final principalCents = CentsConverter.toCents(principal);
     final interestCents = CentsConverter.toCents(interest);
     final shortfallCents = CentsConverter.toCents(disbursementShortfall);
-    if (principalCents <= 0 ||
+    if (principalCents < 0 ||
         interestCents < 0 ||
         shortfallCents < 0 ||
         counterparty.trim().isEmpty) {
@@ -378,6 +557,9 @@ class DebtRepository {
       final existing = await (_db.select(_db.debts)
             ..where((d) => d.id.equals(id)))
           .getSingle();
+      if (existing.direction != 'lent' && principalCents <= 0) {
+        throw ArgumentError('Invalid debt details');
+      }
       final repayments = await (_db.select(_db.debtRepayments)
             ..where((r) => r.debtId.equals(id)))
           .get();
@@ -386,7 +568,9 @@ class DebtRepository {
         (sum, r) => sum + CentsConverter.toCents(r.amount),
       );
       final totalCents = principalCents + interestCents;
-      final newOutstandingCents = math.max(0, totalCents - repaidCents);
+      final newOutstandingCents = existing.direction == 'lent'
+          ? (totalCents - repaidCents)
+          : math.max(0, totalCents - repaidCents);
 
       await (_db.update(_db.debts)..where((d) => d.id.equals(id))).write(
         DebtsCompanion(

@@ -363,7 +363,10 @@ class AccountDetailScreen extends ConsumerWidget {
                                   alignment: Alignment.centerLeft,
                                   child: AnimatedAmount(
                                     value: balance,
-                                    format: CurrencyFormatter.format,
+                                    format: (v) => CurrencyFormatter.format(
+                                      v,
+                                      currency: account.currency,
+                                    ),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 32,
@@ -477,7 +480,7 @@ class AccountDetailScreen extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           trailing: Text(
-                            '${isIncoming ? '+' : '-'}${CurrencyFormatter.format(txn.amount)}',
+                            '${isIncoming ? '+' : '-'}${CurrencyFormatter.format(txn.amount, currency: account.currency)}',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: isIncoming

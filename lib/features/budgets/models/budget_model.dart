@@ -4,12 +4,19 @@ class BudgetCategoryBreakdown {
   final Category category;
   final double spent;
   final int transactionCount;
+  final double? capAmount;
 
   const BudgetCategoryBreakdown({
     required this.category,
     required this.spent,
     required this.transactionCount,
+    this.capAmount,
   });
+
+  bool get hasCap => capAmount != null && capAmount! > 0;
+  bool get isOverCap => hasCap && spent > capAmount!;
+  double get capProgress =>
+      hasCap ? (spent / capAmount!).clamp(0.0, 1.0) : 0.0;
 }
 
 class BudgetWithProgress {
@@ -58,9 +65,28 @@ class BudgetWithProgress {
 class BudgetFormResult {
   final BudgetsCompanion companion;
   final List<int> categoryIds;
+  final Map<int, double?> categoryCaps;
 
   const BudgetFormResult({
     required this.companion,
     required this.categoryIds,
+    this.categoryCaps = const {},
   });
+}
+
+class BudgetPeriodSnapshot {
+  final DateTime start;
+  final DateTime end;
+  final double budgeted;
+  final double spent;
+
+  const BudgetPeriodSnapshot({
+    required this.start,
+    required this.end,
+    required this.budgeted,
+    required this.spent,
+  });
+
+  bool get isOverBudget => spent > budgeted;
+  double get progress => budgeted > 0 ? (spent / budgeted).clamp(0.0, 1.0) : 0.0;
 }

@@ -89,7 +89,7 @@ class ReminderNotificationService {
 
     for (final entry in debts) {
       final d = entry.debt;
-      if (entry.isSettled || d.dueDate == null) continue;
+      if (entry.isSettled || entry.hasExcess || d.dueDate == null) continue;
       final dueDay = DateTime(d.dueDate!.year, d.dueDate!.month, d.dueDate!.day);
       final overdue = dueDay.isBefore(today);
       final dueSoon = !dueDay.isAfter(cutoff);

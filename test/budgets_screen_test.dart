@@ -93,14 +93,15 @@ void main() {
     );
 
     // Insert a budget with low limit
-    final now = DateTime(2026, 11, 1);
+    final today = DateTime.now();
+    final monthStart = DateTime(today.year, today.month, 1);
     await db.into(db.budgets).insert(
       BudgetsCompanion.insert(
         name: 'Food Budget',
         amount: 1000.0,
         categoryId: Value(foodId),
         period: const Value('monthly'),
-        startDate: now,
+        startDate: monthStart,
       ),
     );
 
@@ -118,7 +119,7 @@ void main() {
         amount: 2000.0,
         type: const Value('expense'),
         categoryId: Value(foodId),
-        transactionDate: DateTime(2026, 11, 10),
+        transactionDate: today,
         accountId: Value(accountId),
       ),
     );

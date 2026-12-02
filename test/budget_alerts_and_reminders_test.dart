@@ -189,6 +189,22 @@ void main() {
           ),
           repayments: const [],
         ),
+        DebtWithRepayments(
+          debt: Debt(
+            id: 7,
+            counterparty: 'Excess Friend',
+            direction: 'lent',
+            product: 'personal',
+            principal: 200,
+            interest: 0,
+            disbursementShortfall: 0,
+            outstanding: -100,
+            dueDate: DateTime(2026, 11, 26),
+            notes: '',
+            createdAt: now,
+          ),
+          repayments: const [],
+        ),
       ];
       final fuliza = FulizaRecord(
         id: 9,
@@ -219,6 +235,10 @@ void main() {
       expect(reminders.any((r) => r.title.contains('Silent Sub')), isFalse);
       expect(
         reminders.any((r) => r.title.contains('Settled Friend')),
+        isFalse,
+      );
+      expect(
+        reminders.any((r) => r.title.contains('Excess Friend')),
         isFalse,
       );
       expect(

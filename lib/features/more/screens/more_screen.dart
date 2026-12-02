@@ -177,10 +177,54 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
             ),
           ),
-          if (_query.isEmpty)
+          if (_query.isEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AccountsScreen(),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 18,
+                      ),
+                      label: Text(
+                        l10n.moreAccounts,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const InsightsScreen(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.insights_outlined, size: 18),
+                      label: Text(
+                        l10n.moreInsights,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const BackupReminderBanner(
               padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
             ),
+          ],
           Expanded(
             child: filteredSections.isEmpty
                 ? Center(

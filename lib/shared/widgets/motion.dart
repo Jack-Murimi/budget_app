@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 /// Shared motion language: one set of durations & curves so every screen
 /// moves with the same personality.
 abstract final class Motion {
-  static const fast = Duration(milliseconds: 140);
-  static const medium = Duration(milliseconds: 220);
-  static const slow = Duration(milliseconds: 320);
-  static const stagger = Duration(milliseconds: 25);
+  static const fast = Duration(milliseconds: 120);
+  static const medium = Duration(milliseconds: 180);
+  static const slow = Duration(milliseconds: 200);
+  static const stagger = Duration(milliseconds: 15);
 
   /// Material 3 "emphasized" feel.
   static const Curve emphasized = Cubic(0.2, 0.0, 0.0, 1.0);
@@ -29,13 +29,13 @@ class FadeSlideIn extends StatelessWidget {
     super.key,
     required this.child,
     this.index = 0,
-    this.dy = 18,
+    this.dy = 8,
   });
 
   @override
   Widget build(BuildContext context) {
     if (Motion.reduced(context)) return child;
-    final delayMs = (index.clamp(0, 10)) * Motion.stagger.inMilliseconds;
+    final delayMs = (index.clamp(0, 3)) * Motion.stagger.inMilliseconds;
     final totalMs = Motion.slow.inMilliseconds + delayMs;
     final start = delayMs / totalMs;
     return TweenAnimationBuilder<double>(

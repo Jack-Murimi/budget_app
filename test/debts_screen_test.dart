@@ -1,4 +1,5 @@
 import 'package:budget_app/core/database/app_database.dart';
+import 'package:budget_app/features/add_transaction/screens/add_transaction_screen.dart';
 import 'package:budget_app/features/debts/repositories/debt_repository.dart';
 import 'package:budget_app/features/debts/screens/debts_screen.dart';
 import 'package:budget_app/features/debts/screens/loan_detail_screen.dart';
@@ -217,5 +218,162 @@ void main() {
 
     expect(find.byType(LoanDetailScreen), findsNothing);
     expect(await db.select(db.debts).get(), isEmpty);
+  });
+
+  testWidgets('DebtsScreen shows excess badge/amount and records unrecorded repayment from AppBar',
+      (tester) async {
+    final repo = DebtRepository(db);
+    await repo.repayLentByCounterparty(
+      counterparty: 'Otieno',
+      amount: 300,
+    );
+
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(buildTestApp(container));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Otieno'), findsOneWidget);
+    expect(find.text('Excess'), findsWidgets);
+    expect(find.text('KES 300.00'), findsOneWidget);
+
+    // Record another unrecorded repayment via AppBar button.
+    await tester.tap(find.byTooltip('Record repayment'));
+    await tester.pumpAndSettle();
+    expect(find.text('Record loan repayment'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Person (borrower)'),
+      'Wamboi',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Amount (KES)'),
+      '450',
+    );
+    await tester.tap(find.text('Record'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wamboi'), findsOneWidget);
+    expect(find.text('KES 450.00'), findsOneWidget);
+    final wamboi = (await db.select(db.debts).get())
+        .firstWhere((d) => d.counterparty == 'Wamboi');
+    expect(wamboi.principal, 0.0);
+    expect(wamboi.outstanding, -450.0);
+  });
+
+  testWidgets('TransactionForm records unrecorded Loan Repayment Received and overpayment excess',
+      (tester) async {
+    await db.customStatement('PRAGMA foreign_keys = ON');
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: AddTransactionScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. No existing lent debts: switch to Income, enter 300 from Ken, pick Loan Repayment Received.
+    await tester.tap(find.text('Income'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '300');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Title *'),
+      'Old loan repaid',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Received from'),
+      'Ken',
+    );
+    await tester.pumpAndSettle();
+
+    final chooseCat = find.text('Choose a category');
+    await tester.ensureVisible(chooseCat);
+    await tester.tap(chooseCat);
+    await tester.pumpAndSettle();
+    final catFinder = find.text('Loan Repayment Received').first;
+    await tester.ensureVisible(catFinder);
+    await tester.tap(catFinder);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Unrecorded loan — will credit Ken as excess'),
+      findsOneWidget,
+    );
+
+    final saveBtn = find.widgetWithText(FilledButton, 'Save Transaction');
+    await tester.ensureVisible(saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    final kenDebt = (await db.select(db.debts).get())
+        .firstWhere((d) => d.counterparty == 'Ken');
+    expect(kenDebt.principal, 0.0);
+    expect(kenDebt.outstanding, -300.0);
+
+    // 2. Existing lent debt: Mary owes 200 and sends 350 -> 150 excess.
+    final accountId = (await db.select(db.accounts).get()).first.id;
+    final maryId = await DebtRepository(db).create(
+      direction: 'lent',
+      counterparty: 'Mary',
+      principal: 200,
+      interest: 0,
+      product: 'personal',
+      accountId: accountId,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          key: ValueKey('second_form'),
+          home: AddTransactionScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Income'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '350');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Title *'),
+      'Mary repayment',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Received from'),
+      'Mary',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Choose a category'));
+    await tester.tap(find.text('Choose a category'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Loan Repayment Received').first);
+    await tester.tap(find.text('Loan Repayment Received').first);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Will leave an excess of KES 150.00 (reduces their next loan)'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Save Transaction'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Transaction'));
+    await tester.pumpAndSettle();
+
+    final maryDebt = await (db.select(db.debts)
+          ..where((d) => d.id.equals(maryId)))
+        .getSingle();
+    expect(maryDebt.outstanding, -150.0);
+    // Ensure transaction was saved with income type.
+    final txns = await db.select(db.transactions).get();
+    expect(txns.any((t) => t.header == 'Mary repayment' && t.amount == 350.0),
+        isTrue);
   });
 }

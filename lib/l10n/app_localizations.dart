@@ -845,13 +845,13 @@ abstract class AppLocalizations {
   /// No description provided for @fulizaLinkedToast.
   ///
   /// In en, this message translates to:
-  /// **'Fuliza linked ✓  Transaction updated with Fuliza details.'**
+  /// **'Fuliza linked. Transaction updated with Fuliza details.'**
   String get fulizaLinkedToast;
 
   /// No description provided for @fulizaRecordedToast.
   ///
   /// In en, this message translates to:
-  /// **'Fuliza recorded ✓  Paste the paired M-Pesa send message next.'**
+  /// **'Fuliza recorded. Paste the paired M-Pesa send message next.'**
   String get fulizaRecordedToast;
 
   /// No description provided for @fulizaRepayAlreadyRecorded.
@@ -863,7 +863,7 @@ abstract class AppLocalizations {
   /// No description provided for @fulizaRepaidToast.
   ///
   /// In en, this message translates to:
-  /// **'Fuliza repaid: {amount}  •  Recorded ✓'**
+  /// **'Fuliza repaid: {amount} · Recorded'**
   String fulizaRepaidToast(String amount);
 
   /// No description provided for @alreadyRecordedWithDate.
@@ -1422,7 +1422,7 @@ abstract class AppLocalizations {
   /// No description provided for @evaluateExpressionFirst.
   ///
   /// In en, this message translates to:
-  /// **'Tap ✓ to evaluate expression first'**
+  /// **'Evaluate the expression first'**
   String get evaluateExpressionFirst;
 
   /// No description provided for @budgetsTitle.
@@ -2277,6 +2277,96 @@ abstract class AppLocalizations {
   /// **'Delete repayment'**
   String get deleteRepaymentTooltip;
 
+  /// No description provided for @excessBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Excess'**
+  String get excessBadge;
+
+  /// No description provided for @excessSectionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Excess'**
+  String get excessSectionHeader;
+
+  /// No description provided for @excessCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Excess (Overpaid)'**
+  String get excessCredit;
+
+  /// No description provided for @excessReducesNextLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically reduces their next loan'**
+  String get excessReducesNextLoan;
+
+  /// No description provided for @amountKes.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (KES)'**
+  String get amountKes;
+
+  /// No description provided for @newOrUnrecordedBorrower.
+  ///
+  /// In en, this message translates to:
+  /// **'New / unrecorded loan (use \'Received from\')'**
+  String get newOrUnrecordedBorrower;
+
+  /// No description provided for @unrecordedLoanAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrecorded loan — will credit {name} as excess'**
+  String unrecordedLoanAccountHint(String name);
+
+  /// No description provided for @unrecordedLoanExcessHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded as excess credit under the \'Received from\' name'**
+  String get unrecordedLoanExcessHelper;
+
+  /// No description provided for @selectBorrowerOrEnterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a borrower or enter their name in \'Received from\''**
+  String get selectBorrowerOrEnterName;
+
+  /// No description provided for @borrowerNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected borrower could not be found. Please re-select.'**
+  String get borrowerNotFound;
+
+  /// No description provided for @overpaymentExcessHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Will leave an excess of {amount} (reduces their next loan)'**
+  String overpaymentExcessHelper(String amount);
+
+  /// No description provided for @settledExcessHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled — payment will be recorded as excess'**
+  String get settledExcessHelper;
+
+  /// No description provided for @currentExcessHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Current excess: {amount} — payment adds to excess'**
+  String currentExcessHelper(String amount);
+
+  /// No description provided for @recordLoanRepaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record loan repayment'**
+  String get recordLoanRepaymentTitle;
+
+  /// No description provided for @recordLoanRepaymentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'If no loan was recorded yet or the payment exceeds the balance, the extra is saved as an excess credit.'**
+  String get recordLoanRepaymentDesc;
+
   /// No description provided for @bridgeChargesTitle.
   ///
   /// In en, this message translates to:
@@ -2748,7 +2838,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordedPaymentToast.
   ///
   /// In en, this message translates to:
-  /// **'Recorded \"{name}\" payment ✓'**
+  /// **'Recorded \"{name}\" payment'**
   String recordedPaymentToast(String name);
 
   /// No description provided for @skipOccurrenceTitle.
@@ -3890,6 +3980,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss'**
   String get dismissBackupReminder;
+
+  /// No description provided for @googleDriveBackupHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive Cloud Backup'**
+  String get googleDriveBackupHeading;
+
+  /// No description provided for @googleDriveBackupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Store an end-to-end encrypted snapshot in your personal Google Drive app folder. Only you hold the passphrase; Google only sees encrypted data.'**
+  String get googleDriveBackupDesc;
+
+  /// No description provided for @connectGoogleAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Google Account'**
+  String get connectGoogleAccount;
+
+  /// No description provided for @disconnectGoogleAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get disconnectGoogleAccount;
+
+  /// No description provided for @googleAccountConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: {email}'**
+  String googleAccountConnected(String email);
+
+  /// No description provided for @googleAccountDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected Google account.'**
+  String get googleAccountDisconnected;
+
+  /// No description provided for @cloudBackupLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last cloud backup: {date}'**
+  String cloudBackupLastUpdated(String date);
+
+  /// No description provided for @cloudBackupNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No Google Drive backup found yet.'**
+  String get cloudBackupNoneFound;
+
+  /// No description provided for @backupToGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up to Google Drive'**
+  String get backupToGoogleDrive;
+
+  /// No description provided for @restoreFromGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from Google Drive'**
+  String get restoreFromGoogleDrive;
+
+  /// No description provided for @uploadingToGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypting & uploading to Google Drive...'**
+  String get uploadingToGoogleDrive;
+
+  /// No description provided for @downloadingFromGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading & decrypting from Google Drive...'**
+  String get downloadingFromGoogleDrive;
+
+  /// No description provided for @googleDriveBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup uploaded to Google Drive.'**
+  String get googleDriveBackupSaved;
+
+  /// No description provided for @couldNotConnectGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect Google account: {error}'**
+  String couldNotConnectGoogle(String error);
+
+  /// No description provided for @couldNotUploadDriveBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not upload to Google Drive: {error}'**
+  String couldNotUploadDriveBackup(String error);
+
+  /// No description provided for @couldNotRestoreDriveBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore from Google Drive: {error}'**
+  String couldNotRestoreDriveBackup(String error);
+
+  /// No description provided for @pacingSafeDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}/day left'**
+  String pacingSafeDaily(String amount);
+
+  /// No description provided for @pacingOnTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get pacingOnTrack;
+
+  /// No description provided for @pacingOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Over limit'**
+  String get pacingOverLimit;
+
+  /// No description provided for @pacingAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} under pace'**
+  String pacingAhead(String amount);
+
+  /// No description provided for @pacingBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over pace'**
+  String pacingBehind(String amount);
+
+  /// No description provided for @pacingTodayMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {elapsed} of {total}'**
+  String pacingTodayMarker(int elapsed, int total);
+
+  /// No description provided for @calendarViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar view'**
+  String get calendarViewTooltip;
+
+  /// No description provided for @listViewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'List view'**
+  String get listViewTooltip;
+
+  /// No description provided for @calendarNoActivityForDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions or bills on this day.'**
+  String get calendarNoActivityForDay;
+
+  /// No description provided for @calendarUpcomingBillsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming bills'**
+  String get calendarUpcomingBillsSection;
+
+  /// No description provided for @calendarTransactionsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get calendarTransactionsSection;
+
+  /// No description provided for @calendarDueBillBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Due bill'**
+  String get calendarDueBillBadge;
+
+  /// No description provided for @budgetHistoryHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Past Periods'**
+  String get budgetHistoryHeading;
+
+  /// No description provided for @budgetHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous completed periods yet.'**
+  String get budgetHistoryEmpty;
+
+  /// No description provided for @categoryCapOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending cap (optional)'**
+  String get categoryCapOptional;
+
+  /// No description provided for @categoryCapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cap: {amount}'**
+  String categoryCapLabel(String amount);
+
+  /// No description provided for @categoryCapExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Over cap by {amount}'**
+  String categoryCapExceeded(String amount);
+
+  /// No description provided for @setCategoryCapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set cap for {category}'**
+  String setCategoryCapTitle(String category);
+
+  /// No description provided for @clearCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cap'**
+  String get clearCap;
+
+  /// No description provided for @currencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get currencyLabel;
+
+  /// No description provided for @currenciesAndRatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Currencies & Exchange Rates'**
+  String get currenciesAndRatesTitle;
+
+  /// No description provided for @currenciesAndRatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage exchange rates to KES for net worth'**
+  String get currenciesAndRatesSubtitle;
+
+  /// No description provided for @rateToKesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'1 {currency} in KES'**
+  String rateToKesLabel(String currency);
+
+  /// No description provided for @rateUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {currency} rate'**
+  String rateUpdated(String currency);
+
+  /// No description provided for @autoDriveBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Cloud Backup'**
+  String get autoDriveBackupTitle;
+
+  /// No description provided for @autoDriveBackupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up automatically to Google Drive when the app opens'**
+  String get autoDriveBackupDesc;
+
+  /// No description provided for @autoDriveBackupFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup frequency'**
+  String get autoDriveBackupFrequency;
+
+  /// No description provided for @autoDriveDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get autoDriveDaily;
+
+  /// No description provided for @autoDriveWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get autoDriveWeekly;
+
+  /// No description provided for @autoDriveEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Google Drive backup enabled.'**
+  String get autoDriveEnabled;
+
+  /// No description provided for @autoDriveDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Google Drive backup disabled.'**
+  String get autoDriveDisabled;
 }
 
 class _AppLocalizationsDelegate

@@ -105,7 +105,7 @@ void main() {
     expect(txns, hasLength(3));
 
     final versionRow = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(versionRow.read<int>('user_version'), 22);
+    expect(versionRow.read<int>('user_version'), 24);
 
     final fkRow = await db.customSelect('PRAGMA foreign_keys').getSingle();
     expect(fkRow.read<int>('foreign_keys'), 1);
@@ -482,7 +482,7 @@ void main() {
 
     final cats = await db.select(db.categories).get();
     final versionRow = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(versionRow.read<int>('user_version'), 22);
+    expect(versionRow.read<int>('user_version'), 24);
 
     String? keyFor(String name) =>
         cats.firstWhere((c) => c.name == name).systemKey;
@@ -546,7 +546,7 @@ void main() {
     addTearDown(db.close);
 
     final versionRow = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(versionRow.read<int>('user_version'), 22);
+    expect(versionRow.read<int>('user_version'), 24);
 
     final bcRows = await db.select(db.budgetCategories).get();
     expect(bcRows, hasLength(1));

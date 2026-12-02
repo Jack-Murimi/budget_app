@@ -1,0 +1,215 @@
+import 'package:budget_app/core/database/app_database.dart';
+import 'package:budget_app/features/portability/screens/data_portability_screen.dart';
+import 'package:budget_app/features/portability/services/encrypted_backup_service.dart';
+import 'package:budget_app/features/portability/services/google_drive_backup_service.dart';
+import 'package:budget_app/l10n/app_localizations.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeCloudBackend implements CloudBackupBackend {
+  _FakeCloudBackend({String? initialEmail}) : _email = initialEmail;
+
+  static const String _emailToSignIn = 'user@example.com';
+  String? _email;
+  final Map<String, String> _files = {};
+  final Map<String, CloudBackupFileInfo> _meta = {};
+
+  @override
+  String? get currentUserEmail => _email;
+
+  @override
+  Future<String?> restoreSession() async => _email;
+
+  @override
+  Future<String?> signIn() async {
+    _email = _emailToSignIn;
+    return _email;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _email = null;
+  }
+
+  @override
+  Future<CloudBackupFileInfo?> getLatestBackupInfo(String fileName) async {
+    if (_email == null) return null;
+    return _meta[fileName];
+  }
+
+  @override
+  Future<CloudBackupFileInfo> uploadBackup(
+    String fileName,
+    String content,
+  ) async {
+    if (_email == null) throw StateError('Not signed in');
+    _files[fileName] = content;
+    final info = CloudBackupFileInfo(
+      id: 'file-1',
+      name: fileName,
+      modifiedTime: DateTime(2026, 12, 2, 18, 30),
+      sizeBytes: content.length,
+    );
+    _meta[fileName] = info;
+    return info;
+  }
+
+  @override
+  Future<String?> downloadBackup(String fileName) async {
+    if (_email == null) throw StateError('Not signed in');
+    return _files[fileName];
+  }
+}
+
+void main() {
+  late AppDatabase db;
+  late AppDatabase targetDb;
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    targetDb = AppDatabase.forTesting(NativeDatabase.memory());
+  });
+
+  tearDown(() async {
+    await db.close();
+    await targetDb.close();
+  });
+
+  Future<void> waitWhileBusy(WidgetTester tester) async {
+    for (var i = 0; i < 400; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) {
+        return;
+      }
+    }
+  }
+
+  test('GoogleDriveBackupService encrypts before upload and restores roundtrip',
+      () async {
+    final backend = _FakeCloudBackend(initialEmail: 'jack@example.com');
+    final service = GoogleDriveBackupService(
+      backend: backend,
+      crypto: EncryptedBackupService(iterations: 10000),
+    );
+
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Secret M-Pesa Transfer',
+            amount: 2500.0,
+            transactionDate: DateTime(2026, 12, 1),
+          ),
+        );
+
+    final info = await service.backup(db, passphrase: 'strong-passphrase');
+    expect(info.name, GoogleDriveBackupService.defaultBackupFileName);
+
+    final rawUploaded = await service.downloadEncryptedBackup();
+    expect(rawUploaded, isNotNull);
+    expect(rawUploaded, contains('budget-ke-aes-gcm-backup-v1'));
+    expect(rawUploaded, isNot(contains('Secret M-Pesa Transfer')));
+
+    final snapshot = await service.decryptBackup(
+      rawUploaded!,
+      passphrase: 'strong-passphrase',
+    );
+    await service.applySnapshot(targetDb, snapshot);
+
+    final restoredRows = await targetDb.select(targetDb.transactions).get();
+    expect(restoredRows.length, 1);
+    expect(restoredRows.first.header, 'Secret M-Pesa Transfer');
+    expect(restoredRows.first.amount, 2500.0);
+  });
+
+  testWidgets('DataPortabilityScreen connects, backs up, restores, and disconnects Google Drive',
+      (tester) async {
+    final backend = _FakeCloudBackend();
+    final service = GoogleDriveBackupService(
+      backend: backend,
+      crypto: EncryptedBackupService(iterations: 10000),
+    );
+    var backupCompletedCalls = 0;
+
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Cloud Synced Expense',
+            amount: 750.0,
+            transactionDate: DateTime(2026, 12, 2),
+          ),
+        );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DataPortabilityScreen(
+          db: db,
+          driveBackupService: service,
+          onBackupCompleted: () => backupCompletedCalls++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Scroll down to the Google Drive card and connect.
+    await tester.scrollUntilVisible(
+      find.text('Connect Google Account'),
+      200,
+    );
+    await tester.tap(find.text('Connect Google Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connected: user@example.com'), findsOneWidget);
+
+    // Back up to Google Drive.
+    await tester.scrollUntilVisible(
+      find.text('Back up to Google Drive'),
+      200,
+    );
+    await tester.tap(find.text('Back up to Google Drive'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'drive-secret-123');
+    await tester.enterText(fields.at(1), 'drive-secret-123');
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await waitWhileBusy(tester);
+    await tester.pumpAndSettle();
+
+    expect(backupCompletedCalls, 1);
+    expect(find.text('Encrypted backup uploaded to Google Drive.'), findsOneWidget);
+
+    // Wipe local transactions, then restore from Google Drive.
+    await db.delete(db.transactions).go();
+    expect(await db.select(db.transactions).get(), isEmpty);
+
+    await tester.tap(find.text('Restore from Google Drive'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, 'drive-secret-123');
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await waitWhileBusy(tester);
+    await tester.pumpAndSettle();
+
+    // Confirm restore dialog.
+    expect(find.text('Replace current data?'), findsOneWidget);
+    await tester.tap(find.text('Restore'));
+    await tester.pump();
+    await waitWhileBusy(tester);
+    await tester.pumpAndSettle();
+
+    final restored = await db.select(db.transactions).get();
+    expect(restored.length, 1);
+    expect(restored.first.header, 'Cloud Synced Expense');
+
+    // Disconnect Google account.
+    await tester.tap(find.text('Disconnect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect Google Account'), findsOneWidget);
+  });
+}

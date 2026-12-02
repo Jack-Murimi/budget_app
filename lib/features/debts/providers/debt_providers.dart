@@ -13,6 +13,10 @@ final lentDebtsProvider = StreamProvider<List<DebtWithRepayments>>(
   (ref) => ref.watch(debtRepositoryProvider).watchLent(),
 );
 
+final allLentDebtsProvider = StreamProvider<List<DebtWithRepayments>>(
+  (ref) => ref.watch(debtRepositoryProvider).watchAllLent(),
+);
+
 final borrowedDebtsProvider = StreamProvider<List<DebtWithRepayments>>(
   (ref) => ref.watch(debtRepositoryProvider).watchBorrowed(),
 );

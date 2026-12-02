@@ -156,4 +156,49 @@ void main() {
     expect(find.text('Loan disbursed'), findsOneWidget);
     expect(find.text('KES 3,000.00'), findsNWidgets(2));
   });
+
+  testWidgets('LoanDetailScreen displays Excess (Overpaid), hides 0 disbursement, and allows overpayment',
+      (tester) async {
+    await repo.repayLentByCounterparty(
+      counterparty: 'Njeri',
+      amount: 300,
+    );
+    final item = (await repo.watchAllLent().first)
+        .firstWhere((d) => d.debt.counterparty == 'Njeri');
+
+    final container = ProviderContainer(
+      overrides: [dbProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: LoanDetailScreen(item: item)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Excess (Overpaid)'), findsOneWidget);
+    expect(find.text('Automatically reduces their next loan'), findsOneWidget);
+    expect(find.text('Loan disbursed'), findsNothing);
+    expect(find.text('Record repayment'), findsOneWidget);
+
+    // Record another 200 -> excess grows to KES 500.00
+    await tester.tap(find.text('Record repayment'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Current excess: KES 300.00 — payment adds to excess'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextFormField), '200');
+    await tester.tap(find.text('Record'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('KES 500.00'), findsWidgets);
+    final updated = await (db.select(db.debts)
+          ..where((d) => d.id.equals(item.debt.id)))
+        .getSingle();
+    expect(updated.outstanding, -500.0);
+  });
 }

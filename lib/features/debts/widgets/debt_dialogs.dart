@@ -165,6 +165,12 @@ class _CreateEditDebtDialogState extends ConsumerState<CreateEditDebtDialog> {
                 validator: (v) {
                   final parsed =
                       double.tryParse((v ?? '').replaceAll(',', '').trim());
+                  if (_isEditing && _selectedDirection == 'lent') {
+                    if (parsed == null || parsed < 0) {
+                      return l10n.enterZeroOrMore;
+                    }
+                    return null;
+                  }
                   if (parsed == null || parsed <= 0) {
                     return l10n.enterPositivePrincipal;
                   }
@@ -359,6 +365,32 @@ class _RecordRepaymentDialogState extends ConsumerState<RecordRepaymentDialog> {
     super.dispose();
   }
 
+  String? _lentHelperText(AppLocalizations l10n) {
+    final outCents = CentsConverter.toCents(widget.debt.outstanding);
+    final parsed =
+        double.tryParse(_amountCtrl.text.replaceAll(',', '').trim());
+    if (parsed != null && parsed > 0) {
+      final amtCents = CentsConverter.toCents(parsed);
+      final projected = outCents - amtCents;
+      if (projected < 0) {
+        return l10n.overpaymentExcessHelper(
+          CurrencyFormatter.format(CentsConverter.fromCents(-projected)),
+        );
+      }
+    }
+    if (outCents < 0) {
+      return l10n.currentExcessHelper(
+        CurrencyFormatter.format(CentsConverter.fromCents(-outCents)),
+      );
+    }
+    if (outCents == 0) {
+      return l10n.settledExcessHelper;
+    }
+    return l10n.outstandingHelper(
+      CurrencyFormatter.format(widget.debt.outstanding),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -384,10 +416,15 @@ class _RecordRepaymentDialogState extends ConsumerState<RecordRepaymentDialog> {
                 controller: _amountCtrl,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
+                onChanged: isBorrowed ? null : (_) => setState(() {}),
                 decoration: InputDecoration(
-                  labelText: l10n.amountMaxOutstanding(
-                    CurrencyFormatter.format(widget.debt.outstanding),
-                  ),
+                  labelText: isBorrowed
+                      ? l10n.amountMaxOutstanding(
+                          CurrencyFormatter.format(widget.debt.outstanding),
+                        )
+                      : l10n.amountKes,
+                  helperText: isBorrowed ? null : _lentHelperText(l10n),
+                  helperMaxLines: 2,
                   border: const OutlineInputBorder(),
                 ),
                 validator: (v) {
@@ -395,11 +432,6 @@ class _RecordRepaymentDialogState extends ConsumerState<RecordRepaymentDialog> {
                       double.tryParse((v ?? '').replaceAll(',', '').trim());
                   if (parsed == null || parsed <= 0) {
                     return l10n.errorValidPositiveAmount;
-                  }
-                  if (!isBorrowed &&
-                      CentsConverter.toCents(parsed) >
-                          CentsConverter.toCents(widget.debt.outstanding)) {
-                    return l10n.amountUpToOutstanding;
                   }
                   return null;
                 },
@@ -461,6 +493,149 @@ class _RecordRepaymentDialogState extends ConsumerState<RecordRepaymentDialog> {
           SnackBar(
             content: Text(context.l10n.amountUpToOutstanding),
           ),
+        );
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+}
+
+class RecordLentRepaymentDialog extends ConsumerStatefulWidget {
+  const RecordLentRepaymentDialog({super.key});
+
+  @override
+  ConsumerState<RecordLentRepaymentDialog> createState() =>
+      _RecordLentRepaymentDialogState();
+}
+
+class _RecordLentRepaymentDialogState
+    extends ConsumerState<RecordLentRepaymentDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameCtrl = TextEditingController();
+  final _amountCtrl = TextEditingController();
+  int? _selectedAccountId;
+  bool _accountInitialized = false;
+  bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _amountCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final accounts = ref.watch(accountsWithBalanceProvider).asData?.value ?? [];
+    if (!_accountInitialized && accounts.isNotEmpty) {
+      _selectedAccountId =
+          accounts.where((a) => a.isDefault).firstOrNull?.id ?? accounts.first.id;
+      _accountInitialized = true;
+    }
+    final validAccountValue =
+        accounts.any((a) => a.id == _selectedAccountId) ? _selectedAccountId : null;
+
+    return AlertDialog(
+      title: Text(l10n.recordLoanRepaymentTitle),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.recordLoanRepaymentDesc,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _nameCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: l10n.personBorrower,
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? l10n.enterAName
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _amountCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: l10n.amountKes,
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (v) {
+                  final parsed =
+                      double.tryParse((v ?? '').replaceAll(',', '').trim());
+                  if (parsed == null || parsed <= 0) {
+                    return l10n.errorValidPositiveAmount;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int?>(
+                initialValue: validAccountValue,
+                decoration: InputDecoration(
+                  labelText: l10n.receiveIntoAccount,
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text(l10n.noAccountTrackOnly),
+                  ),
+                  ...accounts.map(
+                    (a) => DropdownMenuItem<int?>(
+                      value: a.id,
+                      child: Text(a.name),
+                    ),
+                  ),
+                ],
+                onChanged: (v) => setState(() => _selectedAccountId = v),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: _isSaving ? null : _submit,
+          child: Text(l10n.record),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    final amount = double.parse(_amountCtrl.text.replaceAll(',', '').trim());
+
+    setState(() => _isSaving = true);
+    try {
+      await ref.read(debtRepositoryProvider).repayLentByCounterparty(
+            counterparty: _nameCtrl.text.trim(),
+            amount: amount,
+            accountId: _selectedAccountId,
+          );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.unableToSaveDebt('$e'))),
         );
         setState(() => _isSaving = false);
       }
