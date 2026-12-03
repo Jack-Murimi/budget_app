@@ -81,6 +81,12 @@ void main() {
     expect(find.text('Mipangilio'), findsOneWidget);
     expect(find.text('Lugha'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('English'),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
     expect(container.read(localeProvider), const Locale('en'));
@@ -88,6 +94,12 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
 
     // Switch back to System default (second one in Appearance+Language)
+    await tester.scrollUntilVisible(
+      find.text('System default').last,
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('System default').last);
     await tester.pumpAndSettle();
     expect(container.read(localeProvider), isNull);

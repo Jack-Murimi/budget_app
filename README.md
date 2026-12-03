@@ -1,92 +1,194 @@
-# Budget KE (M-Pesa Budget Tracker)
+<div align="center">
 
-Offline-first personal finance tracker tailored for Kenya, featuring automated M-Pesa SMS parsing, local SQLite persistence, and category-level spending insights.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo_dark.svg">
+  <img src="assets/logo.svg" alt="Budget KE Logo" width="88" height="88">
+</picture>
+
+<h1>Budget KE</h1>
+
+<p><strong>Offline-first M-Pesa, Kenyan banks & multi-currency personal budget tracker built for privacy.</strong></p>
+
+<p>
+  <a href="https://github.com/Jack-Murimi/budget_app/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Jack-Murimi/budget_app?style=flat-square&color=1F9D55" alt="Latest Release">
+  </a>
+  <a href="https://github.com/Jack-Murimi/budget_app/actions/workflows/release.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/Jack-Murimi/budget_app/release.yml?style=flat-square&label=release%20CI" alt="Release CI">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="MIT License">
+  </a>
+  <img src="https://img.shields.io/badge/Flutter-3.x-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter">
+  <img src="https://img.shields.io/badge/SMS%20Permissions-Zero-1F9D55?style=flat-square" alt="Zero SMS Permissions">
+  <img src="https://img.shields.io/badge/Languages-English%20%7C%20Kiswahili-informational?style=flat-square" alt="Languages">
+</p>
+
+<p>
+  <a href="#screenshots">Screenshots</a> •
+  <a href="#features">Features</a> •
+  <a href="#download--installation">Download</a> •
+  <a href="#developer-setup">Developer Setup</a> •
+  <a href="#privacy-security--legal">Privacy & Legal</a>
+</p>
+
+</div>
+
+---
+
+## Screenshots
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="docs/screenshots/home_light.png" width="220" alt="Home Dashboard (Light)"><br>
+        <sub><b>Home Dashboard (Light)</b></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/home_dark.png" width="220" alt="Home Dashboard (Dark)"><br>
+        <sub><b>Home Dashboard (Dark)</b></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/accounts.png" width="220" alt="Kenyan Banks & Multi-Currency Accounts"><br>
+        <sub><b>Banks & Multi-Currency</b></sub>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <img src="docs/screenshots/budgets.png" width="220" alt="Multi-Category Budgets & Pacing"><br>
+        <sub><b>Budgets & Safe Pacing</b></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/onboarding.png" width="220" alt="First-Launch Onboarding & Language Picker"><br>
+        <sub><b>Onboarding & Language</b></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/tutorial.png" width="220" alt="Interactive 6-Step App Tutorial"><br>
+        <sub><b>In-App Tutorial</b></sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
+---
 
 ## Features
 
-- **M-Pesa SMS Parsing**: Extracts transaction codes, amounts, recipients, and timestamps from standard M-Pesa notifications.
-- **Offline-First Storage**: Local persistence powered by Drift (SQLite). No external cloud sync required.
-- **Spending Analytics**: Category breakdown and interactive pie charts via `fl_chart`.
-- **Reactive State**: Riverpod for state management and decoupled repository architecture.
-- **Modern UI**: Material 3 light/dark theme support.
+### Effortless M-Pesa Entry (Play Protect Safe)
+- **Zero SMS Permissions:** Never requests `READ_SMS` or `RECEIVE_SMS` — your SMS inbox stays 100% private.
+- **Share-to-Budget KE (`ACTION_SEND`):** Long-press any M-Pesa SMS in Messages → tap **Share** → select **Budget KE** to jump straight into a pre-filled transaction (or batch review for multiple messages).
+- **Batch M-Pesa Paste:** Paste multiple M-Pesa confirmations at once with automatic splitting, reference deduplication, Fuliza drawdown/repayment linking, and payee auto-categorization.
 
-## Tech Stack
+### Built for Kenyan Wallets, Banks & Currencies
+- **15 Official Kenyan Brand Badges:** M-Pesa, Airtel Money, T-Kash, Cash, Equity Bank, KCB Bank, Co-op Bank, NCBA, Absa, Standard Chartered, I&M Bank, Stanbic Bank, DTB, Family Bank, and Sidian Bank.
+- **Multi-Currency Net Worth:** Assign `KES`, `USD`, `EUR`, `GBP`, `UGX`, or `TZS` per account with offline exchange rates and exact integer-cents conversion.
 
-- **Framework**: Flutter (Dart SDK `>=3.0.0 <4.0.0`)
-- **State Management**: `flutter_riverpod`
-- **Database**: `drift` & `drift_flutter`
-- **Charts**: `fl_chart`
-- **Formatting**: `intl` (KES currency & timestamps)
+### Smart Budgets, Splits & Calendar
+- **Multi-Category Budgets & Caps:** Track overall or multi-category budgets with optional per-category spending caps, completed period history, and daily safe-to-spend pacing badges.
+- **Pin Priority Budgets:** Pin up to 3 budgets directly to the Home screen and receive 80% / 100% threshold alerts.
+- **Split Transactions:** Divide one receipt or M-Pesa payment across multiple categories with exact proportional fee allocation.
+- **Monthly Calendar & Reminders:** Toggle Transactions between list and calendar views to inspect spending days and upcoming recurring bills.
 
-## Getting Started
+### Fuliza, Loans, Goals & Insights
+- **Fuliza Overdraft Tracking:** Automatic Fuliza drawdown and repayment tracking plus Bridge Charges fee audits.
+- **Loans & Debts:** Track money lent or borrowed, partial repayments, and excess overpayment credits.
+- **Savings Goals & Analytics:** Interactive category/subcategory pie charts and cashflow insights.
+
+### Security, Backups & Bilingual Support
+- **Biometric App Lock:** Optional fingerprint/PIN gate with configurable auto-lock timers.
+- **End-to-End Encrypted Backups:** Export CSVs, create local AES-256-GCM passphrase-encrypted backups, or enable optional automatic encrypted sync to your personal Google Drive `appDataFolder`.
+- **English & Kiswahili:** Complete localization (`en` / `sw`) switchable on onboarding or in Settings.
+- **Guided Onboarding & Tutorial:** Built-in 4-slide welcome tour and 6-chapter interactive tutorial.
+
+---
+
+## Download & Installation
+
+Download the latest signed Android APK directly from [**GitHub Releases**](https://github.com/Jack-Murimi/budget_app/releases/latest):
+
+| File | Recommended For |
+|---|---|
+| `budget-ke-vX.Y.Z-arm64-v8a.apk` | Most modern Android phones (64-bit ARM) |
+| `budget-ke-vX.Y.Z-armeabi-v7a.apk` | Older 32-bit Android devices |
+| `budget-ke-vX.Y.Z-x86_64.apk` | Android emulators / `x86_64` tablets |
+| `budget-ke-vX.Y.Z-universal.apk` | Any Android device (if unsure which ABI) |
+| `budget-ke-vX.Y.Z.aab` | Google Play Console distribution bundle |
+| `SHA256SUMS.txt` | Checksums for verifying downloaded binaries |
+
+---
+
+## Developer Setup
 
 ### Prerequisites
+- Flutter SDK (`3.x`, Dart SDK `>=3.0.0 <4.0.0`)
+- Android Studio / Android SDK (`compileSdk 37`, `targetSdk 36`)
 
-- Flutter SDK (3.x+)
-- Android Studio / VS Code with Flutter extension
-- Android device or emulator
-
-### Setup
+### Quickstart
 
 ```bash
-# Clone the repository
-git clone https://github.com/<your-username>/budget_app.git
+# 1. Clone the repository
+git clone https://github.com/Jack-Murimi/budget_app.git
 cd budget_app
 
-# Install dependencies
+# 2. Install dependencies & generate localizations
 flutter pub get
+flutter gen-l10n
 
-# Generate Drift database code (if modifying schema)
+# 3. Generate Drift database code (when modifying tables/schema)
 dart run build_runner build --delete-conflicting-outputs
 
-# Run the app
+# 4. Run checks & tests
+flutter analyze --no-fatal-infos
+flutter test
+
+# 5. Run on a connected device or emulator
 flutter run
 ```
 
-### Running Tests
+### Automated Releases (GitHub Actions)
 
-```bash
-flutter test
-```
+Pushing a `v*` tag (or dispatching [`.github/workflows/release.yml`](.github/workflows/release.yml)) verifies Play Protect safety (`READ_SMS`/`RECEIVE_SMS`), checks `pubspec.yaml` version matching, runs `flutter gen-l10n`, `flutter analyze --no-fatal-infos`, and `flutter test`, builds signed split/universal APKs + Play Store `.aab` + `SHA256SUMS.txt`, and publishes the GitHub Release.
 
-## Automated Releases (GitHub Actions)
-
-Pushing a `v*` tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to verify Play Protect safety (no `READ_SMS`/`RECEIVE_SMS`), run `flutter gen-l10n`, `flutter analyze`, and `flutter test`, build all 4 signed APKs + `SHA256SUMS.txt`, and publish the GitHub Release.
-
-### Required GitHub Repository Secrets
-
-Configure these 4 secrets under **Settings → Secrets and variables → Actions**:
-
-- `RELEASE_KEYSTORE_BASE64`: Base64-encoded release `.jks` file:
-  ```bash
-  base64 -w 0 android/app/release-keystore.jks
-  ```
+Configure these 4 repository secrets under **Settings → Secrets and variables → Actions**:
+- `RELEASE_KEYSTORE_BASE64`: Base64-encoded release `.jks` file (`base64 -w 0 android/app/release-keystore.jks`)
 - `KEYSTORE_PASSWORD`: Release keystore store password
-- `KEY_ALIAS`: Release key alias (e.g., `budgetke`)
+- `KEY_ALIAS`: Release key alias
 - `KEY_PASSWORD`: Release key password
 
-### Cutting a Release
-
-```bash
-# 1. Bump version in pubspec.yaml (e.g., version: 1.0.3+4) and commit
-# 2. Tag and push to trigger the release workflow
-git tag -a v1.0.3 -m "Budget KE v1.0.3"
-git push origin v1.0.3
-```
-
-## Project Structure
+### Project Structure
 
 ```text
 lib/
-├── core/database/         # Drift database schema & DAOs
+├── core/
+│   ├── constants/        # App version & constants
+│   ├── database/         # Drift SQLite schema (v24), tables & migrations
+│   └── services/         # Deep links & local reminder notifications
 ├── features/
-│   ├── add_transaction/  # Manual entry & SMS paste parser UI
-│   ├── categories/       # Category models, providers, picker
-│   ├── home/             # Dashboard, charts, spending cards
-│   └── transactions/     # M-Pesa parser service & repo
-└── shared/               # Theme and currency/date formatters
+│   ├── accounts/         # Kenyan bank/wallet providers, badges & multi-currency rates
+│   ├── add_transaction/  # Calculator keypad, form, split editor & loan fields
+│   ├── budgets/          # Multi-category budgets, caps, pacing & alerts
+│   ├── categories/       # Category hierarchy & pickers
+│   ├── debts/            # Lent/borrowed loans & bridge charges
+│   ├── fuliza/           # Fuliza drawdown & repayment tracking
+│   ├── goals/            # Savings goals & contributions
+│   ├── home/             # Dashboard, pie charts, pinned budgets & navigation
+│   ├── insights/         # Cashflow & spending analytics
+│   ├── legal/            # In-app Privacy Policy & Terms reader
+│   ├── more/             # Feature hub & search
+│   ├── onboarding/       # First-launch onboarding & 6-chapter tutorial
+│   ├── portability/      # CSV export/import, AES-256 backups & Google Drive sync
+│   ├── recurring/        # Recurring bills & auto-recording engine
+│   ├── settings/         # Theme, language, biometric AuthGate, rates & data deletion
+│   └── transactions/     # M-Pesa SMS parser, batch paste & calendar view
+└── shared/               # Material 3 theme, formatters, currency converter & motion
 ```
 
-## License
+---
 
-MIT
+## Privacy, Security & Legal
+
+- **Privacy Policy:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
+- **Terms & Conditions:** [TERMS_AND_CONDITIONS.md](TERMS_AND_CONDITIONS.md)
+- **Google Play Store Checklist:** [PLAY_STORE_CHECKLIST.md](PLAY_STORE_CHECKLIST.md)
+- **License:** Released under the [MIT License](LICENSE).

@@ -60,6 +60,14 @@ class _FakeCloudBackend implements CloudBackupBackend {
     if (_email == null) throw StateError('Not signed in');
     return _files[fileName];
   }
+
+  @override
+  Future<bool> deleteBackup(String fileName) async {
+    if (_email == null) throw StateError('Not signed in');
+    final removed = _files.remove(fileName) != null;
+    _meta.remove(fileName);
+    return removed;
+  }
 }
 
 void main() {
@@ -223,7 +231,31 @@ void main() {
     expect(restored.length, 1);
     expect(restored.first.header, 'Cloud Synced Expense');
 
+    // Delete cloud backup via UI confirmation dialog.
+    await tester.scrollUntilVisible(
+      find.text('Delete cloud backup'),
+      200,
+    );
+    await tester.tap(find.text('Delete cloud backup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Google Drive backup?'), findsOneWidget);
+
+    await tester.tap(find.text('Delete'));
+    await tester.pump();
+    await waitFor(
+      tester,
+      () =>
+          find.byType(LinearProgressIndicator).evaluate().isEmpty &&
+          find.text('Google Drive backup deleted.').evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+    expect(await service.downloadEncryptedBackup(), isNull);
+
     // Disconnect Google account.
+    await tester.scrollUntilVisible(
+      find.text('Disconnect'),
+      -200,
+    );
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();
     expect(find.text('Connect Google Account'), findsOneWidget);

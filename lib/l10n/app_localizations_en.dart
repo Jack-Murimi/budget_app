@@ -2467,4 +2467,382 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoDriveDisabled => 'Automatic Google Drive backup disabled.';
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
+  String get deleteCloudBackup => 'Delete cloud backup';
+
+  @override
+  String get deleteCloudBackupTitle => 'Delete Google Drive backup?';
+
+  @override
+  String get deleteCloudBackupBody =>
+      'This permanently deletes your encrypted backup file from your Google Drive app folder. Your local data on this device will not be affected.';
+
+  @override
+  String get cloudBackupDeleted => 'Google Drive backup deleted.';
+
+  @override
+  String couldNotDeleteDriveBackup(String error) {
+    return 'Could not delete Google Drive backup: $error';
+  }
+
+  @override
+  String get privacyPolicyTitle => 'Privacy Policy';
+
+  @override
+  String get termsConditionsTitle => 'Terms & Conditions';
+
+  @override
+  String get legalEffectiveDate => 'Effective: December 3, 2026';
+
+  @override
+  String get legalContactLabel => 'Developer contact: jahck31@gmail.com';
+
+  @override
+  String get privacySection1Title => '1. Offline-First Local Storage';
+
+  @override
+  String get privacySection1Body =>
+      'All transactions, accounts, budgets, loans, Fuliza records, and savings goals are stored locally on your device in a private SQLite database. Budget KE does not operate developer backend servers or collect your financial data.';
+
+  @override
+  String get privacySection2Title => '2. Zero SMS Permissions';
+
+  @override
+  String get privacySection2Body =>
+      'Budget KE never requests READ_SMS or RECEIVE_SMS permissions and never scans your SMS inbox in the background. When you share or paste an M-Pesa confirmation message, parsing runs strictly on-device in memory.';
+
+  @override
+  String get privacySection3Title =>
+      '3. Optional Google Drive Backup & Limited Use';
+
+  @override
+  String get privacySection3Body =>
+      'Connecting Google Drive is optional. When enabled, snapshots are encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256) before upload to your private Google Drive appDataFolder. Use of Google user data adheres strictly to the Google API Services User Data Policy (Limited Use). There are zero ads and zero analytics trackers.';
+
+  @override
+  String get privacySection4Title => '4. Permissions & Data Deletion';
+
+  @override
+  String get privacySection4Body =>
+      'Optional biometric lock runs on-device via Android BiometricPrompt, and bill reminders use local notifications only. You can wipe all local data in Settings > Delete All Local Data, delete your cloud backup in Export & Backup > Delete cloud backup, or revoke Google access anytime at myaccount.google.com/permissions.';
+
+  @override
+  String get termsSection1Title => '1. License & Acceptance';
+
+  @override
+  String get termsSection1Body =>
+      'Budget KE is open-source software licensed under the MIT License. By installing or using Budget KE, you agree to these Terms and Conditions and our Privacy Policy.';
+
+  @override
+  String get termsSection2Title => '2. Personal Budgeting Disclaimer';
+
+  @override
+  String get termsSection2Body =>
+      'Budget KE is a personal expense-tracking utility only and does not provide financial, credit, tax, investment, or legal advice. It is not a bank or payment service and is not affiliated with Safaricom PLC (M-Pesa / Fuliza) or any listed Kenyan bank or wallet.';
+
+  @override
+  String get termsSection3Title => '3. Passphrases & Backup Responsibility';
+
+  @override
+  String get termsSection3Body =>
+      'Encrypted local and Google Drive backups use client-side AES-256-GCM encryption with no passphrase recovery. If you forget your passphrase, neither you nor the developer can recover that backup.';
+
+  @override
+  String get termsSection4Title => '4. Warranty, Liability & Governing Law';
+
+  @override
+  String get termsSection4Body =>
+      'Budget KE is provided \"AS IS\" without warranties of any kind. To the maximum extent permitted by law, the developer is not liable for indirect damages or data loss. These terms are governed by the laws of the Republic of Kenya.';
+
+  @override
+  String get settingsHelpSection => 'Help & Guide';
+
+  @override
+  String get settingsTutorialTitle => 'App Tutorial';
+
+  @override
+  String get settingsTutorialSubtitle =>
+      'Step-by-step guide to M-Pesa, budgets & backups';
+
+  @override
+  String get settingsReplayOnboardingTitle => 'Replay Welcome Tour';
+
+  @override
+  String get settingsReplayOnboardingSubtitle =>
+      'View the introduction slides again';
+
+  @override
+  String get settingsLegalSection => 'Legal & Privacy';
+
+  @override
+  String get settingsPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get settingsTermsConditions => 'Terms & Conditions';
+
+  @override
+  String get settingsOpenSourceLicenses => 'Open-Source Licenses';
+
+  @override
+  String get settingsOpenSourceLicensesSub =>
+      'MIT License & third-party packages';
+
+  @override
+  String get settingsDeleteAllData => 'Delete All Local Data';
+
+  @override
+  String get settingsDeleteAllDataSub =>
+      'Erase all transactions, budgets, loans & goals';
+
+  @override
+  String get settingsDeleteAllDataConfirmTitle => 'Delete all local data?';
+
+  @override
+  String get settingsDeleteAllDataConfirmBody =>
+      'This permanently deletes all transactions, custom accounts, budgets, loans, Fuliza records, and goals on this device, and disables automatic cloud backup. Default categories and M-Pesa/Cash accounts will be restored. Cloud backups on Google Drive are not deleted.';
+
+  @override
+  String get settingsAllLocalDataDeleted => 'All local data has been deleted.';
+
+  @override
+  String get moreAppTutorial => 'App Guide & Tutorial';
+
+  @override
+  String get moreAppTutorialSub =>
+      'Learn how to track M-Pesa, budgets & backups';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingGetStarted => 'Get Started';
+
+  @override
+  String get onboardingDone => 'Done';
+
+  @override
+  String get onboardingTutorialButton => 'How to Use (Tutorial)';
+
+  @override
+  String get onboardingChooseLanguage => 'Choose language';
+
+  @override
+  String get onboardingPage1Title => 'Take Control of Your Shillings';
+
+  @override
+  String get onboardingPage1Body =>
+      'An offline-first M-Pesa and multi-currency budget tracker built for Kenya. Fast, private, and works without internet.';
+
+  @override
+  String get onboardingPage2Title => 'M-Pesa Entry Without SMS Access';
+
+  @override
+  String get onboardingPage2Body =>
+      'Share any M-Pesa confirmation message directly to Budget KE or batch-paste dozens at once. Fees and Fuliza drawdowns are extracted automatically.';
+
+  @override
+  String get onboardingZeroSmsBadge =>
+      'Zero READ_SMS permissions — your inbox stays private';
+
+  @override
+  String get onboardingSampleSms =>
+      'UK3QX11U87 Confirmed. Ksh 1,250.00 paid to NAIVAS SUPERMARKET on 3/12/26 at 10:15 AM. New M-PESA balance is Ksh 8,420.00.';
+
+  @override
+  String get onboardingPage3Title => 'Kenyan Banks, Budgets & Smart Pacing';
+
+  @override
+  String get onboardingPage3Body =>
+      'Organize M-Pesa, Airtel Money, T-Kash, Cash, and 11 Kenyan banks. Build multi-category budgets, set category caps, and see your daily safe-to-spend pace.';
+
+  @override
+  String get onboardingPage4Title => 'Private, Encrypted & Always Yours';
+
+  @override
+  String get onboardingPage4Body =>
+      'Protect your ledger with biometric lock, export CSVs anytime, or enable AES-256 encrypted backups to your own Google Drive app folder.';
+
+  @override
+  String get onboardingLegalNote =>
+      'By continuing, you agree to our Terms & Conditions and Privacy Policy.';
+
+  @override
+  String get tutorialTitle => 'How to Use Budget KE';
+
+  @override
+  String tutorialStepCounter(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get tutorialPrevious => 'Previous';
+
+  @override
+  String get tutorialProTipLabel => 'Pro Tip';
+
+  @override
+  String get tutorialCh1Chip => 'M-Pesa';
+
+  @override
+  String get tutorialCh1Title => '1. Add M-Pesa Messages in Seconds';
+
+  @override
+  String get tutorialCh1Summary =>
+      'Budget KE never reads your SMS inbox automatically. You choose what enters your ledger.';
+
+  @override
+  String get tutorialCh1Step1 =>
+      'Long-press an M-Pesa SMS in Messages > tap Share > choose Budget KE.';
+
+  @override
+  String get tutorialCh1Step2 =>
+      'Or tap the Paste / Batch Paste button on Home or Transactions to import multiple messages at once.';
+
+  @override
+  String get tutorialCh1Step3 =>
+      'Duplicates are blocked automatically by M-Pesa reference code, and payee rules auto-assign categories.';
+
+  @override
+  String get tutorialCh1Tip =>
+      'You can also tap + anytime for manual entry with the built-in calculator keypad.';
+
+  @override
+  String get tutorialCh2Chip => 'Accounts';
+
+  @override
+  String get tutorialCh2Title => '2. Track Wallets, Banks & Currencies';
+
+  @override
+  String get tutorialCh2Summary =>
+      'Keep accurate balances across M-Pesa, Airtel Money, T-Kash, Cash, and Kenyan banks.';
+
+  @override
+  String get tutorialCh2Step1 =>
+      'Open More > Accounts to add bank or wallet accounts with official brand badges.';
+
+  @override
+  String get tutorialCh2Step2 =>
+      'Pick KES, USD, EUR, GBP, UGX, or TZS per account — your total net worth converts to KES automatically.';
+
+  @override
+  String get tutorialCh2Step3 =>
+      'Update offline exchange rates anytime in Settings > Currencies & Exchange Rates.';
+
+  @override
+  String get tutorialCh2Tip =>
+      'Use Transfer when moving money between M-Pesa and your bank so it does not inflate spending.';
+
+  @override
+  String get tutorialCh3Chip => 'Budgets';
+
+  @override
+  String get tutorialCh3Title => '3. Smart Multi-Category Budgets';
+
+  @override
+  String get tutorialCh3Summary =>
+      'Group related categories under one budget and know your safe daily spend.';
+
+  @override
+  String get tutorialCh3Step1 =>
+      'Create an Overall budget or select multiple categories with optional per-category spending caps.';
+
+  @override
+  String get tutorialCh3Step2 =>
+      'Pin up to 3 priority budgets to see live progress and pacing badges directly on Home.';
+
+  @override
+  String get tutorialCh3Step3 =>
+      'Get instant 80% and 100% threshold alerts when an expense pushes a budget over its limit.';
+
+  @override
+  String get tutorialCh3Tip =>
+      'Open any budget to inspect per-category breakdown bars and completed past periods.';
+
+  @override
+  String get tutorialCh4Chip => 'Splits & Calendar';
+
+  @override
+  String get tutorialCh4Title => '4. Split Receipts & Calendar View';
+
+  @override
+  String get tutorialCh4Summary =>
+      'Keep mixed supermarket receipts accurate and spot upcoming bills on a monthly grid.';
+
+  @override
+  String get tutorialCh4Step1 =>
+      'In Add Transaction, turn on Split across categories to divide one payment (with proportional M-Pesa fees).';
+
+  @override
+  String get tutorialCh4Step2 =>
+      'On the Transactions tab, tap the Calendar icon to switch between list and monthly calendar views.';
+
+  @override
+  String get tutorialCh4Step3 =>
+      'Tap any day on the calendar to review that day\'s transactions and upcoming recurring bills.';
+
+  @override
+  String get tutorialCh4Tip =>
+      'Set recurring bills under More > Recurring Bills with notifications enabled so you never miss rent or tokens.';
+
+  @override
+  String get tutorialCh5Chip => 'Fuliza & Loans';
+
+  @override
+  String get tutorialCh5Title => '5. Fuliza, Loans & Savings Goals';
+
+  @override
+  String get tutorialCh5Summary =>
+      'Stay on top of overdrafts, money owed to you, and savings targets.';
+
+  @override
+  String get tutorialCh5Step1 =>
+      'Fuliza drawdowns and repayments link automatically from parsed M-Pesa messages under More > Fuliza.';
+
+  @override
+  String get tutorialCh5Step2 =>
+      'Track money you lent or borrowed in More > Loans & Debts — including partial repayments and excess credits.';
+
+  @override
+  String get tutorialCh5Step3 =>
+      'Create Savings Goals and log contributions to watch your progress toward targets.';
+
+  @override
+  String get tutorialCh5Tip =>
+      'Check More > Bridge Charges to audit total transaction and Fuliza fees paid over time.';
+
+  @override
+  String get tutorialCh6Chip => 'Backups';
+
+  @override
+  String get tutorialCh6Title => '6. Lock & Encrypted Cloud Backups';
+
+  @override
+  String get tutorialCh6Summary =>
+      'Protect your ledger on-device and back it up with end-to-end encryption.';
+
+  @override
+  String get tutorialCh6Step1 =>
+      'Enable Biometric Lock and auto-lock timers in Settings to hide balances behind fingerprint or PIN.';
+
+  @override
+  String get tutorialCh6Step2 =>
+      'Open More > Export & Backup to export CSVs or create a passphrase-protected AES-256 backup file.';
+
+  @override
+  String get tutorialCh6Step3 =>
+      'Optionally connect your Google Account to save encrypted snapshots in your private Google Drive app folder.';
+
+  @override
+  String get tutorialCh6Tip =>
+      'Store your backup passphrase safely — nobody can decrypt your backup without it.';
 }

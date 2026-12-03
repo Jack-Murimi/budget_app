@@ -12,6 +12,8 @@ import 'features/debts/providers/debt_providers.dart';
 import 'features/fuliza/providers/fuliza_providers.dart';
 import 'features/home/screens/main_navigation_screen.dart';
 import 'features/home/widgets/floating_action_buttons.dart';
+import 'features/onboarding/providers/onboarding_provider.dart';
+import 'features/onboarding/screens/onboarding_screen.dart';
 import 'features/portability/providers/auto_backup_provider.dart';
 import 'features/portability/providers/backup_reminder_provider.dart';
 import 'features/portability/services/google_drive_backup_service.dart';
@@ -230,7 +232,7 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
         theme: AppTheme.light(lightScheme),
         darkTheme: AppTheme.dark(darkScheme, oled),
         themeMode: themeMode,
-        home: const AuthGate(child: MainNavigationScreen()),
+        home: const AuthGate(child: _AppEntryGate()),
         debugShowCheckedModeBanner: false,
       );
     }
@@ -250,5 +252,15 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
       builder: (lightDynamic, darkDynamic) =>
           buildMaterialApp(lightDynamic, darkDynamic),
     );
+  }
+}
+
+class _AppEntryGate extends ConsumerWidget {
+  const _AppEntryGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final completed = ref.watch(onboardingCompletedProvider);
+    return completed ? const MainNavigationScreen() : const OnboardingScreen();
   }
 }

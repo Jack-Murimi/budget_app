@@ -78,7 +78,9 @@ class AutoBackupNotifier extends Notifier<AutoBackupSettings> {
   }
 
   Future<void> disable({SecurePassphraseStore? store}) async {
-    await (store ?? const FlutterSecurePassphraseStore()).delete();
+    try {
+      await (store ?? const FlutterSecurePassphraseStore()).delete();
+    } catch (_) {}
     final prefs = ref.read(sharedPreferencesProvider);
     if (prefs != null) {
       await prefs.setBool(kAutoDriveBackupEnabledKey, false);

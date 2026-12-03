@@ -11,6 +11,7 @@ import '../../debts/screens/debts_screen.dart';
 import '../../fuliza/screens/fuliza_screen.dart';
 import '../../goals/screens/goals_screen.dart';
 import '../../insights/screens/insights_screen.dart';
+import '../../onboarding/screens/app_tutorial_screen.dart';
 import '../../portability/providers/backup_reminder_provider.dart';
 import '../../portability/screens/data_portability_screen.dart';
 import '../../portability/widgets/backup_reminder_banner.dart';
@@ -95,6 +96,12 @@ List<MoreSectionConfig> buildMoreSections(
             onBackupCompleted: () =>
                 ref.read(backupReminderProvider.notifier).markBackedUp(),
           ),
+        ),
+        MoreItemConfig(
+          title: l10n.moreAppTutorial,
+          subtitle: l10n.moreAppTutorialSub,
+          icon: Icons.school_outlined,
+          destination: (_) => const AppTutorialScreen(),
         ),
       ],
     ),

@@ -3,11 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_info.dart';
 import '../../l10n/l10n.dart';
+import '../../main.dart';
 import '../../shared/providers/locale_provider.dart';
 import '../../shared/providers/theme_provider.dart';
 import '../../shared/utils/currency_converter.dart';
 import '../../shared/widgets/motion.dart';
 import '../accounts/providers/account_providers.dart';
+import '../legal/screens/legal_document_screen.dart';
+import '../onboarding/screens/app_tutorial_screen.dart';
+import '../onboarding/screens/onboarding_screen.dart';
+import '../portability/providers/auto_backup_provider.dart';
+import '../portability/providers/backup_reminder_provider.dart';
 import 'auth_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -284,6 +290,114 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _header(context, l10n.settingsHelpSection),
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.school_outlined),
+                        title: Text(l10n.settingsTutorialTitle),
+                        subtitle: Text(l10n.settingsTutorialSubtitle),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const AppTutorialScreen(),
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.waving_hand_outlined),
+                        title: Text(l10n.settingsReplayOnboardingTitle),
+                        subtitle: Text(l10n.settingsReplayOnboardingSubtitle),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const OnboardingScreen(isReplay: true),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          FadeSlideIn(
+            index: 5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _header(context, l10n.settingsLegalSection),
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: Text(l10n.settingsPrivacyPolicy),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const LegalDocumentScreen(
+                              type: LegalDocumentType.privacyPolicy,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.description_outlined),
+                        title: Text(l10n.settingsTermsConditions),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const LegalDocumentScreen(
+                              type: LegalDocumentType.termsAndConditions,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.gavel_outlined),
+                        title: Text(l10n.settingsOpenSourceLicenses),
+                        subtitle: Text(l10n.settingsOpenSourceLicensesSub),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => showLicensePage(
+                          context: context,
+                          applicationName: l10n.appTitle,
+                          applicationVersion: 'v$kAppVersion',
+                          applicationLegalese:
+                              '© 2026 Jack Murimi • MIT License',
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(
+                          Icons.delete_forever_outlined,
+                          color: theme.colorScheme.error,
+                        ),
+                        title: Text(
+                          l10n.settingsDeleteAllData,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                        subtitle: Text(l10n.settingsDeleteAllDataSub),
+                        onTap: () => _confirmDeleteAllLocalData(context, ref),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          FadeSlideIn(
+            index: 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 _header(context, l10n.settingsAbout),
                 Card(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -389,6 +503,45 @@ class SettingsScreen extends ConsumerWidget {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.rateUpdated(code))),
+      );
+    }
+  }
+
+  Future<void> _confirmDeleteAllLocalData(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.settingsDeleteAllDataConfirmTitle),
+            content: Text(l10n.settingsDeleteAllDataConfirmBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(ctx).colorScheme.error,
+                  foregroundColor: Theme.of(ctx).colorScheme.onError,
+                ),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l10n.deleteAction),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed) return;
+
+    await ref.read(dbProvider).resetAllData();
+    await ref.read(autoBackupProvider.notifier).disable();
+    await ref.read(backupReminderProvider.notifier).clear();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.settingsAllLocalDataDeleted)),
       );
     }
   }

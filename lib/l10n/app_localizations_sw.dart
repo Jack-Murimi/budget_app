@@ -2482,4 +2482,382 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get autoDriveDisabled =>
       'Nakala ya Google Drive kiotomatiki imezimwa.';
+
+  @override
+  String get deleteAction => 'Futa';
+
+  @override
+  String get deleteCloudBackup => 'Futa nakala ya wingu';
+
+  @override
+  String get deleteCloudBackupTitle => 'Futa nakala ya Google Drive?';
+
+  @override
+  String get deleteCloudBackupBody =>
+      'Hatua hii itafuta kabisa faili yako ya nakala iliyosimbwa kutoka kwenye folda ya programu ya Google Drive. Data yako kwenye kifaa hiki haitaathiriwa.';
+
+  @override
+  String get cloudBackupDeleted => 'Nakala ya Google Drive imefutwa.';
+
+  @override
+  String couldNotDeleteDriveBackup(String error) {
+    return 'Haikuweza kufuta nakala ya Google Drive: $error';
+  }
+
+  @override
+  String get privacyPolicyTitle => 'Sera ya Faragha';
+
+  @override
+  String get termsConditionsTitle => 'Masharti na Vigezo';
+
+  @override
+  String get legalEffectiveDate => 'Inaanza kutumika: Desemba 3, 2026';
+
+  @override
+  String get legalContactLabel => 'Mawasiliano ya msanidi: jahck31@gmail.com';
+
+  @override
+  String get privacySection1Title => '1. Hifadhi ya Ndani Bila Mtandao';
+
+  @override
+  String get privacySection1Body =>
+      'Miamala, akaunti, bajeti, mikopo, rekodi za Fuliza, na malengo ya akiba huhifadhiwa kwenye kifaa chako pekee katika hifadhidata ya SQLite. Budget KE haina seva za msanidi zinazokusanya data yako ya kifedha.';
+
+  @override
+  String get privacySection2Title => '2. Hakuna Ruhusa za SMS';
+
+  @override
+  String get privacySection2Body =>
+      'Budget KE haiombi kamwe ruhusa za READ_SMS au RECEIVE_SMS na haisomi kikasha chako cha SMS kisirisiri. Unaposhiriki au kubandika ujumbe wa M-Pesa, unachakatwa ndani ya kifaa chako pekee.';
+
+  @override
+  String get privacySection3Title =>
+      '3. Nakala ya Google Drive na Matumizi Machache';
+
+  @override
+  String get privacySection3Body =>
+      'Kuunganisha Google Drive ni hiari. Ikiwashwa, nakala husimbwa kwenye kifaa chako kwa AES-256-GCM (PBKDF2-HMAC-SHA256) kabla ya kupakiwa kwenye folda binafsi ya appDataFolder ya Google Drive yako. Matumizi ya data ya Google yanafuata Sera ya Data ya Mtumiaji ya Google API (Matumizi Machache). Hakuna matangazo wala vifuatiliaji.';
+
+  @override
+  String get privacySection4Title => '4. Ruhusa na Kufuta Data';
+
+  @override
+  String get privacySection4Body =>
+      'Kufunga kwa alama ya vidole hutumia Android BiometricPrompt kwenye kifaa chako, na vikumbusho hutumia arifa za ndani pekee. Unaweza kufuta data yote ya kifaa katika Mipangilio > Futa Data Yote ya Kifaa, kufuta nakala ya wingu katika Hamisha & Hifadhi Nakala, au kuondoa ruhusa kwenye myaccount.google.com/permissions.';
+
+  @override
+  String get termsSection1Title => '1. Leseni na Kukubali Masharti';
+
+  @override
+  String get termsSection1Body =>
+      'Budget KE ni programu ya chanzo huria chini ya Leseni ya MIT. Kwa kusakinisha au kutumia Budget KE, unakubali Masharti na Vigezo hivi pamoja na Sera yetu ya Faragha.';
+
+  @override
+  String get termsSection2Title => '2. Kanusho la Ushauri wa Kifedha';
+
+  @override
+  String get termsSection2Body =>
+      'Budget KE ni chombo cha kufuatilia bajeti binafsi pekee na haitoi ushauri wa kifedha, mikopo, kodi, uwekezaji, au sheria. Si benki wala huduma ya malipo na haihusiani na Safaricom PLC (M-Pesa / Fuliza) au benki yoyote ya Kenya iliyoorodheshwa.';
+
+  @override
+  String get termsSection3Title => '3. Nenosiri na Uwajibikaji wa Nakala';
+
+  @override
+  String get termsSection3Body =>
+      'Nakala zilizosimbwa za ndani na Google Drive hutumia usimbaji wa AES-256-GCM bila njia ya kurejesha nenosiri. Ukisahau nenosiri lako, hakuna awezaye kufungua nakala hiyo.';
+
+  @override
+  String get termsSection4Title => '4. Dhamana, Dhima na Sheria';
+
+  @override
+  String get termsSection4Body =>
+      'Budget KE inatolewa \"KAMA ILIVYO\" bila dhamana ya aina yoyote. Kwa kiwango kinachoruhusiwa na sheria, msanidi hatawajibika kwa hasara au upotevu wa data. Masharti haya yanasimamiwa na sheria za Jamhuri ya Kenya.';
+
+  @override
+  String get settingsHelpSection => 'Msaada na Mwongozo';
+
+  @override
+  String get settingsTutorialTitle => 'Mwongozo wa Programu';
+
+  @override
+  String get settingsTutorialSubtitle =>
+      'Hatua kwa hatua za M-Pesa, bajeti na nakala';
+
+  @override
+  String get settingsReplayOnboardingTitle => 'Rudia Ziara ya Ukaribisho';
+
+  @override
+  String get settingsReplayOnboardingSubtitle =>
+      'Tazama slaidi za utangulizi tena';
+
+  @override
+  String get settingsLegalSection => 'Sheria na Faragha';
+
+  @override
+  String get settingsPrivacyPolicy => 'Sera ya Faragha';
+
+  @override
+  String get settingsTermsConditions => 'Masharti na Vigezo';
+
+  @override
+  String get settingsOpenSourceLicenses => 'Leseni za Chanzo Huria';
+
+  @override
+  String get settingsOpenSourceLicensesSub =>
+      'Leseni ya MIT na vifurushi vya wahusika wengine';
+
+  @override
+  String get settingsDeleteAllData => 'Futa Data Yote ya Kifaa';
+
+  @override
+  String get settingsDeleteAllDataSub =>
+      'Futa miamala, bajeti, madeni na malengo yote';
+
+  @override
+  String get settingsDeleteAllDataConfirmTitle => 'Futa data yote ya kifaa?';
+
+  @override
+  String get settingsDeleteAllDataConfirmBody =>
+      'Hatua hii itafuta kabisa miamala, akaunti ulizoongeza, bajeti, madeni, rekodi za Fuliza na malengo kwenye kifaa hiki, na kuzima nakala ya wingu kiotomatiki. Aina za msingi na akaunti za M-Pesa/Taslimu zitarejeshwa. Nakala kwenye Google Drive hazitafutwa.';
+
+  @override
+  String get settingsAllLocalDataDeleted => 'Data yote ya kifaa imefutwa.';
+
+  @override
+  String get moreAppTutorial => 'Mwongozo wa Programu';
+
+  @override
+  String get moreAppTutorialSub =>
+      'Jifunze kufuatilia M-Pesa, bajeti na nakala';
+
+  @override
+  String get onboardingSkip => 'Ruka';
+
+  @override
+  String get onboardingBack => 'Nyuma';
+
+  @override
+  String get onboardingNext => 'Ifuatayo';
+
+  @override
+  String get onboardingGetStarted => 'Anza Sasa';
+
+  @override
+  String get onboardingDone => 'Maliza';
+
+  @override
+  String get onboardingTutorialButton => 'Jinsi ya Kutumia (Mwongozo)';
+
+  @override
+  String get onboardingChooseLanguage => 'Chagua lugha';
+
+  @override
+  String get onboardingPage1Title => 'Dhibiti Shilingi Zako';
+
+  @override
+  String get onboardingPage1Body =>
+      'Kifuatiliaji cha bajeti ya M-Pesa na sarafu nyingi kinachofanya kazi nje ya mtandao kwa ajili ya Kenya. Haraka, faragha, na bila intaneti.';
+
+  @override
+  String get onboardingPage2Title => 'Ingiza M-Pesa Bila Ruhusa ya SMS';
+
+  @override
+  String get onboardingPage2Body =>
+      'Shiriki ujumbe wowote wa uthibitisho wa M-Pesa moja kwa moja kwa Budget KE au bandika nyingi kwa pamoja. Ada na Fuliza hutolewa kiotomatiki.';
+
+  @override
+  String get onboardingZeroSmsBadge =>
+      'Hakuna ruhusa ya READ_SMS — kikasha chako kinabaki faragha';
+
+  @override
+  String get onboardingSampleSms =>
+      'UK3QX11U87 Imethibitishwa. Ksh 1,250.00 imelipwa kwa NAIVAS SUPERMARKET tarehe 3/12/26 saa 10:15 AM. Salio jipya la M-PESA ni Ksh 8,420.00.';
+
+  @override
+  String get onboardingPage3Title => 'Benki za Kenya, Bajeti na Mwendo';
+
+  @override
+  String get onboardingPage3Body =>
+      'Panga M-Pesa, Airtel Money, T-Kash, Taslimu, na benki 11 za Kenya. Tengeneza bajeti za aina nyingi, weka vikomo, na uone kiwango chako cha kila siku.';
+
+  @override
+  String get onboardingPage4Title => 'Faragha, Imesimbwa na Ni Yako';
+
+  @override
+  String get onboardingPage4Body =>
+      'Linda daftari lako kwa alama ya vidole, hamisha CSV wakati wowote, au washa nakala zilizosimbwa za AES-256 kwenye Google Drive yako.';
+
+  @override
+  String get onboardingLegalNote =>
+      'Kwa kuendelea, unakubali Masharti na Vigezo na Sera yetu ya Faragha.';
+
+  @override
+  String get tutorialTitle => 'Jinsi ya Kutumia Budget KE';
+
+  @override
+  String tutorialStepCounter(int current, int total) {
+    return 'Hatua $current kati ya $total';
+  }
+
+  @override
+  String get tutorialPrevious => 'Iliyopita';
+
+  @override
+  String get tutorialProTipLabel => 'Kidokezo';
+
+  @override
+  String get tutorialCh1Chip => 'M-Pesa';
+
+  @override
+  String get tutorialCh1Title => '1. Ongeza Jumbe za M-Pesa kwa Sekunde';
+
+  @override
+  String get tutorialCh1Summary =>
+      'Budget KE haisomi kikasha chako cha SMS kiotomatiki. Unachagua kinachoingia.';
+
+  @override
+  String get tutorialCh1Step1 =>
+      'Bonyeza kwa muda ujumbe wa M-Pesa > gusa Shiriki > chagua Budget KE.';
+
+  @override
+  String get tutorialCh1Step2 =>
+      'Au gusa Bandika / Bandika kwa Wingi kwenye Mwanzo au Miamala kuingiza jumbe nyingi.';
+
+  @override
+  String get tutorialCh1Step3 =>
+      'Nakala huzuiliwa kiotomatiki kwa nambari ya M-Pesa, na wapokeaji hupata aina zao.';
+
+  @override
+  String get tutorialCh1Tip =>
+      'Unaweza pia kugusa + wakati wowote kuingiza kwa mkono ukitumia kikokotoo.';
+
+  @override
+  String get tutorialCh2Chip => 'Akaunti';
+
+  @override
+  String get tutorialCh2Title => '2. Fuatilia Pochi, Benki na Sarafu';
+
+  @override
+  String get tutorialCh2Summary =>
+      'Tunza salio sahihi katika M-Pesa, Airtel Money, T-Kash, Taslimu, na benki za Kenya.';
+
+  @override
+  String get tutorialCh2Step1 =>
+      'Fungua Zaidi > Akaunti kuongeza benki au pochi zenye nembo rasmi.';
+
+  @override
+  String get tutorialCh2Step2 =>
+      'Chagua KES, USD, EUR, GBP, UGX, au TZS kwa kila akaunti — thamani halisi hubadilishwa hadi KES.';
+
+  @override
+  String get tutorialCh2Step3 =>
+      'Sasisha viwango vya kubadilishia nje ya mtandao katika Mipangilio > Sarafu.';
+
+  @override
+  String get tutorialCh2Tip =>
+      'Tumia Uhamisho unapohamisha pesa kati ya M-Pesa na benki ili zisihesabiwe kama matumizi.';
+
+  @override
+  String get tutorialCh3Chip => 'Bajeti';
+
+  @override
+  String get tutorialCh3Title => '3. Bajeti Bora za Aina Nyingi';
+
+  @override
+  String get tutorialCh3Summary =>
+      'Kusanisha aina zinazohusiana katika bajeti moja na ujue kiwango salama cha kila siku.';
+
+  @override
+  String get tutorialCh3Step1 =>
+      'Unda bajeti ya Jumla au chagua aina nyingi pamoja na vikomo vya matumizi.';
+
+  @override
+  String get tutorialCh3Step2 =>
+      'Bandika hadi bajeti 3 muhimu ili kuona maendeleo na mwendo moja kwa moja kwenye Mwanzo.';
+
+  @override
+  String get tutorialCh3Step3 =>
+      'Pata tahadhari za papo hapo za 80% na 100% matumizi yanapokaribia kikomo.';
+
+  @override
+  String get tutorialCh3Tip =>
+      'Fungua bajeti yoyote kuona uchambuzi wa aina na vipindi vilivyopita.';
+
+  @override
+  String get tutorialCh4Chip => 'Mgawanyo na Kalenda';
+
+  @override
+  String get tutorialCh4Title => '4. Gawanya Risiti na Kalenda';
+
+  @override
+  String get tutorialCh4Summary =>
+      'Weka risiti zilizochanganyika kwa usahihi na uone bili zijazo kwenye kalenda.';
+
+  @override
+  String get tutorialCh4Step1 =>
+      'Kwenye Ongeza Muamala, washa Gawanya kwa aina ili kugawa malipo moja (na ada kwa uwiano).';
+
+  @override
+  String get tutorialCh4Step2 =>
+      'Kwenye kichupo cha Miamala, gusa ikoni ya Kalenda kubadilisha kati ya orodha na kalenda.';
+
+  @override
+  String get tutorialCh4Step3 =>
+      'Gusa siku yoyote kwenye kalenda kuona miamala na bili zijazo za siku hiyo.';
+
+  @override
+  String get tutorialCh4Tip =>
+      'Weka bili za marudio katika Zaidi > Bili za Marudio na arifa zikiwa zimewashwa.';
+
+  @override
+  String get tutorialCh5Chip => 'Fuliza na Mikopo';
+
+  @override
+  String get tutorialCh5Title => '5. Fuliza, Mikopo na Malengo';
+
+  @override
+  String get tutorialCh5Summary =>
+      'Fuatilia overdraft, pesa unazodai au unazodaiwa, na malengo ya akiba.';
+
+  @override
+  String get tutorialCh5Step1 =>
+      'Matumizi na malipo ya Fuliza huunganishwa kiotomatiki kutoka jumbe za M-Pesa katika Zaidi > Fuliza.';
+
+  @override
+  String get tutorialCh5Step2 =>
+      'Fuatilia pesa ulizokopesha au kukopa katika Zaidi > Mikopo na Madeni — ikijumuisha malipo ya ziada.';
+
+  @override
+  String get tutorialCh5Step3 =>
+      'Unda Malengo ya Akiba na rekodi michango ili kufuatilia maendeleo yako.';
+
+  @override
+  String get tutorialCh5Tip =>
+      'Kagua Zaidi > Ada za Muamala kuona jumla ya ada za M-Pesa na Fuliza ulizolipa.';
+
+  @override
+  String get tutorialCh6Chip => 'Nakala';
+
+  @override
+  String get tutorialCh6Title => '6. Kufunga na Nakala za Wingu';
+
+  @override
+  String get tutorialCh6Summary =>
+      'Linda daftari lako kwenye kifaa na hifadhi nakala iliyosimbwa kikamilifu.';
+
+  @override
+  String get tutorialCh6Step1 =>
+      'Washa Kufunga kwa Alama ya Vidole katika Mipangilio kuficha salio lako.';
+
+  @override
+  String get tutorialCh6Step2 =>
+      'Fungua Zaidi > Hamisha & Hifadhi Nakala kuhamisha CSV au kuunda nakala ya AES-256.';
+
+  @override
+  String get tutorialCh6Step3 =>
+      'Unaweza kuunganisha Akaunti ya Google kuhifadhi nakala zilizosimbwa katika Google Drive yako.';
+
+  @override
+  String get tutorialCh6Tip =>
+      'Tunza nenosiri lako la nakala salama — hakuna anayeweza kufungua nakala bila nalo.';
 }

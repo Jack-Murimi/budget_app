@@ -315,6 +315,18 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
                         icon: const Icon(Icons.cloud_download_outlined),
                         label: Text(l10n.restoreFromGoogleDrive),
                       ),
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _busy ? null : _deleteDriveBackup,
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.error,
+                          ),
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: Text(l10n.deleteCloudBackup),
+                        ),
+                      ),
                       if (_maybeContainer() != null) ...[
                         const Divider(height: 24),
                         Builder(
@@ -696,6 +708,48 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
         if (mounted) _message(l10n.backupRestored);
       } catch (e) {
         if (mounted) _message(l10n.couldNotRestoreDriveBackup('$e'));
+      }
+    });
+  }
+
+  Future<void> _deleteDriveBackup() async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.deleteCloudBackupTitle),
+            content: Text(l10n.deleteCloudBackupBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                  foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+                ),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.deleteAction),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+
+    await _runBusy(l10n.deleteCloudBackup, () async {
+      try {
+        final deleted = await _driveService.deleteCloudBackup();
+        if (!mounted) return;
+        if (deleted) {
+          setState(() => _driveBackupInfo = null);
+          _message(l10n.cloudBackupDeleted);
+        } else {
+          _message(l10n.cloudBackupNoneFound);
+        }
+      } catch (e) {
+        if (mounted) _message(l10n.couldNotDeleteDriveBackup('$e'));
       }
     });
   }

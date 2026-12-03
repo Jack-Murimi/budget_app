@@ -41,6 +41,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'bio_enabled': true,
       'auto_lock_seconds': 0,
+      'onboarding_completed': true,
     });
     final prefs = await SharedPreferences.getInstance();
     final fakeAuth = _FakeAuthService();
@@ -76,6 +77,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'bio_enabled': true,
       'auto_lock_seconds': 0,
+      'onboarding_completed': true,
     });
     final prefs = await SharedPreferences.getInstance();
     final fakeAuth = _FakeAuthService();
@@ -118,6 +120,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'bio_enabled': true,
       'auto_lock_seconds': 0,
+      'onboarding_completed': true,
     });
     final prefs = await SharedPreferences.getInstance();
     final fakeAuth = _FakeAuthService();
@@ -161,7 +164,10 @@ void main() {
 
   testWidgets('debug add_transaction deep link opens AddTransactionScreen when unlocked',
       (tester) async {
-    SharedPreferences.setMockInitialValues({'bio_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'bio_enabled': false,
+      'onboarding_completed': true,
+    });
     final prefs = await SharedPreferences.getInstance();
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final linkCtrl = StreamController<String>();
@@ -199,6 +205,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'bio_enabled': true,
       'auto_lock_seconds': 0,
+      'onboarding_completed': true,
     });
     final prefs = await SharedPreferences.getInstance();
     final fakeAuth = _FakeAuthService();
@@ -251,7 +258,10 @@ void main() {
 
   testWidgets('unlocked share_text with 2 M-Pesa messages opens BatchMpesaPasteSheet',
       (tester) async {
-    SharedPreferences.setMockInitialValues({'bio_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'bio_enabled': false,
+      'onboarding_completed': true,
+    });
     final prefs = await SharedPreferences.getInstance();
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final linkCtrl = StreamController<String>();

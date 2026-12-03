@@ -87,6 +87,17 @@ class BackupReminderNotifier extends Notifier<BackupReminderState> {
       isTrackingEnabled: state.isTrackingEnabled || prefs != null,
     );
   }
+
+  Future<void> clear() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs != null) {
+      await prefs.remove(kLastBackupAtKey);
+      await prefs.remove(kBackupReminderDismissedAtKey);
+    }
+    state = BackupReminderState(
+      isTrackingEnabled: state.isTrackingEnabled || prefs != null,
+    );
+  }
 }
 
 final backupReminderProvider =

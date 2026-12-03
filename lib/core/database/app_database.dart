@@ -918,4 +918,29 @@ class AppDatabase extends _$AppDatabase {
       );
     });
   }
+
+  /// Wipes all user data across every table in foreign-key-safe order and
+  /// re-seeds default categories, accounts, and exchange rates.
+  Future<void> resetAllData() async {
+    await transaction(() async {
+      await delete(transactionSplits).go();
+      await delete(budgetCategories).go();
+      await delete(debtRepayments).go();
+      await delete(goalContributions).go();
+      await delete(fulizaRecords).go();
+      await delete(transactions).go();
+      await delete(budgets).go();
+      await delete(debts).go();
+      await delete(savingsGoals).go();
+      await delete(recurringTransactions).go();
+      await delete(payeeCategoryRules).go();
+      await delete(smsInboxItems).go();
+      await delete(accounts).go();
+      await delete(categories).go();
+      await delete(exchangeRates).go();
+    });
+    await _seedDefaultCategories();
+    await _seedDefaultAccounts();
+    await _seedDefaultExchangeRates();
+  }
 }

@@ -63,6 +63,13 @@ class _FakeBackend implements CloudBackupBackend {
 
   @override
   Future<String?> downloadBackup(String fileName) async => lastUploaded;
+
+  @override
+  Future<bool> deleteBackup(String fileName) async {
+    final existed = lastUploaded != null;
+    lastUploaded = null;
+    return existed;
+  }
 }
 
 void main() {

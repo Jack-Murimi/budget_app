@@ -130,7 +130,7 @@ jobs:
             -alias "$KEY_ALIAS" > /dev/null
           echo "has_secrets=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build signed split and universal release APKs
+      - name: Build signed split and universal release APKs and Play AAB
         if: steps.keystore.outputs.has_secrets == 'true'
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release-keystore.jks
@@ -140,6 +140,7 @@ jobs:
         run: |
           flutter build apk --release --split-per-abi
           flutter build apk --release
+          flutter build appbundle --release
 
       - name: Stage release artifacts and generate notes
         id: stage
@@ -153,8 +154,9 @@ jobs:
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/budget-ke-${TAG}-armeabi-v7a.apk"
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/budget-ke-${TAG}-x86_64.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "dist/budget-ke-${TAG}-universal.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "dist/budget-ke-${TAG}.aab"
 
-          (cd dist && sha256sum "budget-ke-${TAG}-"*.apk > SHA256SUMS.txt)
+          (cd dist && sha256sum "budget-ke-${TAG}-"*.apk "budget-ke-${TAG}.aab" > SHA256SUMS.txt)
 
           mb_size() {
             awk -v bytes="$(wc -c < "$1")" 'BEGIN { printf "~%.1f MB", bytes / 1048576 }'
@@ -164,6 +166,7 @@ jobs:
           ARMEABI_SIZE="$(mb_size "dist/budget-ke-${TAG}-armeabi-v7a.apk")"
           X86_64_SIZE="$(mb_size "dist/budget-ke-${TAG}-x86_64.apk")"
           UNIVERSAL_SIZE="$(mb_size "dist/budget-ke-${TAG}-universal.apk")"
+          AAB_SIZE="$(mb_size "dist/budget-ke-${TAG}.aab")"
 
           cat > dist-notes.md <<EOF
           ## Budget KE ${TAG}
@@ -178,6 +181,7 @@ jobs:
           | \`budget-ke-${TAG}-armeabi-v7a.apk\` | ${ARMEABI_SIZE} | Older 32-bit Android devices |
           | \`budget-ke-${TAG}-x86_64.apk\` | ${X86_64_SIZE} | Android emulators / x86_64 tablets |
           | \`budget-ke-${TAG}-universal.apk\` | ${UNIVERSAL_SIZE} | Any Android device (if unsure which ABI) |
+          | \`budget-ke-${TAG}.aab\` | ${AAB_SIZE} | Google Play Console release bundle |
 
           Checksums are included in \`SHA256SUMS.txt\`.
           EOF

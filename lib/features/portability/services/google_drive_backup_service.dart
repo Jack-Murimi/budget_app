@@ -39,6 +39,8 @@ abstract class CloudBackupBackend {
   Future<CloudBackupFileInfo> uploadBackup(String fileName, String content);
 
   Future<String?> downloadBackup(String fileName);
+
+  Future<bool> deleteBackup(String fileName);
 }
 
 class _GoogleAuthClient extends http.BaseClient {
@@ -234,6 +236,16 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
       return utf8.decode(chunks);
     });
   }
+
+  @override
+  Future<bool> deleteBackup(String fileName) {
+    return _withDriveApi((api) async {
+      final existing = await _findLatestFile(api, fileName);
+      if (existing == null || existing.id == null) return false;
+      await api.files.delete(existing.id!);
+      return true;
+    });
+  }
 }
 
 /// Coordinates end-to-end encrypted backups to the user's Google Drive.
@@ -271,6 +283,9 @@ class GoogleDriveBackupService {
 
   Future<String?> downloadEncryptedBackup() =>
       _backend.downloadBackup(defaultBackupFileName);
+
+  Future<bool> deleteCloudBackup() =>
+      _backend.deleteBackup(defaultBackupFileName);
 
   Future<Map<String, dynamic>> decryptBackup(
     String raw, {

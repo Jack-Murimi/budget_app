@@ -4262,6 +4262,648 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatic Google Drive backup disabled.'**
   String get autoDriveDisabled;
+
+  /// No description provided for @deleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteAction;
+
+  /// No description provided for @deleteCloudBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete cloud backup'**
+  String get deleteCloudBackup;
+
+  /// No description provided for @deleteCloudBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Google Drive backup?'**
+  String get deleteCloudBackupTitle;
+
+  /// No description provided for @deleteCloudBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your encrypted backup file from your Google Drive app folder. Your local data on this device will not be affected.'**
+  String get deleteCloudBackupBody;
+
+  /// No description provided for @cloudBackupDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive backup deleted.'**
+  String get cloudBackupDeleted;
+
+  /// No description provided for @couldNotDeleteDriveBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete Google Drive backup: {error}'**
+  String couldNotDeleteDriveBackup(String error);
+
+  /// No description provided for @privacyPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicyTitle;
+
+  /// No description provided for @termsConditionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms & Conditions'**
+  String get termsConditionsTitle;
+
+  /// No description provided for @legalEffectiveDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective: December 3, 2026'**
+  String get legalEffectiveDate;
+
+  /// No description provided for @legalContactLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer contact: jahck31@gmail.com'**
+  String get legalContactLabel;
+
+  /// No description provided for @privacySection1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Offline-First Local Storage'**
+  String get privacySection1Title;
+
+  /// No description provided for @privacySection1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'All transactions, accounts, budgets, loans, Fuliza records, and savings goals are stored locally on your device in a private SQLite database. Budget KE does not operate developer backend servers or collect your financial data.'**
+  String get privacySection1Body;
+
+  /// No description provided for @privacySection2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Zero SMS Permissions'**
+  String get privacySection2Title;
+
+  /// No description provided for @privacySection2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget KE never requests READ_SMS or RECEIVE_SMS permissions and never scans your SMS inbox in the background. When you share or paste an M-Pesa confirmation message, parsing runs strictly on-device in memory.'**
+  String get privacySection2Body;
+
+  /// No description provided for @privacySection3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Optional Google Drive Backup & Limited Use'**
+  String get privacySection3Title;
+
+  /// No description provided for @privacySection3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting Google Drive is optional. When enabled, snapshots are encrypted on-device with AES-256-GCM (PBKDF2-HMAC-SHA256) before upload to your private Google Drive appDataFolder. Use of Google user data adheres strictly to the Google API Services User Data Policy (Limited Use). There are zero ads and zero analytics trackers.'**
+  String get privacySection3Body;
+
+  /// No description provided for @privacySection4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'4. Permissions & Data Deletion'**
+  String get privacySection4Title;
+
+  /// No description provided for @privacySection4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional biometric lock runs on-device via Android BiometricPrompt, and bill reminders use local notifications only. You can wipe all local data in Settings > Delete All Local Data, delete your cloud backup in Export & Backup > Delete cloud backup, or revoke Google access anytime at myaccount.google.com/permissions.'**
+  String get privacySection4Body;
+
+  /// No description provided for @termsSection1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'1. License & Acceptance'**
+  String get termsSection1Title;
+
+  /// No description provided for @termsSection1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget KE is open-source software licensed under the MIT License. By installing or using Budget KE, you agree to these Terms and Conditions and our Privacy Policy.'**
+  String get termsSection1Body;
+
+  /// No description provided for @termsSection2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Personal Budgeting Disclaimer'**
+  String get termsSection2Title;
+
+  /// No description provided for @termsSection2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget KE is a personal expense-tracking utility only and does not provide financial, credit, tax, investment, or legal advice. It is not a bank or payment service and is not affiliated with Safaricom PLC (M-Pesa / Fuliza) or any listed Kenyan bank or wallet.'**
+  String get termsSection2Body;
+
+  /// No description provided for @termsSection3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Passphrases & Backup Responsibility'**
+  String get termsSection3Title;
+
+  /// No description provided for @termsSection3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted local and Google Drive backups use client-side AES-256-GCM encryption with no passphrase recovery. If you forget your passphrase, neither you nor the developer can recover that backup.'**
+  String get termsSection3Body;
+
+  /// No description provided for @termsSection4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'4. Warranty, Liability & Governing Law'**
+  String get termsSection4Title;
+
+  /// No description provided for @termsSection4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget KE is provided \"AS IS\" without warranties of any kind. To the maximum extent permitted by law, the developer is not liable for indirect damages or data loss. These terms are governed by the laws of the Republic of Kenya.'**
+  String get termsSection4Body;
+
+  /// No description provided for @settingsHelpSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & Guide'**
+  String get settingsHelpSection;
+
+  /// No description provided for @settingsTutorialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App Tutorial'**
+  String get settingsTutorialTitle;
+
+  /// No description provided for @settingsTutorialSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step-by-step guide to M-Pesa, budgets & backups'**
+  String get settingsTutorialSubtitle;
+
+  /// No description provided for @settingsReplayOnboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay Welcome Tour'**
+  String get settingsReplayOnboardingTitle;
+
+  /// No description provided for @settingsReplayOnboardingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'View the introduction slides again'**
+  String get settingsReplayOnboardingSubtitle;
+
+  /// No description provided for @settingsLegalSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal & Privacy'**
+  String get settingsLegalSection;
+
+  /// No description provided for @settingsPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsPrivacyPolicy;
+
+  /// No description provided for @settingsTermsConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms & Conditions'**
+  String get settingsTermsConditions;
+
+  /// No description provided for @settingsOpenSourceLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-Source Licenses'**
+  String get settingsOpenSourceLicenses;
+
+  /// No description provided for @settingsOpenSourceLicensesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'MIT License & third-party packages'**
+  String get settingsOpenSourceLicensesSub;
+
+  /// No description provided for @settingsDeleteAllData.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete All Local Data'**
+  String get settingsDeleteAllData;
+
+  /// No description provided for @settingsDeleteAllDataSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase all transactions, budgets, loans & goals'**
+  String get settingsDeleteAllDataSub;
+
+  /// No description provided for @settingsDeleteAllDataConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all local data?'**
+  String get settingsDeleteAllDataConfirmTitle;
+
+  /// No description provided for @settingsDeleteAllDataConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes all transactions, custom accounts, budgets, loans, Fuliza records, and goals on this device, and disables automatic cloud backup. Default categories and M-Pesa/Cash accounts will be restored. Cloud backups on Google Drive are not deleted.'**
+  String get settingsDeleteAllDataConfirmBody;
+
+  /// No description provided for @settingsAllLocalDataDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'All local data has been deleted.'**
+  String get settingsAllLocalDataDeleted;
+
+  /// No description provided for @moreAppTutorial.
+  ///
+  /// In en, this message translates to:
+  /// **'App Guide & Tutorial'**
+  String get moreAppTutorial;
+
+  /// No description provided for @moreAppTutorialSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn how to track M-Pesa, budgets & backups'**
+  String get moreAppTutorialSub;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBack;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get onboardingGetStarted;
+
+  /// No description provided for @onboardingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get onboardingDone;
+
+  /// No description provided for @onboardingTutorialButton.
+  ///
+  /// In en, this message translates to:
+  /// **'How to Use (Tutorial)'**
+  String get onboardingTutorialButton;
+
+  /// No description provided for @onboardingChooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose language'**
+  String get onboardingChooseLanguage;
+
+  /// No description provided for @onboardingPage1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Control of Your Shillings'**
+  String get onboardingPage1Title;
+
+  /// No description provided for @onboardingPage1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'An offline-first M-Pesa and multi-currency budget tracker built for Kenya. Fast, private, and works without internet.'**
+  String get onboardingPage1Body;
+
+  /// No description provided for @onboardingPage2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa Entry Without SMS Access'**
+  String get onboardingPage2Title;
+
+  /// No description provided for @onboardingPage2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Share any M-Pesa confirmation message directly to Budget KE or batch-paste dozens at once. Fees and Fuliza drawdowns are extracted automatically.'**
+  String get onboardingPage2Body;
+
+  /// No description provided for @onboardingZeroSmsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero READ_SMS permissions — your inbox stays private'**
+  String get onboardingZeroSmsBadge;
+
+  /// No description provided for @onboardingSampleSms.
+  ///
+  /// In en, this message translates to:
+  /// **'UK3QX11U87 Confirmed. Ksh 1,250.00 paid to NAIVAS SUPERMARKET on 3/12/26 at 10:15 AM. New M-PESA balance is Ksh 8,420.00.'**
+  String get onboardingSampleSms;
+
+  /// No description provided for @onboardingPage3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Kenyan Banks, Budgets & Smart Pacing'**
+  String get onboardingPage3Title;
+
+  /// No description provided for @onboardingPage3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize M-Pesa, Airtel Money, T-Kash, Cash, and 11 Kenyan banks. Build multi-category budgets, set category caps, and see your daily safe-to-spend pace.'**
+  String get onboardingPage3Body;
+
+  /// No description provided for @onboardingPage4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Private, Encrypted & Always Yours'**
+  String get onboardingPage4Title;
+
+  /// No description provided for @onboardingPage4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect your ledger with biometric lock, export CSVs anytime, or enable AES-256 encrypted backups to your own Google Drive app folder.'**
+  String get onboardingPage4Body;
+
+  /// No description provided for @onboardingLegalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing, you agree to our Terms & Conditions and Privacy Policy.'**
+  String get onboardingLegalNote;
+
+  /// No description provided for @tutorialTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to Use Budget KE'**
+  String get tutorialTitle;
+
+  /// No description provided for @tutorialStepCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String tutorialStepCounter(int current, int total);
+
+  /// No description provided for @tutorialPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get tutorialPrevious;
+
+  /// No description provided for @tutorialProTipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro Tip'**
+  String get tutorialProTipLabel;
+
+  /// No description provided for @tutorialCh1Chip.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa'**
+  String get tutorialCh1Chip;
+
+  /// No description provided for @tutorialCh1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Add M-Pesa Messages in Seconds'**
+  String get tutorialCh1Title;
+
+  /// No description provided for @tutorialCh1Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget KE never reads your SMS inbox automatically. You choose what enters your ledger.'**
+  String get tutorialCh1Summary;
+
+  /// No description provided for @tutorialCh1Step1.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press an M-Pesa SMS in Messages > tap Share > choose Budget KE.'**
+  String get tutorialCh1Step1;
+
+  /// No description provided for @tutorialCh1Step2.
+  ///
+  /// In en, this message translates to:
+  /// **'Or tap the Paste / Batch Paste button on Home or Transactions to import multiple messages at once.'**
+  String get tutorialCh1Step2;
+
+  /// No description provided for @tutorialCh1Step3.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicates are blocked automatically by M-Pesa reference code, and payee rules auto-assign categories.'**
+  String get tutorialCh1Step3;
+
+  /// No description provided for @tutorialCh1Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also tap + anytime for manual entry with the built-in calculator keypad.'**
+  String get tutorialCh1Tip;
+
+  /// No description provided for @tutorialCh2Chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get tutorialCh2Chip;
+
+  /// No description provided for @tutorialCh2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Track Wallets, Banks & Currencies'**
+  String get tutorialCh2Title;
+
+  /// No description provided for @tutorialCh2Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep accurate balances across M-Pesa, Airtel Money, T-Kash, Cash, and Kenyan banks.'**
+  String get tutorialCh2Summary;
+
+  /// No description provided for @tutorialCh2Step1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open More > Accounts to add bank or wallet accounts with official brand badges.'**
+  String get tutorialCh2Step1;
+
+  /// No description provided for @tutorialCh2Step2.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick KES, USD, EUR, GBP, UGX, or TZS per account — your total net worth converts to KES automatically.'**
+  String get tutorialCh2Step2;
+
+  /// No description provided for @tutorialCh2Step3.
+  ///
+  /// In en, this message translates to:
+  /// **'Update offline exchange rates anytime in Settings > Currencies & Exchange Rates.'**
+  String get tutorialCh2Step3;
+
+  /// No description provided for @tutorialCh2Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Transfer when moving money between M-Pesa and your bank so it does not inflate spending.'**
+  String get tutorialCh2Tip;
+
+  /// No description provided for @tutorialCh3Chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgets'**
+  String get tutorialCh3Chip;
+
+  /// No description provided for @tutorialCh3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Smart Multi-Category Budgets'**
+  String get tutorialCh3Title;
+
+  /// No description provided for @tutorialCh3Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Group related categories under one budget and know your safe daily spend.'**
+  String get tutorialCh3Summary;
+
+  /// No description provided for @tutorialCh3Step1.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an Overall budget or select multiple categories with optional per-category spending caps.'**
+  String get tutorialCh3Step1;
+
+  /// No description provided for @tutorialCh3Step2.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin up to 3 priority budgets to see live progress and pacing badges directly on Home.'**
+  String get tutorialCh3Step2;
+
+  /// No description provided for @tutorialCh3Step3.
+  ///
+  /// In en, this message translates to:
+  /// **'Get instant 80% and 100% threshold alerts when an expense pushes a budget over its limit.'**
+  String get tutorialCh3Step3;
+
+  /// No description provided for @tutorialCh3Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open any budget to inspect per-category breakdown bars and completed past periods.'**
+  String get tutorialCh3Tip;
+
+  /// No description provided for @tutorialCh4Chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits & Calendar'**
+  String get tutorialCh4Chip;
+
+  /// No description provided for @tutorialCh4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'4. Split Receipts & Calendar View'**
+  String get tutorialCh4Title;
+
+  /// No description provided for @tutorialCh4Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep mixed supermarket receipts accurate and spot upcoming bills on a monthly grid.'**
+  String get tutorialCh4Summary;
+
+  /// No description provided for @tutorialCh4Step1.
+  ///
+  /// In en, this message translates to:
+  /// **'In Add Transaction, turn on Split across categories to divide one payment (with proportional M-Pesa fees).'**
+  String get tutorialCh4Step1;
+
+  /// No description provided for @tutorialCh4Step2.
+  ///
+  /// In en, this message translates to:
+  /// **'On the Transactions tab, tap the Calendar icon to switch between list and monthly calendar views.'**
+  String get tutorialCh4Step2;
+
+  /// No description provided for @tutorialCh4Step3.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any day on the calendar to review that day\'s transactions and upcoming recurring bills.'**
+  String get tutorialCh4Step3;
+
+  /// No description provided for @tutorialCh4Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Set recurring bills under More > Recurring Bills with notifications enabled so you never miss rent or tokens.'**
+  String get tutorialCh4Tip;
+
+  /// No description provided for @tutorialCh5Chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuliza & Loans'**
+  String get tutorialCh5Chip;
+
+  /// No description provided for @tutorialCh5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'5. Fuliza, Loans & Savings Goals'**
+  String get tutorialCh5Title;
+
+  /// No description provided for @tutorialCh5Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay on top of overdrafts, money owed to you, and savings targets.'**
+  String get tutorialCh5Summary;
+
+  /// No description provided for @tutorialCh5Step1.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuliza drawdowns and repayments link automatically from parsed M-Pesa messages under More > Fuliza.'**
+  String get tutorialCh5Step1;
+
+  /// No description provided for @tutorialCh5Step2.
+  ///
+  /// In en, this message translates to:
+  /// **'Track money you lent or borrowed in More > Loans & Debts — including partial repayments and excess credits.'**
+  String get tutorialCh5Step2;
+
+  /// No description provided for @tutorialCh5Step3.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Savings Goals and log contributions to watch your progress toward targets.'**
+  String get tutorialCh5Step3;
+
+  /// No description provided for @tutorialCh5Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Check More > Bridge Charges to audit total transaction and Fuliza fees paid over time.'**
+  String get tutorialCh5Tip;
+
+  /// No description provided for @tutorialCh6Chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get tutorialCh6Chip;
+
+  /// No description provided for @tutorialCh6Title.
+  ///
+  /// In en, this message translates to:
+  /// **'6. Lock & Encrypted Cloud Backups'**
+  String get tutorialCh6Title;
+
+  /// No description provided for @tutorialCh6Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect your ledger on-device and back it up with end-to-end encryption.'**
+  String get tutorialCh6Summary;
+
+  /// No description provided for @tutorialCh6Step1.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Biometric Lock and auto-lock timers in Settings to hide balances behind fingerprint or PIN.'**
+  String get tutorialCh6Step1;
+
+  /// No description provided for @tutorialCh6Step2.
+  ///
+  /// In en, this message translates to:
+  /// **'Open More > Export & Backup to export CSVs or create a passphrase-protected AES-256 backup file.'**
+  String get tutorialCh6Step2;
+
+  /// No description provided for @tutorialCh6Step3.
+  ///
+  /// In en, this message translates to:
+  /// **'Optionally connect your Google Account to save encrypted snapshots in your private Google Drive app folder.'**
+  String get tutorialCh6Step3;
+
+  /// No description provided for @tutorialCh6Tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Store your backup passphrase safely — nobody can decrypt your backup without it.'**
+  String get tutorialCh6Tip;
 }
 
 class _AppLocalizationsDelegate
