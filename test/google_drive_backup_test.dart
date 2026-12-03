@@ -76,13 +76,16 @@ void main() {
     await targetDb.close();
   });
 
-  Future<void> waitWhileBusy(WidgetTester tester) async {
+  Future<void> waitFor(
+    WidgetTester tester,
+    bool Function() condition,
+  ) async {
     for (var i = 0; i < 400; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );
       await tester.pump();
-      if (find.byType(LinearProgressIndicator).evaluate().isEmpty) {
+      if (condition()) {
         return;
       }
     }
@@ -177,7 +180,12 @@ void main() {
     await tester.enterText(fields.at(1), 'drive-secret-123');
     await tester.tap(find.text('Continue'));
     await tester.pump();
-    await waitWhileBusy(tester);
+    await waitFor(
+      tester,
+      () =>
+          find.byType(LinearProgressIndicator).evaluate().isEmpty &&
+          backupCompletedCalls == 1,
+    );
     await tester.pumpAndSettle();
 
     expect(backupCompletedCalls, 1);
@@ -193,14 +201,22 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, 'drive-secret-123');
     await tester.tap(find.text('Continue'));
     await tester.pump();
-    await waitWhileBusy(tester);
-    await tester.pumpAndSettle();
+    await waitFor(
+      tester,
+      () => find.text('Replace current data?').evaluate().isNotEmpty,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
 
     // Confirm restore dialog.
     expect(find.text('Replace current data?'), findsOneWidget);
     await tester.tap(find.text('Restore'));
     await tester.pump();
-    await waitWhileBusy(tester);
+    await waitFor(
+      tester,
+      () =>
+          find.byType(LinearProgressIndicator).evaluate().isEmpty &&
+          find.text('Backup restored.').evaluate().isNotEmpty,
+    );
     await tester.pumpAndSettle();
 
     final restored = await db.select(db.transactions).get();
