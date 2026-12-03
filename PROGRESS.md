@@ -13,13 +13,13 @@ tags:
 
 Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
 
-## Current Snapshot (2026-11-26)
+## Current Snapshot (2026-12-03)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`)
 - **Version:** `1.0.4+5`
 - **Latest Git Tag:** `v1.0.4`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.0.4`
+- **Working Tree State:** Post-`v1.0.4` fixes (Google `serverClientId`, CI workflow Node 24 & `--no-fatal-infos`, signing secrets configured)
 
 ---
 
@@ -68,10 +68,10 @@ Detailed technical specs for each item live in [ROADMAP.md](./ROADMAP.md).
 - [x] **Split Editor & Aggregation:** Added `TransactionSplitAllocator` (exact proportional integer-cents fee allocation), split-aware `TransactionRepository`, `BudgetRepository`, `CategoryPieChartSection`, `InsightsScreen`, `filteredTransactionsProvider`, `TransactionListItem`, and `TransactionSplitSection` in `TransactionForm` with live integer-cents sum validation (`en`/`sw`).
 
 ### 4. Automated GitHub Releases (CI/CD)
-- [x] **Release Workflow:** Added [`.github/workflows/release.yml`](.github/workflows/release.yml) triggered on `v*` tags (and manual `workflow_dispatch`) to check Play Protect safety (`READ_SMS`/`RECEIVE_SMS`), verify tag vs `pubspec.yaml` version, run `flutter gen-l10n`, `flutter analyze`, and `flutter test`, decode keystore secrets from GitHub Secrets, build all 4 signed APKs + `SHA256SUMS.txt`, and publish the GitHub Release; documented secret setup in `README.md`.
+- [x] **Release Workflow:** Added [`.github/workflows/release.yml`](.github/workflows/release.yml) triggered on `v*` tags (and manual `workflow_dispatch`) to check Play Protect safety (`READ_SMS`/`RECEIVE_SMS`), verify tag vs `pubspec.yaml` version, run `flutter gen-l10n`, `flutter analyze --no-fatal-infos`, and `flutter test`, decode keystore secrets from GitHub Secrets, build all 4 signed APKs + `SHA256SUMS.txt`, and publish the GitHub Release (upgraded actions to Node 24, configured signing secrets, and fixed keystore path in `README.md`).
 
 ### 5. Backup Safety Net & Quick Housekeeping
 - [x] **Monthly Backup Reminder Nudge:** Added `BackupReminderNotifier` (`backup_reminder_provider.dart`), `BackupReminderBanner` (`HomeScreen` & `MoreScreen`), `last_backup_at` / `backup_reminder_dismissed_at` tracking in `SharedPreferences` via `DataPortabilityScreen`, `en`/`sw` l10n, and 30-day dismissal/reminder tests.
 - [x] **Drift / Analyzer Upgrade & FK Audit:** Upgraded `drift` (`^2.35.4`), `drift_flutter` (`^0.3.1`), `drift_dev` (`^2.35.3`), `build_runner` (`^2.17.1`), and `sqlite3` (`^3.9.2`), removed obsolete Linux `open.overrideFor` test shims, copied read-only `QueryRow.data` maps in `DatabaseBackupService`, migrated `BudgetCategories` & `TransactionSplits` to native Drift `.references(..., onDelete: KeyAction.cascade)`, and verified cascade/repository FK integrity (`PRAGMA foreign_key_check`).
-- [x] **Optional Encrypted Cloud Sync (Google Drive):** Added `GoogleDriveBackupService` & `GoogleDriveCloudBackend` (`google_sign_in`, `googleapis` Drive v3 `appDataFolder` scope, `http`), wired Connect/Disconnect, encrypted upload, passphrase-decrypted restore, and optional automatic Daily/Weekly Drive backups (`flutter_secure_storage` + `AutoDriveBackupCoordinator`) into `DataPortabilityScreen` & `main.dart`.
+- [x] **Optional Encrypted Cloud Sync (Google Drive):** Added `GoogleDriveBackupService` & `GoogleDriveCloudBackend` (`google_sign_in`, `googleapis` Drive v3 `appDataFolder` scope, `http`, configured `GOOGLE_SERVER_CLIENT_ID` / `_defaultServerClientId`), wired Connect/Disconnect, encrypted upload, passphrase-decrypted restore, and optional automatic Daily/Weekly Drive backups (`flutter_secure_storage` + `AutoDriveBackupCoordinator`) into `DataPortabilityScreen` & `main.dart`.
 - [x] **Cashew-Inspired Analytics, Caps & Multi-Currency (DB v23–v24):** Added `BudgetPacingHelper` & `BudgetPacingBadge` (daily safe-to-spend + pace status on `HomeScreen`, `BudgetsScreen`, `BudgetDetailScreen`), `TransactionsCalendarView` (monthly calendar + upcoming recurring bills in `TransactionsScreen`), `BudgetRepository.getPeriodHistory` & `BudgetPeriodHistoryCard`, per-category `capAmount` in `BudgetCategories` (v23), and multi-currency accounts + `ExchangeRates` table (v24) with integer-cents `CurrencyConverter` net worth and offline rate editor in `SettingsScreen`.

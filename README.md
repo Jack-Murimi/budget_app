@@ -59,7 +59,7 @@ Configure these 4 secrets under **Settings → Secrets and variables → Actions
 
 - `RELEASE_KEYSTORE_BASE64`: Base64-encoded release `.jks` file:
   ```bash
-  base64 -w 0 android/release-keystore.jks
+  base64 -w 0 android/app/release-keystore.jks
   ```
 - `KEYSTORE_PASSWORD`: Release keystore store password
 - `KEY_ALIAS`: Release key alias (e.g., `budgetke`)

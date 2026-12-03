@@ -62,12 +62,21 @@ class _GoogleAuthClient extends http.BaseClient {
 
 /// Google Drive `appDataFolder` backend using `google_sign_in` v7 + `googleapis`.
 class GoogleDriveCloudBackend implements CloudBackupBackend {
-  GoogleDriveCloudBackend({GoogleSignIn? googleSignIn})
-      : _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
+  GoogleDriveCloudBackend({
+    GoogleSignIn? googleSignIn,
+    String? serverClientId,
+  })  : _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
+        _serverClientId = serverClientId ?? _defaultServerClientId;
 
   static const String _scope = drive.DriveApi.driveAppdataScope;
+  static const String _defaultServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue:
+        '911403172743-0qmdrerf9g601itqg3dn8prte3m1omum.apps.googleusercontent.com',
+  );
 
   final GoogleSignIn _googleSignIn;
+  final String _serverClientId;
   Future<void>? _initFuture;
   GoogleSignInAccount? _account;
 
@@ -75,7 +84,9 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
   String? get currentUserEmail => _account?.email;
 
   Future<void> _ensureInitialized() {
-    return _initFuture ??= _googleSignIn.initialize();
+    return _initFuture ??= _googleSignIn.initialize(
+      serverClientId: _serverClientId,
+    );
   }
 
   @override
