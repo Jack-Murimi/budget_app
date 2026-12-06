@@ -28,6 +28,14 @@ final exchangeRateMapProvider = Provider<Map<String, int>>((ref) {
   };
 });
 
+final accountCurrencyMapProvider = Provider<Map<int, String>>((ref) {
+  final accounts =
+      ref.watch(allAccountsWithBalanceProvider).valueOrNull ?? const [];
+  return {
+    for (final a in accounts) a.id: a.currency,
+  };
+});
+
 final accountsWithBalanceProvider = StreamProvider<List<AccountWithBalance>>((ref) {
   return ref.watch(accountRepositoryProvider).watchAccountsWithBalance();
 });

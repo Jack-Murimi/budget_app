@@ -8,8 +8,10 @@ import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/color_utils.dart';
 import '../../../shared/widgets/motion.dart';
+import '../../accounts/providers/account_providers.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/models/transaction_split_allocator.dart';
@@ -60,7 +62,12 @@ class _CategoryPieChartSectionState
       tryParseHexColor(c.colorHex) ?? _palette[c.id % _palette.length];
 
   /// Pure aggregation: no state mutation during build.
-  List<_Slice> _buildSlices(List<Category> categories, AppLocalizations l10n) {
+  List<_Slice> _buildSlices(
+    List<Category> categories,
+    AppLocalizations l10n,
+    Map<int, String> accountCurrencies,
+    Map<String, int> exchangeRates,
+  ) {
     final byId = {for (final c in categories) c.id: c};
     final totalsCents = <int?, int>{};
     final cats = <int?, Category?>{};
@@ -76,8 +83,14 @@ class _CategoryPieChartSectionState
           cat = byId[cat.parentId!] ?? cat;
         }
 
+        final kesCents = CashflowCalculator.toKesCents(
+          alloc.cents,
+          accountId: t.accountId,
+          accountCurrencies: accountCurrencies,
+          ratesScaled: exchangeRates,
+        );
         final key = cat?.id;
-        totalsCents[key] = (totalsCents[key] ?? 0) + alloc.cents;
+        totalsCents[key] = (totalsCents[key] ?? 0) + kesCents;
         cats[key] = cat;
       }
     }
@@ -112,10 +125,15 @@ class _CategoryPieChartSectionState
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final categoriesAsync = ref.watch(categoriesStreamProvider);
+    final accountCurrencies = ref.watch(accountCurrencyMapProvider);
+    final exchangeRates = ref.watch(exchangeRateMapProvider);
 
     return categoriesAsync.when(
       skipLoadingOnReload: true, // no flicker when the stream re-emits
-      data: (categories) => _buildCard(context, _buildSlices(categories, l10n)),
+      data: (categories) => _buildCard(
+        context,
+        _buildSlices(categories, l10n, accountCurrencies, exchangeRates),
+      ),
       loading: () =>
           const SizedBox(height: 220), // reserve space, no layout jump
       error: (_, __) => const SizedBox.shrink(),

@@ -138,6 +138,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final selectedAccountId = ref.watch(transactionAccountFilterProvider);
     final categoriesById = ref.watch(categoriesByIdProvider);
     final accountsAsync = ref.watch(accountsWithBalanceProvider);
+    final accountCurrencies = ref.watch(accountCurrencyMapProvider);
+    final exchangeRates = ref.watch(exchangeRateMapProvider);
 
     final activeFilterCount = [
       selectedType != 'all',
@@ -392,7 +394,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   );
                 }
 
-                final summary = CashflowCalculator.summarize(txns);
+                final summary = CashflowCalculator.summarize(
+                  txns,
+                  accountCurrencies: accountCurrencies,
+                  ratesScaled: exchangeRates,
+                );
                 final income = summary.income;
                 final expense = summary.expenses;
                 final net = summary.net;
@@ -412,7 +418,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   for (final entry in grouped.entries) ...[
                     _DateHeaderItem(
                       title: entry.key,
-                      net: CashflowCalculator.summarize(entry.value).net,
+                      net: CashflowCalculator.summarize(
+                        entry.value,
+                        accountCurrencies: accountCurrencies,
+                        ratesScaled: exchangeRates,
+                      ).net,
                     ),
                     for (final txn in entry.value) _TransactionRowItem(txn),
                   ],

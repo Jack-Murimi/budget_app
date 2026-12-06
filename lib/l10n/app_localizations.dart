@@ -782,6 +782,12 @@ abstract class AppLocalizations {
   /// **'spent this month'**
   String get spentThisMonth;
 
+  /// No description provided for @netWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth'**
+  String get netWorth;
+
   /// No description provided for @expensesLabel.
   ///
   /// In en, this message translates to:

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
+import '../../../shared/utils/currency_converter.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/providers/transaction_providers.dart';
@@ -79,41 +80,157 @@ class Cashflow {
 
 final insightsSummaryProvider = Provider<AsyncValue<InsightsSummary>>((ref) {
   final range = ref.watch(insightsRangeProvider);
-  return ref
-      .watch(allTransactionsProvider)
-      .whenData((items) => buildInsightsSummary(items, range));
+  final accountCurrencies = ref.watch(accountCurrencyMapProvider);
+  final rates = ref.watch(exchangeRateMapProvider);
+  return ref.watch(allTransactionsProvider).whenData(
+        (items) => buildInsightsSummary(
+          items,
+          range,
+          accountCurrencies: accountCurrencies,
+          ratesScaled: rates,
+        ),
+      );
 });
 
 final netWorthTrendProvider =
     Provider<AsyncValue<Map<DateTime, double>>>((ref) {
   final range = ref.watch(insightsRangeProvider);
-  final accounts = ref.watch(allAccountsWithBalanceProvider);
+  final accounts = ref.watch(accountsWithBalanceProvider);
   final transactions = ref.watch(allTransactionsProvider);
+  final rates = ref.watch(exchangeRateMapProvider);
   return accounts.whenData((items) {
-    final openingCents = items.fold<int>(
-        0, (sum, item) => sum + CentsConverter.toCents(item.account.initialBalance));
+    final openingBalancesCentsByAccount = <int, int>{
+      for (final item in items)
+        if (!item.isArchived)
+          item.id: CentsConverter.toCents(item.account.initialBalance),
+    };
+    final accountCurrencies = <int, String>{
+      for (final item in items)
+        if (!item.isArchived) item.id: item.currency,
+    };
+    final openingCents = openingBalancesCentsByAccount.values
+        .fold<int>(0, (sum, c) => sum + c);
     final openingBalance = CentsConverter.fromCents(openingCents);
     return transactions
             .whenData(
-              (rows) => buildNetWorthTrend(rows, range, openingBalance),
+              (rows) => buildNetWorthTrend(
+                rows,
+                range,
+                openingBalance,
+                openingBalancesCentsByAccount: openingBalancesCentsByAccount,
+                accountCurrencies: accountCurrencies,
+                ratesScaled: rates,
+              ),
             )
             .valueOrNull ??
         const <DateTime, double>{};
   });
 });
 
+int _accountOutflowCents(TransactionModel item) {
+  final rawOutflow = CentsConverter.toCents(item.amount) +
+      CentsConverter.toCents(item.transactionCost) -
+      CentsConverter.toCents(item.fulizaAmount);
+  return rawOutflow > 0 ? rawOutflow : 0;
+}
+
 Map<DateTime, double> buildNetWorthTrend(
   List<TransactionModel> items,
   DateRange range,
-  double openingBalance,
-) {
+  double openingBalance, {
+  Map<int, int>? openingBalancesCentsByAccount,
+  Map<int, String>? accountCurrencies,
+  Map<String, int> ratesScaled = CurrencyConverter.defaultRatesScaled,
+}) {
+  if (openingBalancesCentsByAccount != null) {
+    final balancesByAccount = Map<int, int>.from(openingBalancesCentsByAccount);
+    final dailyChangesByAccount = <DateTime, Map<int, int>>{};
+
+    void addAccountDelta(DateTime date, int accountId, int deltaCents) {
+      if (!balancesByAccount.containsKey(accountId) || deltaCents == 0) return;
+      if (date.isBefore(range.start)) {
+        balancesByAccount[accountId] =
+            (balancesByAccount[accountId] ?? 0) + deltaCents;
+      } else if (range.contains(date)) {
+        final day = DateTime(date.year, date.month, date.day);
+        final byAccount =
+            dailyChangesByAccount.putIfAbsent(day, () => <int, int>{});
+        byAccount[accountId] = (byAccount[accountId] ?? 0) + deltaCents;
+      }
+    }
+
+    for (final item in items) {
+      if (item.type == 'income') {
+        final accountId = item.accountId;
+        if (accountId != null) {
+          addAccountDelta(
+            item.transactionDate,
+            accountId,
+            CentsConverter.toCents(item.amount),
+          );
+        }
+      } else if (item.type == 'expense') {
+        final accountId = item.accountId;
+        if (accountId != null) {
+          addAccountDelta(
+            item.transactionDate,
+            accountId,
+            -_accountOutflowCents(item),
+          );
+        }
+      } else if (item.type == 'transfer') {
+        final fromId = item.accountId;
+        if (fromId != null) {
+          addAccountDelta(
+            item.transactionDate,
+            fromId,
+            -(CentsConverter.toCents(item.amount) +
+                CentsConverter.toCents(item.transactionCost)),
+          );
+        }
+        final toId = item.toAccountId;
+        if (toId != null) {
+          addAccountDelta(
+            item.transactionDate,
+            toId,
+            CentsConverter.toCents(item.amount),
+          );
+        }
+      }
+    }
+
+    final trend = <DateTime, double>{};
+    for (var day = range.start;
+        day.isBefore(range.end);
+        day = DateTime(day.year, day.month, day.day + 1)) {
+      final changes = dailyChangesByAccount[day];
+      if (changes != null) {
+        for (final entry in changes.entries) {
+          balancesByAccount[entry.key] =
+              (balancesByAccount[entry.key] ?? 0) + entry.value;
+        }
+      }
+      var totalKesCents = 0;
+      for (final entry in balancesByAccount.entries) {
+        totalKesCents += CurrencyConverter.convertToKesCents(
+          amountCents: entry.value,
+          currency:
+              accountCurrencies?[entry.key] ?? CurrencyConverter.baseCurrency,
+          ratesScaled: ratesScaled,
+        );
+      }
+      trend[day] = CentsConverter.fromCents(totalKesCents);
+    }
+    return trend;
+  }
+
   var balanceCents = CentsConverter.toCents(openingBalance);
   final dailyChangesCents = <DateTime, int>{};
   for (final item in items) {
     if (item.accountId == null) continue;
     final changeCents = switch (item.type) {
       'income' => CentsConverter.toCents(item.amount),
-      'expense' => -CashflowCalculator.expenseTotalCents(item),
+      'expense' => -_accountOutflowCents(item),
       'transfer' => -CentsConverter.toCents(item.transactionCost),
       _ => 0,
     };
@@ -150,7 +267,11 @@ DateTime _previousPeriodStart(DateRange range) {
 }
 
 InsightsSummary buildInsightsSummary(
-    List<TransactionModel> items, DateRange range) {
+  List<TransactionModel> items,
+  DateRange range, {
+  Map<int, String>? accountCurrencies,
+  Map<String, int> ratesScaled = CurrencyConverter.defaultRatesScaled,
+}) {
   var incomeCents = 0;
   var expensesCents = 0;
   var previousExpensesCents = 0;
@@ -162,18 +283,33 @@ InsightsSummary buildInsightsSummary(
           item.transactionDate.month, item.transactionDate.day);
       final totals = dailyCents.putIfAbsent(day, () => [0, 0]);
       if (item.type == 'income') {
-        final amountCents = CentsConverter.toCents(item.amount);
+        final amountCents = CashflowCalculator.toKesCents(
+          CentsConverter.toCents(item.amount),
+          accountId: item.accountId,
+          accountCurrencies: accountCurrencies,
+          ratesScaled: ratesScaled,
+        );
         incomeCents += amountCents;
         totals[0] += amountCents;
       } else if (item.type == 'expense') {
-        final expenseCents = CashflowCalculator.expenseTotalCents(item);
+        final expenseCents = CashflowCalculator.toKesCents(
+          CashflowCalculator.expenseTotalCents(item),
+          accountId: item.accountId,
+          accountCurrencies: accountCurrencies,
+          ratesScaled: ratesScaled,
+        );
         expensesCents += expenseCents;
         totals[1] += expenseCents;
       }
     } else if (!item.transactionDate.isBefore(previousStart) &&
         item.transactionDate.isBefore(range.start) &&
         item.type == 'expense') {
-      previousExpensesCents += CashflowCalculator.expenseTotalCents(item);
+      previousExpensesCents += CashflowCalculator.toKesCents(
+        CashflowCalculator.expenseTotalCents(item),
+        accountId: item.accountId,
+        accountCurrencies: accountCurrencies,
+        ratesScaled: ratesScaled,
+      );
     }
   }
   return InsightsSummary(

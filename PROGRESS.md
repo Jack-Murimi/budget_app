@@ -13,13 +13,13 @@ tags:
 
 Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
 
-## Current Snapshot (2026-12-03)
+## Current Snapshot (2026-12-06)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`)
-- **Version:** `1.0.4+5`
-- **Latest Git Tag:** `v1.0.4`
+- **Version:** `1.0.5+6`
+- **Latest Git Tag:** `v1.0.5`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Post-`v1.0.4` onboarding, 6-chapter tutorial, legal/Play Store compliance, README screenshots & `github-readme-writer` skill
+- **Working Tree State:** Clean release `v1.0.5`
 
 ---
 
@@ -76,3 +76,4 @@ Detailed technical specs for each item live in [ROADMAP.md](./ROADMAP.md).
 - [x] **Optional Encrypted Cloud Sync (Google Drive):** Added `GoogleDriveBackupService` & `GoogleDriveCloudBackend` (`google_sign_in`, `googleapis` Drive v3 `appDataFolder` scope, `http`, configured `GOOGLE_SERVER_CLIENT_ID` / `_defaultServerClientId`), wired Connect/Disconnect, encrypted upload, passphrase-decrypted restore, and optional automatic Daily/Weekly Drive backups (`flutter_secure_storage` + `AutoDriveBackupCoordinator`) into `DataPortabilityScreen` & `main.dart`.
 - [x] **Cashew-Inspired Analytics, Caps & Multi-Currency (DB v23–v24):** Added `BudgetPacingHelper` & `BudgetPacingBadge` (daily safe-to-spend + pace status on `HomeScreen`, `BudgetsScreen`, `BudgetDetailScreen`), `TransactionsCalendarView` (monthly calendar + upcoming recurring bills in `TransactionsScreen`), `BudgetRepository.getPeriodHistory` & `BudgetPeriodHistoryCard`, per-category `capAmount` in `BudgetCategories` (v23), and multi-currency accounts + `ExchangeRates` table (v24) with integer-cents `CurrencyConverter` net worth and offline rate editor in `SettingsScreen`.
 - [x] **Onboarding, In-App Tutorial, Play Store Compliance & Visual README:** Added workspace skill `.agents/skills/github-readme-writer/SKILL.md`, generated 6 privacy-safe app screenshots in `docs/screenshots/` via `tool/generate_screenshots_test.dart`, upgraded `README.md`, added `LICENSE` (MIT), `PRIVACY_POLICY.md`, `TERMS_AND_CONDITIONS.md`, and `PLAY_STORE_CHECKLIST.md`, declared `INTERNET` permission in `AndroidManifest.xml`, bumped `targetSdk = 36`, added `.aab` output to `.github/workflows/release.yml`, built localized 4-slide `OnboardingScreen` + 6-chapter `AppTutorialScreen` + `LegalDocumentScreen`, and added `AppDatabase.resetAllData()` & `GoogleDriveBackupService.deleteCloudBackup()` data deletion controls in `SettingsScreen` and `DataPortabilityScreen`.
+- [x] **Home Net Worth Hero & Multi-Currency Cashflow Alignment:** Switched `HomeScreen` / `SpendingSummaryCard` hero figure from monthly expenses to converted `totalNetWorthProvider` (with `Net worth` / `Thamani halisi` l10n and tap-to-`AccountsScreen`), added `accountCurrencyMapProvider` & KES conversion in `CashflowCalculator.summarize`, `monthSummaryProvider`, `calendarMonthDataProvider`, `TransactionsScreen`, `CategoryPieChartSection`, `insightsSummaryProvider`, and `InsightsScreen`, and aligned `netWorthTrendProvider` with `totalNetWorthProvider` (excluding archived accounts, converting multi-currency accounts per day, and applying Fuliza-adjusted account outflows).

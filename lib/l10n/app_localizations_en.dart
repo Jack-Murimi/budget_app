@@ -373,6 +373,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spentThisMonth => 'spent this month';
 
   @override
+  String get netWorth => 'Net worth';
+
+  @override
   String get expensesLabel => 'Expenses';
 
   @override

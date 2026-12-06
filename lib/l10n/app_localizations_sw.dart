@@ -376,6 +376,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get spentThisMonth => 'imetumika mwezi huu';
 
   @override
+  String get netWorth => 'Thamani halisi';
+
+  @override
   String get expensesLabel => 'Matumizi';
 
   @override

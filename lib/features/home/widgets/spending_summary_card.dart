@@ -3,17 +3,21 @@ import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
 
-/// Hero card: gradient surface, oversized animated total, glass pills.
+/// Hero card: gradient surface, oversized animated net worth, glass pills.
 class SpendingSummaryCard extends StatelessWidget {
+  final double netWorth;
   final double totalSpent;
   final double totalIncome;
   final String month;
+  final VoidCallback? onTap;
 
   const SpendingSummaryCard({
     super.key,
+    required this.netWorth,
     required this.totalSpent,
     required this.totalIncome,
     required this.month,
+    this.onTap,
   });
 
   @override
@@ -25,19 +29,24 @@ class SpendingSummaryCard extends StatelessWidget {
     final isPositive = net >= 0;
     final onHero = scheme.onPrimaryContainer;
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            scheme.primaryContainer,
-            Color.lerp(scheme.primaryContainer, scheme.tertiaryContainer, 0.7)!,
-          ],
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Pressable(
+        haptic: true,
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                scheme.primaryContainer,
+                Color.lerp(
+                    scheme.primaryContainer, scheme.tertiaryContainer, 0.7)!,
+              ],
+            ),
+          ),
       child: Stack(
         children: [
           Positioned(
@@ -106,7 +115,7 @@ class SpendingSummaryCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: AnimatedAmount(
-                    value: totalSpent,
+                    value: netWorth,
                     format: CurrencyFormatter.format,
                     style: theme.textTheme.displaySmall?.copyWith(
                       fontSize: 40,
@@ -115,11 +124,24 @@ class SpendingSummaryCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  l10n.spentThisMonth,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: onHero.withValues(alpha: 0.7),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.netWorth,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onHero.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    if (onTap != null) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: onHero.withValues(alpha: 0.7),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -148,6 +170,8 @@ class SpendingSummaryCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
+    ),
     );
   }
 }

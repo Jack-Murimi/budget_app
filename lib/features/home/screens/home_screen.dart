@@ -11,6 +11,7 @@ import '../../../shared/widgets/motion.dart';
 import '../../accounts/models/payment_provider.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../accounts/screens/account_detail_screen.dart';
+import '../../accounts/screens/accounts_screen.dart';
 import '../../accounts/widgets/account_brand_badge.dart';
 import '../../accounts/widgets/add_account_dialog.dart';
 import '../../accounts/widgets/provider_picker_sheet.dart';
@@ -77,6 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final transactionsAsync = ref.watch(recentTransactionsProvider);
     final monthTxnsAsync = ref.watch(currentMonthTransactionsProvider);
     final summaryAsync = ref.watch(monthSummaryProvider);
+    final netWorthAsync = ref.watch(totalNetWorthProvider);
 
     ref.listen<AsyncValue<MonthSummary>>(
       monthSummaryProvider,
@@ -106,6 +108,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(recentTransactionsProvider);
           ref.invalidate(currentMonthTransactionsProvider);
           ref.invalidate(monthSummaryProvider);
+          ref.invalidate(accountsWithBalanceProvider);
+          ref.invalidate(allAccountsWithBalanceProvider);
+          ref.invalidate(exchangeRatesProvider);
         },
         child: CustomScrollView(
           slivers: [
@@ -113,19 +118,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  summaryAsync.when(
-                    data: (summary) => FadeSlideIn(
-                      child: SpendingSummaryCard(
-                        totalSpent: summary.totalExpenses,
-                        totalIncome: summary.totalIncome,
-                        month: summary.month,
-                      ),
-                    ),
-                    loading: () => const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: LinearProgressIndicator(),
-                    ),
-                    error: (_, __) => const SizedBox.shrink(),
+                  Builder(
+                    builder: (context) {
+                      final summary = summaryAsync.valueOrNull;
+                      final netWorth = netWorthAsync.valueOrNull;
+                      if (summary != null && netWorth != null) {
+                        return FadeSlideIn(
+                          child: SpendingSummaryCard(
+                            netWorth: netWorth,
+                            totalSpent: summary.totalExpenses,
+                            totalIncome: summary.totalIncome,
+                            month: summary.month,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AccountsScreen(),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      if (summaryAsync.hasError || netWorthAsync.hasError) {
+                        return const SizedBox.shrink();
+                      }
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: LinearProgressIndicator(),
+                      );
+                    },
                   ),
                   Consumer(
                     builder: (context, ref, _) {

@@ -120,6 +120,7 @@
   "billsOverdueCount": "{count, plural, =1{Bili 1 imechelewa!} other{Bili {count} zimechelewa!}}",
   "billsDueSoonCount": "{count, plural, =1{Bili 1 inakaribia} other{Bili {count} zinakaribia}}",
   "spentThisMonth": "imetumika mwezi huu",
+  "netWorth": "Thamani halisi",
   "expensesLabel": "Matumizi",
   "spendingBreakdown": "Mchanganuo wa Matumizi",
   "subcategory": "Kategoria ndogo",

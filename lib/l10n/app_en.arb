@@ -131,6 +131,7 @@
   "billsDueSoonCount": "{count, plural, =1{1 bill due soon} other{{count} bills due soon}}",
   "@billsDueSoonCount": {"placeholders": {"count": {"type": "int"}}},
   "spentThisMonth": "spent this month",
+  "netWorth": "Net worth",
   "expensesLabel": "Expenses",
   "spendingBreakdown": "Spending Breakdown",
   "subcategory": "Subcategory",

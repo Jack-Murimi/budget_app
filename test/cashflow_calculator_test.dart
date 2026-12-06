@@ -1,4 +1,5 @@
 import 'package:budget_app/core/database/app_database.dart';
+import 'package:budget_app/features/accounts/repositories/exchange_rate_repository.dart';
 import 'package:budget_app/features/transactions/models/transaction_model.dart';
 import 'package:budget_app/features/transactions/providers/transaction_providers.dart';
 import 'package:budget_app/main.dart';
@@ -86,5 +87,91 @@ void main() {
     expect(summary.totalIncome, 10000.0);
     expect(summary.totalExpenses, 1537.50);
     expect(summary.net, 8462.50);
+  });
+
+  test('CashflowCalculator.summarize converts foreign currency accounts to KES', () {
+    final now = DateTime(2026, 11, 15);
+    final summary = CashflowCalculator.summarize(
+      [
+        TransactionModel(
+          id: 1,
+          header: 'USD Income',
+          amount: 100,
+          type: 'income',
+          accountId: 2,
+          transactionDate: now,
+          createdAt: now,
+        ),
+        TransactionModel(
+          id: 2,
+          header: 'USD Expense',
+          amount: 10,
+          type: 'expense',
+          accountId: 2,
+          transactionDate: now,
+          createdAt: now,
+        ),
+        TransactionModel(
+          id: 3,
+          header: 'KES Expense',
+          amount: 500,
+          type: 'expense',
+          accountId: 1,
+          transactionDate: now,
+          createdAt: now,
+        ),
+      ],
+      accountCurrencies: const {1: 'KES', 2: 'USD'},
+      ratesScaled: const {'USD': 1300000},
+    );
+
+    expect(summary.income, 13000.0);
+    expect(summary.expenses, 1800.0);
+    expect(summary.net, 11200.0);
+  });
+
+  test('monthSummaryProvider converts USD transactions to KES using ExchangeRates', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await ExchangeRateRepository(db).upsertRate(
+      currencyCode: 'USD',
+      rateToKes: 130.0,
+    );
+    final usdAccountId = await db.into(db.accounts).insert(
+          AccountsCompanion.insert(
+            name: 'USD Account',
+            currency: const Value('USD'),
+          ),
+        );
+
+    final now = DateTime.now();
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'USD Retainer',
+            amount: 50.0,
+            type: const Value('income'),
+            accountId: Value(usdAccountId),
+            transactionDate: now,
+          ),
+        );
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'USD Hosting',
+            amount: 10.0,
+            type: const Value('expense'),
+            accountId: Value(usdAccountId),
+            transactionDate: now,
+          ),
+        );
+
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    addTearDown(container.dispose);
+
+    final summary = await container.read(monthSummaryProvider.future);
+    expect(summary.totalIncome, 6500.0);
+    expect(summary.totalExpenses, 1300.0);
+    expect(summary.net, 5200.0);
   });
 }

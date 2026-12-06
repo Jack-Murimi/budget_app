@@ -7,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
+import '../../accounts/providers/account_providers.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/models/transaction_split_allocator.dart';
@@ -125,12 +127,19 @@ class InsightsScreen extends ConsumerWidget {
     final transactions = ref.watch(insightsTransactionsProvider);
     final categories = ref.watch(categoriesStreamProvider);
     final netWorthTrend = ref.watch(netWorthTrendProvider);
+    final accountCurrencies = ref.watch(accountCurrencyMapProvider);
+    final exchangeRates = ref.watch(exchangeRateMapProvider);
     final title =
         '${DateFormat.MMMd().format(range.start)} - ${DateFormat.MMMd().format(range.end.subtract(const Duration(days: 1)))}';
     return Scaffold(
       appBar: AppBar(title: Text(l10n.insightsTitle)),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(allTransactionsProvider),
+        onRefresh: () async {
+          ref.invalidate(allTransactionsProvider);
+          ref.invalidate(accountsWithBalanceProvider);
+          ref.invalidate(allAccountsWithBalanceProvider);
+          ref.invalidate(exchangeRatesProvider);
+        },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
@@ -203,6 +212,8 @@ class InsightsScreen extends ConsumerWidget {
                     categoryNames: {
                       for (final category in all) category.id: category.name,
                     },
+                    accountCurrencies: accountCurrencies,
+                    exchangeRates: exchangeRates,
                   ),
                 ),
               ),
@@ -455,8 +466,15 @@ class _CashflowChart extends StatelessWidget {
 class _CategoryChart extends StatelessWidget {
   final List<TransactionModel> items;
   final Map<int, String> categoryNames;
+  final Map<int, String> accountCurrencies;
+  final Map<String, int> exchangeRates;
 
-  const _CategoryChart({required this.items, required this.categoryNames});
+  const _CategoryChart({
+    required this.items,
+    required this.categoryNames,
+    required this.accountCurrencies,
+    required this.exchangeRates,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -469,7 +487,13 @@ class _CategoryChart extends StatelessWidget {
         final name = alloc.categoryId == null
             ? l10n.uncategorized
             : (categoryNames[alloc.categoryId] ?? l10n.uncategorized);
-        groupedCents[name] = (groupedCents[name] ?? 0) + alloc.cents;
+        final kesCents = CashflowCalculator.toKesCents(
+          alloc.cents,
+          accountId: item.accountId,
+          accountCurrencies: accountCurrencies,
+          ratesScaled: exchangeRates,
+        );
+        groupedCents[name] = (groupedCents[name] ?? 0) + kesCents;
       }
     }
     final sortedCents = groupedCents.entries.toList()

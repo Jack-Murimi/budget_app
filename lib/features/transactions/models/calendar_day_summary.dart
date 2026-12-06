@@ -1,5 +1,6 @@
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
+import '../../../shared/utils/currency_converter.dart';
 import '../../recurring/models/recurring_model.dart';
 import '../models/transaction_model.dart';
 
@@ -51,6 +52,8 @@ abstract final class CalendarAggregator {
     required DateTime month,
     required List<TransactionModel> transactions,
     required List<RecurringModel> recurring,
+    Map<int, String>? accountCurrencies,
+    Map<String, int> ratesScaled = CurrencyConverter.defaultRatesScaled,
   }) {
     final monthStart = DateTime(month.year, month.month, 1);
     final monthEnd = DateTime(month.year, month.month + 1, 1);
@@ -78,7 +81,11 @@ abstract final class CalendarAggregator {
     for (final day in allDays) {
       final dayTxns = txnsByDay[day] ?? const <TransactionModel>[];
       final dayBills = billsByDay[day] ?? const <RecurringModel>[];
-      final cashflow = CashflowCalculator.summarize(dayTxns);
+      final cashflow = CashflowCalculator.summarize(
+        dayTxns,
+        accountCurrencies: accountCurrencies,
+        ratesScaled: ratesScaled,
+      );
       final incomeCents = CentsConverter.toCents(cashflow.income);
       final expenseCents = CentsConverter.toCents(cashflow.expenses);
       totalIncomeCents += incomeCents;

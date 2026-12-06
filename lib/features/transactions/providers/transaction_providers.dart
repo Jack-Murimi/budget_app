@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
+import '../../../shared/utils/currency_converter.dart';
 import '../../../main.dart';
+import '../../accounts/providers/account_providers.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../recurring/providers/recurring_providers.dart';
 import '../models/calendar_day_summary.dart';
@@ -32,9 +34,27 @@ class MonthSummary {
 }
 
 final monthSummaryProvider = FutureProvider<MonthSummary>((ref) async {
-  final rows = await ref.watch(currentMonthTransactionsProvider.future);
+  final rowsFuture = ref.watch(currentMonthTransactionsProvider.future);
+  final accountsFuture = ref.watch(allAccountsWithBalanceProvider.future);
+  final ratesFuture = ref.watch(exchangeRatesProvider.future);
+  final rows = await rowsFuture;
+  final accounts = await accountsFuture;
+  final rateRows = await ratesFuture;
+
+  final rates = <String, int>{
+    ...CurrencyConverter.defaultRatesScaled,
+    for (final r in rateRows) r.currencyCode: r.rateToKesScaled,
+  };
+  final accountCurrencies = <int, String>{
+    for (final a in accounts) a.id: a.currency,
+  };
+
   final now = DateTime.now();
-  final summary = CashflowCalculator.summarize(rows);
+  final summary = CashflowCalculator.summarize(
+    rows,
+    accountCurrencies: accountCurrencies,
+    ratesScaled: rates,
+  );
   return MonthSummary(
     totalExpenses: summary.expenses,
     totalIncome: summary.income,
@@ -139,11 +159,15 @@ final calendarMonthDataProvider = Provider<AsyncValue<CalendarMonthData>>((ref) 
   final month = ref.watch(calendarMonthProvider);
   final txnsAsync = ref.watch(allTransactionsProvider);
   final recurring = ref.watch(allRecurringProvider).valueOrNull ?? const [];
+  final accountCurrencies = ref.watch(accountCurrencyMapProvider);
+  final rates = ref.watch(exchangeRateMapProvider);
   return txnsAsync.whenData(
     (txns) => CalendarAggregator.aggregateMonth(
       month: month,
       transactions: txns,
       recurring: recurring,
+      accountCurrencies: accountCurrencies,
+      ratesScaled: rates,
     ),
   );
 });

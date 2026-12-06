@@ -1,5 +1,6 @@
 import 'package:budget_app/core/database/app_database.dart';
 import 'package:budget_app/features/accounts/providers/account_providers.dart';
+import 'package:budget_app/features/accounts/repositories/exchange_rate_repository.dart';
 import 'package:budget_app/features/insights/providers/insights_providers.dart';
 import 'package:budget_app/features/insights/screens/insights_screen.dart';
 import 'package:budget_app/features/transactions/models/transaction_model.dart';
@@ -84,10 +85,17 @@ void main() {
     expect(trend[date.add(const Duration(days: 2))], 250);
   });
 
-  test('netWorthTrendProvider includes archived account opening balances', () async {
+  test('netWorthTrendProvider excludes archived accounts to match totalNetWorthProvider',
+      () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
+    final activeAccId = await db.into(db.accounts).insert(
+          AccountsCompanion.insert(
+            name: 'Active Bank',
+            initialBalance: const Value(1000.0),
+          ),
+        );
     final archivedAccId = await db.into(db.accounts).insert(
           AccountsCompanion.insert(
             name: 'Old Bank',
@@ -96,28 +104,172 @@ void main() {
           ),
         );
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Salary',
+            amount: 250.0,
+            type: const Value('income'),
+            accountId: Value(activeAccId),
+            transactionDate: today,
+          ),
+        );
     await db.into(db.transactions).insert(
           TransactionsCompanion.insert(
             header: 'Deposit',
             amount: 200.0,
             type: const Value('income'),
             accountId: Value(archivedAccId),
-            transactionDate: DateTime(now.year, now.month, now.day),
+            transactionDate: today,
           ),
         );
 
-    final container = ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
     addTearDown(container.dispose);
 
-    // Wait for streams to emit
     final sub = container.listen(netWorthTrendProvider, (_, __) {});
     addTearDown(sub.close);
-    await container.read(allAccountsWithBalanceProvider.future);
+    await container.read(accountsWithBalanceProvider.future);
     await container.read(allTransactionsProvider.future);
+    await container.read(exchangeRatesProvider.future);
 
     final trend = container.read(netWorthTrendProvider).value!;
+    final netWorth = container.read(totalNetWorthProvider).value!;
+    expect(trend[today], 1250.0);
+    expect(trend[today], netWorth);
+  });
+
+  test('netWorthTrendProvider aligns multi-currency, transfers, and Fuliza expenses with totalNetWorthProvider',
+      () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await ExchangeRateRepository(db).upsertRate(
+      currencyCode: 'USD',
+      rateToKes: 130.0,
+    );
+
+    final kesAccId = await db.into(db.accounts).insert(
+          AccountsCompanion.insert(
+            name: 'KES Wallet',
+            initialBalance: const Value(5000.0),
+          ),
+        );
+    final usdAccId = await db.into(db.accounts).insert(
+          AccountsCompanion.insert(
+            name: 'USD Wallet',
+            currency: const Value('USD'),
+            initialBalance: const Value(100.0),
+          ),
+        );
+    final savingsId = await db.into(db.accounts).insert(
+          AccountsCompanion.insert(
+            name: 'Savings',
+            initialBalance: const Value(1000.0),
+          ),
+        );
+
+    final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    expect(trend[today], 700.0);
+
+    // Fuliza-funded expense on KES account: amount 400 + cost 10, fuliza 300, fulizaFee 15.
+    // Account balance deduction is max(400 + 10 - 300, 0) = 110.
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Fuliza purchase',
+            amount: 400.0,
+            transactionCost: const Value(10.0),
+            fulizaAmount: const Value(300.0),
+            fulizaFee: const Value(15.0),
+            type: const Value('expense'),
+            accountId: Value(kesAccId),
+            transactionDate: today,
+          ),
+        );
+    // Transfer from KES Wallet to Savings with fee 20
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Move to savings',
+            amount: 1000.0,
+            transactionCost: const Value(20.0),
+            type: const Value('transfer'),
+            accountId: Value(kesAccId),
+            toAccountId: Value(savingsId),
+            transactionDate: today,
+          ),
+        );
+    // USD income of $10 -> +1,300 KES
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'USD Gig',
+            amount: 10.0,
+            type: const Value('income'),
+            accountId: Value(usdAccId),
+            transactionDate: today,
+          ),
+        );
+
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    addTearDown(container.dispose);
+
+    final sub = container.listen(netWorthTrendProvider, (_, __) {});
+    addTearDown(sub.close);
+    await container.read(accountsWithBalanceProvider.future);
+    await container.read(allTransactionsProvider.future);
+    await container.read(exchangeRatesProvider.future);
+
+    final trend = container.read(netWorthTrendProvider).value!;
+    final netWorth = container.read(totalNetWorthProvider).value!;
+    // KES Wallet: 5000 - 110 - 1020 = 3870
+    // Savings: 1000 + 1000 = 2000
+    // USD Wallet: (100 + 10) * 130 = 14300
+    // Total = 20170
+    expect(netWorth, 20170.0);
+    expect(trend[today], netWorth);
+  });
+
+  test('buildInsightsSummary converts foreign currency account transactions to KES', () {
+    final date = DateTime(2026, 11, 10);
+    final summary = buildInsightsSummary(
+      [
+        TransactionModel(
+          id: 1,
+          header: 'USD Client',
+          amount: 100,
+          type: 'income',
+          accountId: 2,
+          transactionDate: date,
+          createdAt: date,
+        ),
+        TransactionModel(
+          id: 2,
+          header: 'USD Tooling',
+          amount: 10,
+          type: 'expense',
+          accountId: 2,
+          transactionDate: date,
+          createdAt: date,
+        ),
+        TransactionModel(
+          id: 3,
+          header: 'Local Lunch',
+          amount: 500,
+          type: 'expense',
+          accountId: 1,
+          transactionDate: date,
+          createdAt: date,
+        ),
+      ],
+      DateRange(DateTime(2026, 11, 1), DateTime(2026, 12, 1)),
+      accountCurrencies: const {1: 'KES', 2: 'USD'},
+      ratesScaled: const {'USD': 1300000},
+    );
+
+    expect(summary.income, 13000.0);
+    expect(summary.expenses, 1800.0);
+    expect(summary.net, 11200.0);
   });
 
   testWidgets('InsightsScreen displays 50% delta and opens Custom picker without crashing',
