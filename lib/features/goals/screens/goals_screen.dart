@@ -97,8 +97,27 @@ class _CreateEditGoalDialogState extends ConsumerState<_CreateEditGoalDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final targetAmt =
+        double.tryParse(_targetCtrl.text.replaceAll(',', '').trim()) ?? 0;
+    String? monthlyPaceText;
+    if (_targetDate != null && targetAmt > 0) {
+      final daysRemaining = _targetDate!.difference(today).inDays;
+      final monthsRemaining = (daysRemaining / 30).ceil().clamp(1, 600);
+      final perMonth = targetAmt / monthsRemaining;
+      monthlyPaceText =
+          l10n.goalMonthlyPaceHint(CurrencyFormatter.format(perMonth));
+    }
+
+    final templates = <({String label, String amount})>[
+      (label: l10n.goalTemplateSchoolFees, amount: '45000'),
+      (label: l10n.goalTemplateEmergency, amount: '50000'),
+      (label: l10n.goalTemplateChama, amount: '30000'),
+      (label: l10n.goalTemplateLand, amount: '250000'),
+    ];
+
     return AlertDialog(
       title: Text(_isEditing ? l10n.editSavingsGoal : l10n.addSavingsGoal),
       content: Form(
@@ -106,7 +125,30 @@ class _CreateEditGoalDialogState extends ConsumerState<_CreateEditGoalDialog> {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (!_isEditing) ...[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final tpl in templates)
+                      ActionChip(
+                        label: Text(tpl.label),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          setState(() {
+                            _nameCtrl.text = tpl.label;
+                            if (_targetCtrl.text.trim().isEmpty) {
+                              _targetCtrl.text = tpl.amount;
+                            }
+                          });
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _nameCtrl,
                 decoration: InputDecoration(
@@ -122,6 +164,7 @@ class _CreateEditGoalDialogState extends ConsumerState<_CreateEditGoalDialog> {
                 controller: _targetCtrl,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: l10n.targetKes,
                   border: const OutlineInputBorder(),
@@ -170,6 +213,16 @@ class _CreateEditGoalDialogState extends ConsumerState<_CreateEditGoalDialog> {
                     ),
                 ],
               ),
+              if (monthlyPaceText != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  monthlyPaceText,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

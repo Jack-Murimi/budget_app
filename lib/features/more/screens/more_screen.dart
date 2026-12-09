@@ -17,6 +17,7 @@ import '../../portability/screens/data_portability_screen.dart';
 import '../../portability/widgets/backup_reminder_banner.dart';
 import '../../recurring/screens/recurring_screen.dart';
 import '../../settings/settings_screen.dart';
+import '../../transactions/screens/paybill_directory_screen.dart';
 import '../models/more_item_config.dart';
 
 List<MoreSectionConfig> buildMoreSections(
@@ -67,6 +68,12 @@ List<MoreSectionConfig> buildMoreSections(
           title: l10n.moreCategories,
           icon: Icons.category_outlined,
           destination: (_) => const CategoriesScreen(),
+        ),
+        MoreItemConfig(
+          title: l10n.paybillDirectoryTitle,
+          subtitle: l10n.morePaybillDirectorySub,
+          icon: Icons.storefront_outlined,
+          destination: (_) => const PaybillDirectoryScreen(),
         ),
         MoreItemConfig(
           title: l10n.moreSavingsGoals,

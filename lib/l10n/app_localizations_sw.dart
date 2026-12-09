@@ -2319,6 +2319,13 @@ class AppLocalizationsSw extends AppLocalizations {
   String get connectGoogleAccount => 'Unganisha Akaunti ya Google';
 
   @override
+  String get connectingGoogleAccount => 'Inaunganisha akaunti ya Google...';
+
+  @override
+  String get googleSignInCancelled =>
+      'Kuingia kwa Google kulighairiwa au hakukukamilika. Tafadhali jaribu tena.';
+
+  @override
   String get disconnectGoogleAccount => 'Tenganisha';
 
   @override
@@ -2863,4 +2870,119 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get tutorialCh6Tip =>
       'Tunza nenosiri lako la nakala salama — hakuna anayeweza kufungua nakala bila nalo.';
+
+  @override
+  String get possibleManualDuplicateBadge =>
+      'Huenda ni nakala ya muamala wa mkono';
+
+  @override
+  String fulizaImpliedDailyFees(String amount) {
+    return 'Ada za kila siku zinazokadiriwa: $amount';
+  }
+
+  @override
+  String fulizaTrueTotalCost(String amount) {
+    return 'Gharama halisi ya Fuliza: $amount';
+  }
+
+  @override
+  String get paybillDirectoryTitle => 'Orodha ya Paybill & Till';
+
+  @override
+  String get morePaybillDirectorySub =>
+      'Nambari za paybill, till na kategoria zake';
+
+  @override
+  String get paybillDirectorySearchHint =>
+      'Tafuta mfanyabiashara au nambari...';
+
+  @override
+  String get paybillDirectoryEmptyTitle => 'Hakuna paybill au till bado';
+
+  @override
+  String get paybillDirectoryEmptyDesc =>
+      'Ingiza jumbe za M-Pesa Paybill, Till, au Tuma Pesa ili kujaza orodha hii kiotomatiki.';
+
+  @override
+  String paybillAccountMeta(String account, int count, String amount) {
+    return 'Akaunti: $account · Miamala $count · $amount';
+  }
+
+  @override
+  String get assignCategory => 'Weka kategoria';
+
+  @override
+  String copiedAccountNumber(String account) {
+    return 'Imenakiliwa $account';
+  }
+
+  @override
+  String paybillDefaultCategorySaved(String name, String category) {
+    return 'Kategoria ya $name: $category';
+  }
+
+  @override
+  String get copyAccountTooltip => 'Nakili nambari ya akaunti';
+
+  @override
+  String get discreetModeShowTooltip => 'Onyesha salio';
+
+  @override
+  String get discreetModeHideTooltip => 'Ficha salio';
+
+  @override
+  String get mpesaDriftTitle => 'Tofauti ya salio la M-Pesa imegunduliwa';
+
+  @override
+  String mpesaDriftBody(String smsBalance, String appBalance, String diff) {
+    return 'SMS ya M-Pesa inaonyesha $smsBalance, programu inaonyesha $appBalance (tofauti: $diff).';
+  }
+
+  @override
+  String get mpesaDriftReconcile => 'Sawazisha';
+
+  @override
+  String get insightsFeeDragTitle => 'Ada za M-Pesa & Fuliza';
+
+  @override
+  String get insightsMpesaTariffs => 'Ada za Kutuma';
+
+  @override
+  String get insightsFulizaFees => 'Fuliza';
+
+  @override
+  String get insightsTotalFees => 'Jumla ya Ada';
+
+  @override
+  String insightsFeeTxnCount(int count) {
+    return 'Miamala $count yenye ada katika kipindi hiki';
+  }
+
+  @override
+  String get termly => 'Kila Muhula (Miezi 4)';
+
+  @override
+  String everyNTerms(int count) {
+    return 'Kila mihula $count';
+  }
+
+  @override
+  String goalMonthlyPaceHint(String amount) {
+    return 'Weka akiba ya takriban $amount/mwezi kufikia lengo kwa wakati';
+  }
+
+  @override
+  String get goalTemplateSchoolFees => 'Ada ya Shule';
+
+  @override
+  String get goalTemplateEmergency => 'Mfuko wa Dharura';
+
+  @override
+  String get goalTemplateChama => 'Chama / SACCO';
+
+  @override
+  String get goalTemplateLand => 'Shamba / Kiwanja';
+
+  @override
+  String get trySampleMpesaSms => 'Jaribu mfano wa SMS ya M-Pesa';
 }

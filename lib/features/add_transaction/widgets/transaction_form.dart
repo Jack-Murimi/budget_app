@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../../shared/utils/color_utils.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../accounts/providers/account_providers.dart';
+import '../../accounts/providers/mpesa_balance_sync_provider.dart';
 import '../../budgets/models/budget_model.dart';
 import '../../budgets/providers/budget_providers.dart';
 import '../../budgets/services/budget_alert_evaluator.dart';
@@ -17,6 +18,7 @@ import '../../categories/models/category_system_keys.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../categories/widgets/category_picker.dart';
 import '../../debts/providers/debt_providers.dart';
+import '../../fuliza/providers/fuliza_providers.dart';
 import '../../transactions/models/header_suggestion.dart';
 import '../../transactions/models/mpesa_parse_result.dart';
 import '../../transactions/models/transaction_model.dart';
@@ -132,7 +134,10 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       _type = p?.resolvedTransactionType ?? 'expense';
       _excludeFromBudget = p?.type == MpesaTransactionType.reversal;
       if (p != null && p.counterpartyName.isNotEmpty) {
-        _loadSuggestedCategory(p.counterpartyName);
+        _loadSuggestedCategory(
+          p.counterpartyName,
+          account: p.counterpartyAccount,
+        );
       }
     }
     _actualCreditedCtrl = TextEditingController();
@@ -219,9 +224,14 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     });
   }
 
-  Future<void> _loadSuggestedCategory(String payee) async {
-    final catId =
-        await ref.read(payeeCategoryRepositoryProvider).suggest(payee);
+  Future<void> _loadSuggestedCategory(
+    String payee, {
+    String? account,
+  }) async {
+    final catId = await ref.read(payeeCategoryRepositoryProvider).suggest(
+          payee,
+          account: account ?? widget.parseResult?.counterpartyAccount,
+        );
     if (catId == null || !mounted) return;
     _applySuggestedCategory(await _fetchCategory(catId));
   }
@@ -619,21 +629,25 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
 
     final rawRef = widget.parseResult?.mpesaRef.trim();
     final normalizedRef = (rawRef == null || rawRef.isEmpty) ? null : rawRef;
+    final parsed = widget.parseResult;
+    final effectiveFulizaAmount = (parsed != null && parsed.hasFulizaRepayment)
+        ? parsed.fulizaRepaymentAmount
+        : (parsed?.fulizaAmount ?? 0.0);
 
     final companion = TransactionsCompanion.insert(
       header: _headerCtrl.text.trim(),
       description: Value(payee),
       amount: _parseMoney(_amountCtrl.text)!,
       transactionCost: Value(_fee),
-      fulizaAmount: Value(widget.parseResult?.fulizaAmount ?? 0.0),
-      fulizaFee: Value(widget.parseResult?.fulizaAccessFee ?? 0.0),
+      fulizaAmount: Value(effectiveFulizaAmount),
+      fulizaFee: Value(parsed?.fulizaAccessFee ?? 0.0),
       type: Value(_type),
       categoryId: Value(_selectedCategory?.id),
       transactionDate: _date,
       mpesaRef: Value(normalizedRef),
       counterpartyName: Value(payee),
-      counterpartyAccount: Value(widget.parseResult?.counterpartyAccount ?? ''),
-      isParsed: Value(widget.parseResult != null),
+      counterpartyAccount: Value(parsed?.counterpartyAccount ?? ''),
+      isParsed: Value(parsed != null),
       accountId: Value(from),
       toAccountId: Value(to),
       excludeFromBudget: Value(_excludeFromBudget),
@@ -691,6 +705,26 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
       _toast(l10n.alreadySavedMpesa);
       _finish(false);
       return;
+    }
+
+    if (parsed != null && parsed.hasFulizaRepayment) {
+      await ref.read(fulizaRepositoryProvider).recordRepayment(
+            mpesaRef: normalizedRef ??
+                'FULIZA-REPAY-${_date.millisecondsSinceEpoch}',
+            amount: parsed.fulizaRepaymentAmount,
+            isFull: parsed.isFullFulizaRepayment,
+            explicitOutstanding: parsed.hasExplicitFulizaOutstanding
+                ? parsed.outstandingTotal
+                : null,
+            date: _date,
+          );
+    }
+    if (parsed != null && parsed.newBalance > 0) {
+      await ref.read(mpesaBalanceSyncProvider.notifier).recordParsedBalance(
+            balance: parsed.newBalance,
+            at: parsed.transactionDate,
+            refCode: parsed.mpesaRef,
+          );
     }
 
     if (!_isSplitMode) {
@@ -758,7 +792,11 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     final catId = _selectedCategory?.id;
     final payee = _descCtrl.text.trim();
     if (catId != null && payee.isNotEmpty) {
-      ref.read(payeeCategoryRepositoryProvider).learn(payee, catId);
+      ref.read(payeeCategoryRepositoryProvider).learn(
+            payee,
+            catId,
+            account: widget.parseResult?.counterpartyAccount,
+          );
     }
   }
 

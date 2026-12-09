@@ -3,15 +3,25 @@ import 'package:budget_app/features/portability/screens/data_portability_screen.
 import 'package:budget_app/features/portability/services/encrypted_backup_service.dart';
 import 'package:budget_app/features/portability/services/google_drive_backup_service.dart';
 import 'package:budget_app/l10n/app_localizations.dart';
+import 'package:budget_app/shared/providers/theme_provider.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeCloudBackend implements CloudBackupBackend {
-  _FakeCloudBackend({String? initialEmail}) : _email = initialEmail;
+  _FakeCloudBackend({
+    String? initialEmail,
+    Future<String?> Function()? onSignIn,
+  })  : _email = initialEmail,
+        _onSignIn = onSignIn;
 
   static const String _emailToSignIn = 'user@example.com';
   String? _email;
+  final Future<String?> Function()? _onSignIn;
+  int restoreSessionCalls = 0;
   final Map<String, String> _files = {};
   final Map<String, CloudBackupFileInfo> _meta = {};
 
@@ -19,10 +29,18 @@ class _FakeCloudBackend implements CloudBackupBackend {
   String? get currentUserEmail => _email;
 
   @override
-  Future<String?> restoreSession() async => _email;
+  Future<String?> restoreSession() async {
+    restoreSessionCalls++;
+    return _email;
+  }
 
   @override
   Future<String?> signIn() async {
+    final onSignIn = _onSignIn;
+    if (onSignIn != null) {
+      _email = await onSignIn();
+      return _email;
+    }
     _email = _emailToSignIn;
     return _email;
   }
@@ -259,5 +277,180 @@ void main() {
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();
     expect(find.text('Connect Google Account'), findsOneWidget);
+  });
+
+  test('isExplicitUserCancellation distinguishes user cancel from Credential Manager errors',
+      () {
+    expect(
+      GoogleDriveCloudBackend.isExplicitUserCancellation(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: '[16] Account reauth failed.',
+        ),
+      ),
+      isFalse,
+    );
+    expect(
+      GoogleDriveCloudBackend.isExplicitUserCancellation(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: '[28444] Developer console is not set up correctly',
+        ),
+      ),
+      isFalse,
+    );
+    expect(
+      GoogleDriveCloudBackend.isExplicitUserCancellation(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.interrupted,
+          description: 'interrupted',
+        ),
+      ),
+      isFalse,
+    );
+    expect(
+      GoogleDriveCloudBackend.isExplicitUserCancellation(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: 'activity is cancelled by the user.',
+        ),
+      ),
+      isTrue,
+    );
+    expect(
+      GoogleDriveCloudBackend.isExplicitUserCancellation(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+        ),
+      ),
+      isTrue,
+    );
+  });
+
+  test('GoogleDriveBackupService.formatError formats GoogleSignInException and StateError cleanly',
+      () {
+    expect(
+      GoogleDriveBackupService.formatError(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: '[16] Account reauth failed.',
+        ),
+      ),
+      '[16] Account reauth failed. (canceled)',
+    );
+    expect(
+      GoogleDriveBackupService.formatError(
+        StateError('Google Drive permission was not granted.'),
+      ),
+      'Google Drive permission was not granted.',
+    );
+  });
+
+  testWidgets('DataPortabilityScreen shows feedback when signIn returns null (cancelled)',
+      (tester) async {
+    final backend = _FakeCloudBackend(onSignIn: () async => null);
+    final service = GoogleDriveBackupService(
+      backend: backend,
+      crypto: EncryptedBackupService(iterations: 10000),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DataPortabilityScreen(
+          db: db,
+          driveBackupService: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Connect Google Account'),
+      200,
+    );
+    await tester.tap(find.text('Connect Google Account'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Google sign-in was cancelled or could not complete. Please try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Connect Google Account'), findsOneWidget);
+  });
+
+  testWidgets('DataPortabilityScreen surfaces Credential Manager errors via SnackBar',
+      (tester) async {
+    final backend = _FakeCloudBackend(
+      onSignIn: () async {
+        throw const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: '[16] Account reauth failed.',
+        );
+      },
+    );
+    final service = GoogleDriveBackupService(
+      backend: backend,
+      crypto: EncryptedBackupService(iterations: 10000),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DataPortabilityScreen(
+          db: db,
+          driveBackupService: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Connect Google Account'),
+      200,
+    );
+    await tester.tap(find.text('Connect Google Account'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Could not connect Google account: [16] Account reauth failed. (canceled)',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('DataPortabilityScreen skips unsolicited restoreSession when Drive was not connected',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final backend = _FakeCloudBackend();
+    final service = GoogleDriveBackupService(
+      backend: backend,
+      crypto: EncryptedBackupService(iterations: 10000),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DataPortabilityScreen(
+            db: db,
+            driveBackupService: service,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(backend.restoreSessionCalls, 0);
   });
 }

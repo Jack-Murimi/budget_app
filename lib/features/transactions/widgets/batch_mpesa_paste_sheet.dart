@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/utils/date_formatter.dart';
+import '../../accounts/providers/mpesa_balance_sync_provider.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../categories/widgets/category_picker.dart';
 import '../models/mpesa_parse_result.dart';
@@ -146,6 +147,23 @@ class _BatchMpesaPasteSheetState extends ConsumerState<BatchMpesaPasteSheet> {
       final summary = await ref
           .read(mpesaResultHandlerProvider)
           .bulkImportWithOverrides(toImport);
+      if (summary.importedTransactions > 0) {
+        final withBalance = toImport
+            .map((e) => e.result)
+            .where((r) => r.newBalance > 0)
+            .toList()
+          ..sort((a, b) => a.transactionDate.compareTo(b.transactionDate));
+        if (withBalance.isNotEmpty) {
+          final latest = withBalance.last;
+          await ref
+              .read(mpesaBalanceSyncProvider.notifier)
+              .recordParsedBalance(
+                balance: latest.newBalance,
+                at: latest.transactionDate,
+                refCode: latest.mpesaRef,
+              );
+        }
+      }
       if (!mounted) return;
       Navigator.of(context).pop(summary);
     } finally {
@@ -423,17 +441,42 @@ class _BatchMpesaPasteSheetState extends ConsumerState<BatchMpesaPasteSheet> {
                                             padding: EdgeInsets.zero,
                                           )
                                         else if (!item.isFulizaEvent)
-                                          ActionChip(
-                                            avatar: const Icon(
-                                              Icons.category_outlined,
-                                              size: 15,
-                                            ),
-                                            label: Text(catName),
-                                            visualDensity:
-                                                VisualDensity.compact,
-                                            onPressed: () =>
-                                                _pickCategoryForRow(
-                                                    index, item),
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            children: [
+                                              ActionChip(
+                                                avatar: const Icon(
+                                                  Icons.category_outlined,
+                                                  size: 15,
+                                                ),
+                                                label: Text(catName),
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                onPressed: () =>
+                                                    _pickCategoryForRow(
+                                                        index, item),
+                                              ),
+                                              if (item
+                                                  .isPossibleManualDuplicate)
+                                                Chip(
+                                                  avatar: Icon(
+                                                    Icons.warning_amber_rounded,
+                                                    size: 15,
+                                                    color: cs.tertiary,
+                                                  ),
+                                                  label: Text(
+                                                    l10n
+                                                        .possibleManualDuplicateBadge,
+                                                  ),
+                                                  backgroundColor: cs
+                                                      .tertiaryContainer
+                                                      .withValues(alpha: 0.6),
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  padding: EdgeInsets.zero,
+                                                ),
+                                            ],
                                           ),
                                       ],
                                     ),

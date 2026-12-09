@@ -38,11 +38,13 @@ class BulkImportSummary {
 class BatchPreviewItem {
   final MpesaParseResult result;
   final bool isDuplicate;
+  final bool isPossibleManualDuplicate;
   final int? suggestedCategoryId;
 
   const BatchPreviewItem({
     required this.result,
     required this.isDuplicate,
+    this.isPossibleManualDuplicate = false,
     this.suggestedCategoryId,
   });
 
@@ -67,6 +69,10 @@ class MpesaResultHandler {
   /// Persists non-form M-Pesa events (`fulizaDrawdown` and `fulizaRepayment`).
   Future<MpesaActionOutcome> handleNonFormResult(MpesaParseResult result) async {
     if (result.type == MpesaTransactionType.fulizaDrawdown) {
+      final pairedTxn = result.mpesaRef.trim().isEmpty
+          ? null
+          : await transactionRepo.getByRef(result.mpesaRef.trim());
+      final effectiveDate = pairedTxn?.transactionDate ?? result.transactionDate;
       final isDuplicate = await fulizaRepo.insertDrawdown(
         FulizaRecordsCompanion.insert(
           mpesaRef: result.mpesaRef,
@@ -74,7 +80,7 @@ class MpesaResultHandler {
           accessFee: Value(result.fulizaAccessFee),
           outstandingTotal: Value(result.outstandingTotal),
           dueDate: Value(result.fulizaDueDate),
-          createdAt: Value(result.transactionDate),
+          createdAt: Value(effectiveDate),
         ),
       );
       if (isDuplicate) return const MpesaActionOutcome(isDuplicate: true);
@@ -127,8 +133,8 @@ class MpesaResultHandler {
   }
 
   /// Prepares a batch of parsed M-Pesa results for preview by marking
-  /// duplicates (both against the DB and within the batch) and resolving
-  /// payee category suggestions.
+  /// duplicates (both against the DB and within the batch), flagging possible
+  /// manual-entry matches, and resolving payee category suggestions.
   Future<List<BatchPreviewItem>> prepareBatchPreview(
     List<MpesaParseResult> results,
   ) async {
@@ -152,11 +158,21 @@ class MpesaResultHandler {
         }
       }
 
+      var isPossibleManualDuplicate = false;
       int? suggestedCatId;
       if (!isDuplicate && !isFuliza) {
+        final manualMatch = await transactionRepo.findPossibleManualDuplicate(
+          amount: r.amount,
+          date: r.transactionDate,
+          type: r.resolvedTransactionType,
+        );
+        isPossibleManualDuplicate = manualMatch != null;
         final payee = r.counterpartyName.trim();
         if (payee.isNotEmpty) {
-          suggestedCatId = await payeeRepo.suggest(payee);
+          suggestedCatId = await payeeRepo.suggest(
+            payee,
+            account: r.counterpartyAccount,
+          );
         }
       }
 
@@ -164,6 +180,7 @@ class MpesaResultHandler {
         BatchPreviewItem(
           result: r,
           isDuplicate: isDuplicate,
+          isPossibleManualDuplicate: isPossibleManualDuplicate,
           suggestedCategoryId: suggestedCatId,
         ),
       );
@@ -172,10 +189,15 @@ class MpesaResultHandler {
     return items;
   }
 
-  /// Atomically imports a batch of parsed M-Pesa messages with optional
-  /// per-item category overrides (drawdowns first so paired transactions
-  /// attach Fuliza details, then regular/reversal transactions, then Fuliza
-  /// repayments chronologically).
+  static int _eventSortRank(MpesaTransactionType type) => switch (type) {
+        MpesaTransactionType.fulizaDrawdown => 0,
+        MpesaTransactionType.fulizaRepayment => 2,
+        _ => 1,
+      };
+
+  /// Atomically imports a batch of parsed M-Pesa messages in chronological
+  /// order (at equal timestamps: drawdowns before regular transactions before
+  /// standalone Fuliza repayments) so running Fuliza balances stay accurate.
   Future<BulkImportSummary> bulkImportWithOverrides(
     List<({MpesaParseResult result, int? categoryId})> items,
   ) async {
@@ -183,46 +205,52 @@ class MpesaResultHandler {
       final defaultAcc = await accountRepo.getDefaultAccount();
       final accountId = defaultAcc?.id;
 
-      final drawdowns = items
-          .where((i) =>
-              i.result.isValid &&
-              i.result.type == MpesaTransactionType.fulizaDrawdown)
-          .toList()
-        ..sort((a, b) =>
-            a.result.transactionDate.compareTo(b.result.transactionDate));
-
-      final repayments = items
-          .where((i) =>
-              i.result.isValid &&
-              i.result.type == MpesaTransactionType.fulizaRepayment)
-          .toList()
-        ..sort((a, b) =>
-            a.result.transactionDate.compareTo(b.result.transactionDate));
-
-      final regular = items
-          .where((i) =>
-              i.result.isValid &&
+      final pairedDatesByRef = <String, DateTime>{
+        for (final i in items)
+          if (i.result.isValid &&
               i.result.type != MpesaTransactionType.fulizaDrawdown &&
-              i.result.type != MpesaTransactionType.fulizaRepayment)
-          .toList()
-        ..sort((a, b) =>
-            a.result.transactionDate.compareTo(b.result.transactionDate));
+              i.result.mpesaRef.trim().isNotEmpty)
+            i.result.mpesaRef.trim(): i.result.transactionDate,
+      };
+
+      final validItems = <({MpesaParseResult result, int? categoryId})>[
+        for (final i in items)
+          if (i.result.isValid)
+            if (i.result.type == MpesaTransactionType.fulizaDrawdown &&
+                pairedDatesByRef.containsKey(i.result.mpesaRef.trim()))
+              (
+                result: i.result.copyWith(
+                  transactionDate: pairedDatesByRef[i.result.mpesaRef.trim()],
+                ),
+                categoryId: i.categoryId,
+              )
+            else
+              i,
+      ]..sort((a, b) {
+          final dtCmp = a.result.transactionDate
+              .compareTo(b.result.transactionDate);
+          if (dtCmp != 0) return dtCmp;
+          return _eventSortRank(a.result.type)
+              .compareTo(_eventSortRank(b.result.type));
+        });
 
       var importedTxns = 0;
       var importedFuliza = 0;
       var skipped = 0;
 
-      for (final d in drawdowns) {
-        final outcome = await handleNonFormResult(d.result);
-        if (outcome.isDuplicate) {
-          skipped++;
-        } else {
-          importedFuliza++;
-        }
-      }
-
-      for (final item in regular) {
+      for (final item in validItems) {
         final r = item.result;
+        if (r.type == MpesaTransactionType.fulizaDrawdown ||
+            r.type == MpesaTransactionType.fulizaRepayment) {
+          final outcome = await handleNonFormResult(r);
+          if (outcome.isDuplicate) {
+            skipped++;
+          } else {
+            importedFuliza++;
+          }
+          continue;
+        }
+
         final prep = await prepareForForm(r);
         if (prep.duplicate != null || prep.enriched == null) {
           skipped++;
@@ -230,19 +258,26 @@ class MpesaResultHandler {
         }
         final enriched = prep.enriched!;
         final payee = enriched.counterpartyName.trim();
-        final suggestedCatId =
-            payee.isNotEmpty ? await payeeRepo.suggest(payee) : null;
+        final suggestedCatId = payee.isNotEmpty
+            ? await payeeRepo.suggest(
+                payee,
+                account: enriched.counterpartyAccount,
+              )
+            : null;
         final chosenCategoryId = item.categoryId ?? suggestedCatId;
         final normalizedRef =
             enriched.mpesaRef.trim().isEmpty ? null : enriched.mpesaRef.trim();
         final isReversal = enriched.type == MpesaTransactionType.reversal;
+        final effectiveFulizaAmount = enriched.hasFulizaRepayment
+            ? enriched.fulizaRepaymentAmount
+            : enriched.fulizaAmount;
 
         final companion = TransactionsCompanion.insert(
           header: enriched.autoDescription,
           description: Value(payee),
           amount: enriched.amount,
           transactionCost: Value(enriched.transactionCost),
-          fulizaAmount: Value(enriched.fulizaAmount),
+          fulizaAmount: Value(effectiveFulizaAmount),
           fulizaFee: Value(enriched.fulizaAccessFee),
           type: Value(enriched.resolvedTransactionType),
           categoryId: Value(chosenCategoryId),
@@ -264,20 +299,29 @@ class MpesaResultHandler {
 
         if (id == null) {
           skipped++;
-        } else {
-          importedTxns++;
-          if (item.categoryId != null && payee.isNotEmpty) {
-            await payeeRepo.learn(payee, item.categoryId!);
-          }
+          continue;
         }
-      }
 
-      for (final rep in repayments) {
-        final outcome = await handleNonFormResult(rep.result);
-        if (outcome.isDuplicate) {
-          skipped++;
-        } else {
-          importedFuliza++;
+        importedTxns++;
+        if (item.categoryId != null && payee.isNotEmpty) {
+          await payeeRepo.learn(
+            payee,
+            item.categoryId!,
+            account: enriched.counterpartyAccount,
+          );
+        }
+
+        if (enriched.hasFulizaRepayment) {
+          await fulizaRepo.recordRepayment(
+            mpesaRef: normalizedRef ??
+                'FULIZA-REPAY-${enriched.transactionDate.millisecondsSinceEpoch}',
+            amount: enriched.fulizaRepaymentAmount,
+            isFull: enriched.isFullFulizaRepayment,
+            explicitOutstanding: enriched.hasExplicitFulizaOutstanding
+                ? enriched.outstandingTotal
+                : null,
+            date: enriched.transactionDate,
+          );
         }
       }
 

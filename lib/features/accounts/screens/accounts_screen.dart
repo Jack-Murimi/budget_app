@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/providers/discreet_mode_provider.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
 import '../models/account_model.dart';
@@ -70,11 +71,26 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     final l10n = context.l10n;
     final netWorthAsync = ref.watch(totalNetWorthProvider);
     final accountsAsync = ref.watch(allAccountsWithBalanceProvider);
+    final discreet = ref.watch(discreetModeProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.accountsTitle),
         actions: [
+          IconButton(
+            icon: Icon(
+              discreet
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+            ),
+            tooltip: discreet
+                ? l10n.discreetModeShowTooltip
+                : l10n.discreetModeHideTooltip,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              ref.read(discreetModeProvider.notifier).toggle();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.swap_horiz),
             onPressed: _showTransferDialog,
@@ -149,16 +165,29 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
-                                  child: AnimatedAmount(
-                                    value: total,
-                                    format: CurrencyFormatter.format,
-                                    style:
-                                        theme.textTheme.headlineLarge?.copyWith(
-                                      color:
-                                          theme.colorScheme.onPrimaryContainer,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                  child: discreet
+                                      ? Text(
+                                          CurrencyFormatter.formatAmount(
+                                            total,
+                                            hidden: true,
+                                          ),
+                                          style: theme.textTheme.headlineLarge
+                                              ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onPrimaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        )
+                                      : AnimatedAmount(
+                                          value: total,
+                                          format: CurrencyFormatter.format,
+                                          style: theme.textTheme.headlineLarge
+                                              ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onPrimaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                 ),
                               ],
                             ),
@@ -636,8 +665,9 @@ class _AccountCard extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                CurrencyFormatter.format(
+                                CurrencyFormatter.formatAmount(
                                   account.balance,
+                                  hidden: ref.watch(discreetModeProvider),
                                   currency: account.currency,
                                 ),
                                 style: theme.textTheme.titleSmall?.copyWith(

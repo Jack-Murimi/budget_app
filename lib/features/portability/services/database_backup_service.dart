@@ -47,7 +47,16 @@ class DatabaseBackupService {
       final rows = await _db.customSelect('SELECT * FROM $table').get();
       tables[table] = rows.map((row) => Map<String, dynamic>.from(row.data)).toList();
     }
-    return {'version': _currentVersion, 'tables': tables};
+    return {
+      'version': _currentVersion,
+      'schemaVersion': _db.schemaVersion,
+      'tables': tables,
+    };
+  }
+
+  Future<Set<String>> _liveColumns(String table) async {
+    final rows = await _db.customSelect('PRAGMA table_info("$table")').get();
+    return {for (final row in rows) row.read<String>('name')};
   }
 
   Future<void> restore(Map<String, dynamic> snapshot) async {
@@ -68,6 +77,7 @@ class DatabaseBackupService {
       for (final table in _tables) {
         final rawRows = tables[table];
         if (rawRows is! List) continue;
+        final liveCols = await _liveColumns(table);
         final moneyCols = _moneyColumnsByTable[table] ?? const <String>{};
         var rowMaps = <Map<String, dynamic>>[];
         for (final row in rawRows) {
@@ -87,7 +97,10 @@ class DatabaseBackupService {
               }
             }
           }
-          final entries = values.entries.toList();
+          final entries = values.entries
+              .where((e) => liveCols.isEmpty || liveCols.contains(e.key))
+              .toList();
+          if (entries.isEmpty) continue;
           final columns = entries.map((e) => _identifier(e.key)).join(', ');
           final placeholders = List.filled(entries.length, '?').join(', ');
           final args = entries

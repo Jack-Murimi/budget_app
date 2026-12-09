@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
@@ -8,6 +9,9 @@ import 'package:http/http.dart' as http;
 import '../../../core/database/app_database.dart';
 import 'database_backup_service.dart';
 import 'encrypted_backup_service.dart';
+
+/// SharedPreferences flag tracking whether the user explicitly connected Drive.
+const kGoogleDriveConnectedKey = 'google_drive_connected';
 
 /// Metadata for an encrypted backup file stored in Google Drive.
 class CloudBackupFileInfo {
@@ -74,66 +78,144 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
   static const String _defaultServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
     defaultValue:
-        '911403172743-0qmdrerf9g601itqg3dn8prte3m1omum.apps.googleusercontent.com',
+        '911403172743-ip35j4n7mfvmoc2pgb334ri3srn9o36d.apps.googleusercontent.com',
   );
+
+  static Future<void>? _singletonInitFuture;
+  static GoogleSignInAccount? _singletonAccount;
+
+  @visibleForTesting
+  static void resetSingletonForTesting() {
+    _singletonInitFuture = null;
+    _singletonAccount = null;
+  }
+
+  /// Credential Manager on Android maps some configuration/reauth failures
+  /// (e.g. `[16] Account reauth failed.`, `[28444] Developer console...`) to
+  /// `GoogleSignInExceptionCode.canceled`. Distinguish genuine user cancels
+  /// from underlying failures so configuration errors surface clearly.
+  @visibleForTesting
+  static bool isExplicitUserCancellation(GoogleSignInException e) {
+    if (e.code != GoogleSignInExceptionCode.canceled) return false;
+    final desc = (e.description ?? '').trim().toLowerCase();
+    if (desc.isEmpty) return true;
+    const failureIndicators = [
+      'reauth',
+      'failed',
+      'error',
+      'developer',
+      'unregistered',
+      'not configured',
+      'not set up',
+      '[16]',
+      '[10]',
+      '[284',
+      'no credential',
+      'exception',
+      'pendingintent',
+    ];
+    for (final indicator in failureIndicators) {
+      if (desc.contains(indicator)) return false;
+    }
+    return true;
+  }
 
   final GoogleSignIn _googleSignIn;
   final String _serverClientId;
   Future<void>? _initFuture;
   GoogleSignInAccount? _account;
 
+  bool get _usesDefaultInstance =>
+      identical(_googleSignIn, GoogleSignIn.instance);
+
+  GoogleSignInAccount? get _currentAccount =>
+      _usesDefaultInstance ? _singletonAccount : _account;
+
+  void _setAccount(GoogleSignInAccount? account) {
+    if (_usesDefaultInstance) {
+      _singletonAccount = account;
+    } else {
+      _account = account;
+    }
+  }
+
   @override
-  String? get currentUserEmail => _account?.email;
+  String? get currentUserEmail => _currentAccount?.email;
 
   Future<void> _ensureInitialized() {
-    return _initFuture ??= _googleSignIn.initialize(
-      serverClientId: _serverClientId,
-    );
+    if (_usesDefaultInstance) {
+      return _singletonInitFuture ??= _googleSignIn
+          .initialize(serverClientId: _serverClientId)
+          .catchError((Object e, StackTrace st) {
+        _singletonInitFuture = null;
+        Error.throwWithStackTrace(e, st);
+      });
+    }
+    return _initFuture ??= _googleSignIn
+        .initialize(serverClientId: _serverClientId)
+        .catchError((Object e, StackTrace st) {
+      _initFuture = null;
+      Error.throwWithStackTrace(e, st);
+    });
   }
 
   @override
   Future<String?> restoreSession() async {
     await _ensureInitialized();
+    final existing = _currentAccount;
+    if (existing != null) return existing.email;
     final attempt = _googleSignIn.attemptLightweightAuthentication();
-    if (attempt == null) return _account?.email;
-    _account = await attempt;
-    return _account?.email;
+    if (attempt == null) return _currentAccount?.email;
+    final account = await attempt;
+    if (account != null) {
+      _setAccount(account);
+    }
+    return _currentAccount?.email;
   }
 
   @override
   Future<String?> signIn() async {
     await _ensureInitialized();
+    final GoogleSignInAccount account;
     try {
-      final account = await _googleSignIn.authenticate(
+      account = await _googleSignIn.authenticate(
         scopeHint: const [_scope],
       );
-      final headers = await account.authorizationClient.authorizationHeaders(
-        const [_scope],
-        promptIfNecessary: true,
-      );
-      if (headers == null) {
-        return null;
-      }
-      _account = account;
-      return account.email;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled ||
-          e.code == GoogleSignInExceptionCode.interrupted) {
+      if (isExplicitUserCancellation(e)) {
         return null;
       }
       rethrow;
     }
+
+    final Map<String, String>? headers;
+    try {
+      headers = await account.authorizationClient.authorizationHeaders(
+        const [_scope],
+        promptIfNecessary: true,
+      );
+    } on GoogleSignInException catch (e) {
+      if (isExplicitUserCancellation(e)) {
+        throw StateError('Google Drive permission was cancelled.');
+      }
+      rethrow;
+    }
+    if (headers == null) {
+      throw StateError('Google Drive permission was not granted.');
+    }
+    _setAccount(account);
+    return account.email;
   }
 
   @override
   Future<void> signOut() async {
     await _ensureInitialized();
     await _googleSignIn.signOut();
-    _account = null;
+    _setAccount(null);
   }
 
   Future<T> _withDriveApi<T>(Future<T> Function(drive.DriveApi api) fn) async {
-    final account = _account;
+    final account = _currentAccount;
     if (account == null) {
       throw StateError('Google account is not connected');
     }
@@ -197,24 +279,30 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
         contentType: 'application/json',
       );
       final existing = await _findLatestFile(api, fileName);
-      final drive.File saved;
       if (existing != null && existing.id != null) {
-        saved = await api.files.update(
-          drive.File(),
-          existing.id!,
-          uploadMedia: media,
-          $fields: 'id, name, modifiedTime, size',
-        );
-      } else {
-        final metadata = drive.File()
-          ..name = fileName
-          ..parents = ['appDataFolder'];
-        saved = await api.files.create(
-          metadata,
-          uploadMedia: media,
-          $fields: 'id, name, modifiedTime, size',
-        );
+        // Rotate up to 2 prior snapshots so a bad overwrite never destroys
+        // the only cloud backup.
+        final prev1Name = '$fileName.prev1';
+        final prev2Name = '$fileName.prev2';
+        final prev2 = await _findLatestFile(api, prev2Name);
+        if (prev2 != null && prev2.id != null) {
+          await api.files.delete(prev2.id!);
+        }
+        final prev1 = await _findLatestFile(api, prev1Name);
+        if (prev1 != null && prev1.id != null) {
+          await api.files.update(drive.File()..name = prev2Name, prev1.id!);
+        }
+        await api.files.update(drive.File()..name = prev1Name, existing.id!);
       }
+
+      final metadata = drive.File()
+        ..name = fileName
+        ..parents = ['appDataFolder'];
+      final saved = await api.files.create(
+        metadata,
+        uploadMedia: media,
+        $fields: 'id, name, modifiedTime, size',
+      );
       return _toInfo(saved);
     });
   }
@@ -240,10 +328,15 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
   @override
   Future<bool> deleteBackup(String fileName) {
     return _withDriveApi((api) async {
-      final existing = await _findLatestFile(api, fileName);
-      if (existing == null || existing.id == null) return false;
-      await api.files.delete(existing.id!);
-      return true;
+      var deletedAny = false;
+      for (final name in [fileName, '$fileName.prev1', '$fileName.prev2']) {
+        final existing = await _findLatestFile(api, name);
+        if (existing != null && existing.id != null) {
+          await api.files.delete(existing.id!);
+          deletedAny = true;
+        }
+      }
+      return deletedAny;
     });
   }
 }
@@ -257,6 +350,21 @@ class GoogleDriveBackupService {
         _crypto = crypto ?? EncryptedBackupService();
 
   static const String defaultBackupFileName = 'budget-ke-backup.json';
+
+  /// Formats Sign-In / Drive errors into readable user-facing messages.
+  static String formatError(Object error) {
+    if (error is GoogleSignInException) {
+      final desc = error.description?.trim();
+      if (desc != null && desc.isNotEmpty) {
+        return '$desc (${error.code.name})';
+      }
+      return error.code.name;
+    }
+    if (error is StateError) {
+      return error.message;
+    }
+    return '$error';
+  }
 
   final CloudBackupBackend _backend;
   final EncryptedBackupService _crypto;

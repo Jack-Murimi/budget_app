@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/providers/discreet_mode_provider.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
@@ -127,6 +128,8 @@ class InsightsScreen extends ConsumerWidget {
     final transactions = ref.watch(insightsTransactionsProvider);
     final categories = ref.watch(categoriesStreamProvider);
     final netWorthTrend = ref.watch(netWorthTrendProvider);
+    final feeDrag = ref.watch(feeDragSummaryProvider);
+    final discreet = ref.watch(discreetModeProvider);
     final accountCurrencies = ref.watch(accountCurrencyMapProvider);
     final exchangeRates = ref.watch(exchangeRateMapProvider);
     final title =
@@ -180,10 +183,27 @@ class InsightsScreen extends ConsumerWidget {
               error: (error, _) => Text(l10n.unableToLoadInsights('$error')),
               data: (data) => Column(
                 children: [
-                  FadeSlideIn(child: _SummaryCard(summary: data, range: range)),
-                  const SizedBox(height: 16),
                   FadeSlideIn(
-                    index: 1,
+                    child: _SummaryCard(
+                      summary: data,
+                      range: range,
+                      hiddenBalances: discreet,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (feeDrag.valueOrNull != null &&
+                      feeDrag.valueOrNull!.totalFees > 0) ...[
+                    FadeSlideIn(
+                      index: 1,
+                      child: _FeeDragCard(
+                        summary: feeDrag.valueOrNull!,
+                        hiddenBalances: discreet,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  FadeSlideIn(
+                    index: 2,
                     child: _CashflowChart(summary: data, range: range),
                   ),
                 ],
@@ -236,8 +256,13 @@ String _periodLabel(AppLocalizations l10n, InsightsPeriod value) => switch (valu
 class _SummaryCard extends StatelessWidget {
   final InsightsSummary summary;
   final DateRange range;
+  final bool hiddenBalances;
 
-  const _SummaryCard({required this.summary, required this.range});
+  const _SummaryCard({
+    required this.summary,
+    required this.range,
+    this.hiddenBalances = false,
+  });
 
   int _burnDays(DateTime now) {
     final totalDays = math.max(1, range.end.difference(range.start).inDays);
@@ -277,6 +302,7 @@ class _SummaryCard extends StatelessWidget {
                     label: l10n.income,
                     value: summary.income,
                     color: theme.colorScheme.primary,
+                    hiddenBalances: hiddenBalances,
                   ),
                 ),
                 Expanded(
@@ -284,6 +310,7 @@ class _SummaryCard extends StatelessWidget {
                     label: l10n.spent,
                     value: summary.expenses,
                     color: theme.colorScheme.error,
+                    hiddenBalances: hiddenBalances,
                   ),
                 ),
                 Expanded(
@@ -293,13 +320,19 @@ class _SummaryCard extends StatelessWidget {
                     color: summary.net < 0
                         ? theme.colorScheme.error
                         : theme.colorScheme.primary,
+                    hiddenBalances: hiddenBalances,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             Text(
-              l10n.avgDailySpend(CurrencyFormatter.format(burnRate)),
+              l10n.avgDailySpend(
+                CurrencyFormatter.formatAmount(
+                  burnRate,
+                  hidden: hiddenBalances,
+                ),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -325,11 +358,13 @@ class _Metric extends StatelessWidget {
   final String label;
   final double value;
   final Color color;
+  final bool hiddenBalances;
 
   const _Metric({
     required this.label,
     required this.value,
     required this.color,
+    this.hiddenBalances = false,
   });
 
   @override
@@ -347,17 +382,104 @@ class _Metric extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: AnimatedAmount(
-              value: value,
-              format: CurrencyFormatter.format,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(color: color, fontWeight: FontWeight.w700),
-            ),
+            child: hiddenBalances
+                ? Text(
+                    CurrencyFormatter.formatAmount(value, hidden: true),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                  )
+                : AnimatedAmount(
+                    value: value,
+                    format: CurrencyFormatter.format,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                  ),
           ),
         ],
       );
+}
+
+class _FeeDragCard extends StatelessWidget {
+  final FeeDragSummary summary;
+  final bool hiddenBalances;
+
+  const _FeeDragCard({
+    required this.summary,
+    this.hiddenBalances = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final fulizaTotal = summary.fulizaAccessFees + summary.fulizaDailyFees;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.receipt_long_outlined,
+                  size: 18,
+                  color: theme.colorScheme.tertiary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  l10n.insightsFeeDragTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _Metric(
+                    label: l10n.insightsMpesaTariffs,
+                    value: summary.mpesaFees,
+                    color: theme.colorScheme.error,
+                    hiddenBalances: hiddenBalances,
+                  ),
+                ),
+                Expanded(
+                  child: _Metric(
+                    label: l10n.insightsFulizaFees,
+                    value: fulizaTotal,
+                    color: theme.colorScheme.tertiary,
+                    hiddenBalances: hiddenBalances,
+                  ),
+                ),
+                Expanded(
+                  child: _Metric(
+                    label: l10n.insightsTotalFees,
+                    value: summary.totalFees,
+                    color: theme.colorScheme.onSurface,
+                    hiddenBalances: hiddenBalances,
+                  ),
+                ),
+              ],
+            ),
+            if (summary.feeTransactionCount > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.insightsFeeTxnCount(summary.feeTransactionCount),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _CashflowChart extends StatelessWidget {

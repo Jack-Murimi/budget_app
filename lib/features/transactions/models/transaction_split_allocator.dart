@@ -15,15 +15,30 @@ abstract final class TransactionSplitAllocator {
       return [(categoryId: fallbackCategoryId, cents: amountCents + feeCents)];
     }
 
-    final totalSplitCents =
+    final rawTotalSplitCents =
         splits.fold<int>(0, (sum, s) => sum + s.amountCents);
-    if (totalSplitCents <= 0) {
+    if (rawTotalSplitCents <= 0) {
       return [(categoryId: fallbackCategoryId, cents: amountCents + feeCents)];
     }
 
+    // Guard against legacy/drifted rows where split sum is less than amountCents
+    // so allocated slices always sum to amountCents + feeCents.
+    final workingSplits = <({int? categoryId, int amountCents})>[
+      for (final s in splits)
+        (categoryId: s.categoryId, amountCents: s.amountCents),
+      if (rawTotalSplitCents < amountCents)
+        (
+          categoryId: fallbackCategoryId,
+          amountCents: amountCents - rawTotalSplitCents,
+        ),
+    ];
+    final totalSplitCents =
+        workingSplits.fold<int>(0, (sum, s) => sum + s.amountCents);
+
     if (feeCents <= 0) {
       return [
-        for (final s in splits) (categoryId: s.categoryId, cents: s.amountCents),
+        for (final s in workingSplits)
+          (categoryId: s.categoryId, cents: s.amountCents),
       ];
     }
 
@@ -33,13 +48,15 @@ abstract final class TransactionSplitAllocator {
     final remainders = <({int index, int rem, int amountCents})>[];
     var floorSum = 0;
 
-    for (var i = 0; i < splits.length; i++) {
-      final numer = feeCents * splits[i].amountCents;
+    for (var i = 0; i < workingSplits.length; i++) {
+      final numer = feeCents * workingSplits[i].amountCents;
       final floorVal = numer ~/ totalSplitCents;
       final rem = numer % totalSplitCents;
       floors.add(floorVal);
       floorSum += floorVal;
-      remainders.add((index: i, rem: rem, amountCents: splits[i].amountCents));
+      remainders.add(
+        (index: i, rem: rem, amountCents: workingSplits[i].amountCents),
+      );
     }
 
     var leftover = feeCents - floorSum;
@@ -56,10 +73,10 @@ abstract final class TransactionSplitAllocator {
     }
 
     return [
-      for (var i = 0; i < splits.length; i++)
+      for (var i = 0; i < workingSplits.length; i++)
         (
-          categoryId: splits[i].categoryId,
-          cents: splits[i].amountCents + floors[i],
+          categoryId: workingSplits[i].categoryId,
+          cents: workingSplits[i].amountCents + floors[i],
         ),
     ];
   }

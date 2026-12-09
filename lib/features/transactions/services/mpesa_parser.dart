@@ -72,6 +72,10 @@ class MpesaParser {
     r'used to (?:fully|partially) pay your outstanding fuliza',
     caseSensitive: false,
   );
+  static final _fulizaRepayAmountRe = RegExp(
+    r'[Kk][Ss][Hh]\s*([\d,]+\.?\d*)\s+has\s+been\s+used\s+to\s+(?:fully|partially)\s+pay\s+your\s+outstanding\s+fuliza',
+    caseSensitive: false,
+  );
 
   // Supports Kenyan names/merchants with letters, digits, spaces, hyphens,
   // apostrophes, dots, ampersands, and slashes.
@@ -178,8 +182,15 @@ class MpesaParser {
 
     if (allAmounts.isEmpty) return MpesaParseResult.invalid('No amount found');
 
-    // First Ksh amount is the transaction amount (repayment amount for Fuliza repayment).
-    final amount = allAmounts.first;
+    // First Ksh amount is the transaction amount (or explicit repayment amount for standalone Fuliza repayment).
+    double amount = allAmounts.first;
+    if (type == MpesaTransactionType.fulizaRepayment) {
+      final repayMatch = _fulizaRepayAmountRe.firstMatch(msg);
+      if (repayMatch != null) {
+        final parsedRepay = _parseAmount(repayMatch.group(1)!);
+        if (parsedRepay > 0) amount = parsedRepay;
+      }
+    }
 
     // Extract balance strictly from explicit M-Pesa balance text (never guess allAmounts.last,
     // which could capture daily transaction limits like Ksh499,500.00).
@@ -203,9 +214,18 @@ class MpesaParser {
     var isFullFulizaRepay = false;
     var hasExplicitOutstanding = false;
     var outstandingTotal = 0.0;
-    if (type == MpesaTransactionType.fulizaRepayment) {
+    var fulizaRepayAmount = 0.0;
+    final hasFulizaRepayClause = _fulizaRepayRe.hasMatch(msg);
+    if (type == MpesaTransactionType.fulizaRepayment ||
+        (type == MpesaTransactionType.receiveMoney && hasFulizaRepayClause)) {
       final lower = msg.toLowerCase();
       isFullFulizaRepay = lower.contains('fully pay');
+      final repayMatch = _fulizaRepayAmountRe.firstMatch(msg);
+      if (repayMatch != null) {
+        fulizaRepayAmount = _parseAmount(repayMatch.group(1)!);
+      } else if (type == MpesaTransactionType.fulizaRepayment) {
+        fulizaRepayAmount = amount;
+      }
       final outMatch = _fulizaOutstandingRe.firstMatch(msg);
       if (outMatch != null) {
         outstandingTotal = _parseAmount(outMatch.group(1)!);
@@ -228,6 +248,8 @@ class MpesaParser {
       newBalance: balance,
       isValid: true,
       outstandingTotal: outstandingTotal,
+      fulizaRepaymentAmount:
+          type == MpesaTransactionType.receiveMoney ? fulizaRepayAmount : 0.0,
       isFullFulizaRepayment: isFullFulizaRepay,
       hasExplicitFulizaOutstanding: hasExplicitOutstanding,
     );
@@ -240,9 +262,6 @@ class MpesaParser {
     if (lower.contains('fuliza m-pesa amount is')) {
       return MpesaTransactionType.fulizaDrawdown;
     }
-    if (_fulizaRepayRe.hasMatch(msg)) {
-      return MpesaTransactionType.fulizaRepayment;
-    }
 
     if (lower.contains('has been reversed') || lower.contains('reversal of')) {
       return MpesaTransactionType.reversal;
@@ -253,9 +272,39 @@ class MpesaParser {
       return MpesaTransactionType.pochiLaBiashara;
     }
 
+    // Hustler Fund, KCB M-PESA, and Ziidi MMF — check BEFORE receiveMoney
+    if (lower.contains('hustler fund')) {
+      if (lower.contains('repay') ||
+          lower.contains('repayment') ||
+          lower.contains('paid to hustler fund')) {
+        return MpesaTransactionType.hustlerFundRepayment;
+      }
+      if (lower.contains('received') ||
+          lower.contains('disbursed') ||
+          lower.contains('credited') ||
+          lower.contains('loan')) {
+        return MpesaTransactionType.hustlerFundLoan;
+      }
+      return MpesaTransactionType.hustlerFundRepayment;
+    }
+
+    if (lower.contains('kcb m-pesa') || lower.contains('kcb mpesa')) {
+      return MpesaTransactionType.kcbMpesa;
+    }
+
+    if (lower.contains('ziidi')) {
+      return MpesaTransactionType.ziidiMmf;
+    }
+
+    // Combined Receive Money + Fuliza auto-deduction must classify as receiveMoney
+    // so the incoming amount is not lost; standalone Fuliza repayment follows below.
     if (lower.contains('you have received') ||
         lower.contains('confirmed.you have received')) {
       return MpesaTransactionType.receiveMoney;
+    }
+
+    if (_fulizaRepayRe.hasMatch(msg)) {
+      return MpesaTransactionType.fulizaRepayment;
     }
     if (lower.contains('airtime purchase')) {
       return MpesaTransactionType.airtime;
@@ -312,6 +361,23 @@ class MpesaParser {
       final isWithdrawal = lower.contains('from m-shwari') ||
           lower.contains('withdrawn') ||
           lower.contains('unlocked') ||
+          lower.contains('received');
+      return isWithdrawal ? 'income' : 'transfer';
+    }
+    if (type == MpesaTransactionType.kcbMpesa) {
+      if (lower.contains('repay') || lower.contains('repayment')) {
+        return 'expense';
+      }
+      final isWithdrawalOrLoan = lower.contains('from kcb') ||
+          lower.contains('withdrawn') ||
+          lower.contains('disbursed') ||
+          lower.contains('received');
+      return isWithdrawalOrLoan ? 'income' : 'transfer';
+    }
+    if (type == MpesaTransactionType.ziidiMmf) {
+      final isWithdrawal = lower.contains('from ziidi') ||
+          lower.contains('withdrawn') ||
+          lower.contains('redeemed') ||
           lower.contains('received');
       return isWithdrawal ? 'income' : 'transfer';
     }
@@ -415,10 +481,36 @@ class MpesaParser {
           '',
         );
 
+      case MpesaTransactionType.hustlerFundLoan:
+        return ('Hustler Fund Loan', 'Hustler Fund');
+
+      case MpesaTransactionType.hustlerFundRepayment:
+        return ('Hustler Fund Repayment', 'Hustler Fund');
+
+      case MpesaTransactionType.kcbMpesa:
+        final lower = msg.toLowerCase();
+        if (lower.contains('repay') || lower.contains('repayment')) {
+          return ('KCB M-PESA Repayment', '522522');
+        }
+        if (lower.contains('loan') || lower.contains('disbursed')) {
+          return ('KCB M-PESA Loan', '522522');
+        }
+        final dir = _resolveDirectionOverride(msg, type);
+        return (
+          dir == 'income' ? 'KCB M-PESA Withdrawal' : 'KCB M-PESA Deposit',
+          '522522',
+        );
+
+      case MpesaTransactionType.ziidiMmf:
+        final dir = _resolveDirectionOverride(msg, type);
+        return (
+          dir == 'income' ? 'Ziidi Withdrawal' : 'Ziidi Deposit',
+          'Ziidi',
+        );
+
       case MpesaTransactionType.reversal:
-        final origRef =
-            RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,12})\s+of').firstMatch(msg);
-        return ('Reversal', origRef?.group(1) ?? '');
+        final origRef = _extractReversalOriginalRef(msg);
+        return ('Reversal', origRef);
 
       case MpesaTransactionType.fulizaRepayment:
         return ('Fuliza M-PESA Repayment', '');
@@ -528,6 +620,20 @@ class MpesaParser {
     );
   }
 
+  static String _extractReversalOriginalRef(String msg) {
+    final patterns = [
+      RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,12})\s+of\b'),
+      RegExp(r'[Rr]eversal\s+of\s+[Tt]ransaction\s+([A-Z0-9]{8,12})\b'),
+      RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,12})\s+has\s+been\s+reversed\b'),
+      RegExp(r'[Rr]eversal\s+of\s+([A-Z0-9]{8,12})\b'),
+    ];
+    for (final re in patterns) {
+      final m = re.firstMatch(msg);
+      if (m != null) return m.group(1)!;
+    }
+    return '';
+  }
+
   static MpesaParseResult _parseReversal(
     String msg,
     String ref, {
@@ -541,8 +647,7 @@ class MpesaParser {
     final amount = allAmounts.isNotEmpty ? allAmounts.first : 0.0;
     final dateMatch = _dateRe.firstMatch(msg);
     final timeMatch = _timeRe.firstMatch(msg);
-    final origRef =
-        RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,12})\s+of').firstMatch(msg);
+    final origRef = _extractReversalOriginalRef(msg);
     final balMatch = _balRe.firstMatch(msg);
     final balance =
         balMatch != null ? _parseAmount(balMatch.group(1) ?? '0') : 0.0;
@@ -554,7 +659,7 @@ class MpesaParser {
       transactionDate:
           _buildDateTime(dateMatch, timeMatch, fallbackDate: fallbackDate),
       counterpartyName: 'Reversal',
-      counterpartyAccount: origRef?.group(1) ?? '',
+      counterpartyAccount: origRef,
       type: MpesaTransactionType.reversal,
       newBalance: balance,
       isValid: true,

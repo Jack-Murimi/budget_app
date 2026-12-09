@@ -862,6 +862,8 @@
   "googleDriveBackupHeading": "Google Drive Cloud Backup",
   "googleDriveBackupDesc": "Store an end-to-end encrypted snapshot in your personal Google Drive app folder. Only you hold the passphrase; Google only sees encrypted data.",
   "connectGoogleAccount": "Connect Google Account",
+  "connectingGoogleAccount": "Connecting Google account...",
+  "googleSignInCancelled": "Google sign-in was cancelled or could not complete. Please try again.",
   "disconnectGoogleAccount": "Disconnect",
   "googleAccountConnected": "Connected: {email}",
   "@googleAccountConnected": {"placeholders": {"email": {"type": "String"}}},
@@ -1038,5 +1040,62 @@
   "tutorialCh6Step1": "Enable Biometric Lock and auto-lock timers in Settings to hide balances behind fingerprint or PIN.",
   "tutorialCh6Step2": "Open More > Export & Backup to export CSVs or create a passphrase-protected AES-256 backup file.",
   "tutorialCh6Step3": "Optionally connect your Google Account to save encrypted snapshots in your private Google Drive app folder.",
-  "tutorialCh6Tip": "Store your backup passphrase safely — nobody can decrypt your backup without it."
+  "tutorialCh6Tip": "Store your backup passphrase safely — nobody can decrypt your backup without it.",
+  "possibleManualDuplicateBadge": "Possible duplicate of manual entry",
+  "fulizaImpliedDailyFees": "Implied daily fees: {amount}",
+  "@fulizaImpliedDailyFees": {"placeholders": {"amount": {"type": "String"}}},
+  "fulizaTrueTotalCost": "True Fuliza cost: {amount}",
+  "@fulizaTrueTotalCost": {"placeholders": {"amount": {"type": "String"}}},
+  "paybillDirectoryTitle": "Paybill & Till Directory",
+  "morePaybillDirectorySub": "Saved paybill numbers, tills & default categories",
+  "paybillDirectorySearchHint": "Search merchant or paybill/till...",
+  "paybillDirectoryEmptyTitle": "No saved paybills or tills yet",
+  "paybillDirectoryEmptyDesc": "Import M-Pesa Paybill, Till, or Send Money SMS messages to populate your directory automatically.",
+  "paybillAccountMeta": "Acc: {account} · {count} txns · {amount}",
+  "@paybillAccountMeta": {
+    "placeholders": {
+      "account": {"type": "String"},
+      "count": {"type": "int"},
+      "amount": {"type": "String"}
+    }
+  },
+  "assignCategory": "Assign category",
+  "copiedAccountNumber": "Copied {account}",
+  "@copiedAccountNumber": {"placeholders": {"account": {"type": "String"}}},
+  "paybillDefaultCategorySaved": "Default category for {name}: {category}",
+  "@paybillDefaultCategorySaved": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "category": {"type": "String"}
+    }
+  },
+  "copyAccountTooltip": "Copy account number",
+  "discreetModeShowTooltip": "Show balances",
+  "discreetModeHideTooltip": "Hide balances",
+  "mpesaDriftTitle": "M-Pesa balance drift detected",
+  "mpesaDriftBody": "Latest M-Pesa SMS says {smsBalance}, app says {appBalance} (difference: {diff}).",
+  "@mpesaDriftBody": {
+    "placeholders": {
+      "smsBalance": {"type": "String"},
+      "appBalance": {"type": "String"},
+      "diff": {"type": "String"}
+    }
+  },
+  "mpesaDriftReconcile": "Reconcile",
+  "insightsFeeDragTitle": "M-Pesa & Fuliza Fees",
+  "insightsMpesaTariffs": "Tariffs",
+  "insightsFulizaFees": "Fuliza",
+  "insightsTotalFees": "Total Fees",
+  "insightsFeeTxnCount": "{count} fee-bearing transactions in this period",
+  "@insightsFeeTxnCount": {"placeholders": {"count": {"type": "int"}}},
+  "termly": "Termly (4 months)",
+  "everyNTerms": "Every {count} terms",
+  "@everyNTerms": {"placeholders": {"count": {"type": "int"}}},
+  "goalMonthlyPaceHint": "Save about {amount}/month to hit your target on time",
+  "@goalMonthlyPaceHint": {"placeholders": {"amount": {"type": "String"}}},
+  "goalTemplateSchoolFees": "School Fees",
+  "goalTemplateEmergency": "Emergency Fund",
+  "goalTemplateChama": "Chama / SACCO",
+  "goalTemplateLand": "Land / Plot",
+  "trySampleMpesaSms": "Try sample M-Pesa SMS"
 }

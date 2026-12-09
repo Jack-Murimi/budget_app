@@ -18,3 +18,9 @@ final latestFulizaProvider = StreamProvider<FulizaRecord?>((ref) {
 final fulizaTotalFeesProvider = StreamProvider<double>((ref) {
   return ref.watch(fulizaRepositoryProvider).watchTotalFees();
 });
+
+final fulizaCostSummaryProvider = Provider<AsyncValue<FulizaCostSummary>>((ref) {
+  return ref
+      .watch(fulizaRecordsProvider)
+      .whenData(FulizaRepository.computeCostSummary);
+});

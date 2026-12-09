@@ -8,12 +8,14 @@ import '../../../shared/utils/color_utils.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../accounts/providers/account_providers.dart';
+import '../../add_transaction/screens/add_transaction_screen.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../categories/widgets/category_picker.dart';
 import '../../home/widgets/floating_action_buttons.dart';
 import '../../home/widgets/transaction_list_item.dart';
 import '../models/transaction_model.dart';
 import '../providers/transaction_providers.dart';
+import '../services/mpesa_parser.dart';
 import '../widgets/transactions_calendar_view.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
@@ -385,6 +387,26 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                               FilledButton.tonal(
                                 onPressed: _clearAllFilters,
                                 child: Text(l10n.clearFilters),
+                              ),
+                            ] else if (_searchCtrl.text.trim().isEmpty) ...[
+                              const SizedBox(height: 14),
+                              FilledButton.tonalIcon(
+                                onPressed: () {
+                                  const sampleSms =
+                                      'UK3QX11U87 Confirmed. Ksh 1,250.00 paid to NAIVAS SUPERMARKET on 3/12/26 at 10:15 AM. New M-PESA balance is Ksh 8,420.00. Transaction cost, Ksh 0.00';
+                                  final sample = MpesaParser.parse(sampleSms);
+                                  if (!sample.isValid) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => AddTransactionScreen(
+                                        parseResult: sample,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.auto_fix_high_rounded),
+                                label: Text(l10n.trySampleMpesaSms),
                               ),
                             ],
                           ],

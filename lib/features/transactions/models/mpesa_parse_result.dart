@@ -20,6 +20,7 @@ class MpesaParseResult {
   final double fulizaAccessFee; // Fuliza's daily access fee
   final double outstandingTotal; // total Fuliza outstanding after drawdown/repayment
   final DateTime? fulizaDueDate; // repayment due date
+  final double fulizaRepaymentAmount; // portion of a received txn auto-used to repay Fuliza
   final bool isFullFulizaRepayment;
   final bool hasExplicitFulizaOutstanding;
 
@@ -39,9 +40,12 @@ class MpesaParseResult {
     this.fulizaAccessFee = 0.0,
     this.outstandingTotal = 0.0,
     this.fulizaDueDate,
+    this.fulizaRepaymentAmount = 0.0,
     this.isFullFulizaRepayment = false,
     this.hasExplicitFulizaOutstanding = false,
   });
+
+  bool get hasFulizaRepayment => fulizaRepaymentAmount > 0;
 
   /// Effective ledger transaction type ('income' | 'expense' | 'transfer'),
   /// respecting per-message direction overrides for Pochi & M-Shwari savings.
@@ -49,8 +53,10 @@ class MpesaParseResult {
       transactionTypeOverride ?? type.transactionType;
 
   MpesaParseResult copyWith({
+    DateTime? transactionDate,
     double? fulizaAmount,
     double? fulizaAccessFee,
+    double? fulizaRepaymentAmount,
     String? transactionTypeOverride,
     bool? isFullFulizaRepayment,
     bool? hasExplicitFulizaOutstanding,
@@ -59,7 +65,7 @@ class MpesaParseResult {
         mpesaRef: mpesaRef,
         amount: amount,
         transactionCost: transactionCost,
-        transactionDate: transactionDate,
+        transactionDate: transactionDate ?? this.transactionDate,
         counterpartyName: counterpartyName,
         counterpartyAccount: counterpartyAccount,
         type: type,
@@ -72,6 +78,8 @@ class MpesaParseResult {
         fulizaAccessFee: fulizaAccessFee ?? this.fulizaAccessFee,
         outstandingTotal: outstandingTotal,
         fulizaDueDate: fulizaDueDate,
+        fulizaRepaymentAmount:
+            fulizaRepaymentAmount ?? this.fulizaRepaymentAmount,
         isFullFulizaRepayment:
             isFullFulizaRepayment ?? this.isFullFulizaRepayment,
         hasExplicitFulizaOutstanding:
@@ -110,6 +118,10 @@ enum MpesaTransactionType {
   mShwariLoan, // M-Shwari loan disbursement
   mShwariRepayment, // M-Shwari loan repayment
   mShwariSavings, // M-Shwari lock/unlock/deposit/withdraw savings
+  hustlerFundLoan, // Hustler Fund loan disbursement
+  hustlerFundRepayment, // Hustler Fund loan repayment
+  kcbMpesa, // KCB M-PESA deposit/withdraw/loan
+  ziidiMmf, // Safaricom Ziidi MMF transfer/withdrawal
   reversal, // Safaricom transaction reversal
   unknown;
 
@@ -127,6 +139,10 @@ enum MpesaTransactionType {
         MpesaTransactionType.mShwariLoan => 'M-Shwari Loan',
         MpesaTransactionType.mShwariRepayment => 'M-Shwari Repayment',
         MpesaTransactionType.mShwariSavings => 'M-Shwari Savings',
+        MpesaTransactionType.hustlerFundLoan => 'Hustler Fund Loan',
+        MpesaTransactionType.hustlerFundRepayment => 'Hustler Fund Repayment',
+        MpesaTransactionType.kcbMpesa => 'KCB M-PESA',
+        MpesaTransactionType.ziidiMmf => 'Ziidi MMF',
         MpesaTransactionType.reversal => 'Reversal',
         MpesaTransactionType.unknown => 'M-Pesa Transaction',
       };
@@ -135,7 +151,10 @@ enum MpesaTransactionType {
         MpesaTransactionType.receiveMoney => 'income',
         MpesaTransactionType.pochiLaBiashara => 'income', // default; overridden per SMS
         MpesaTransactionType.mShwariLoan => 'income',
+        MpesaTransactionType.hustlerFundLoan => 'income',
         MpesaTransactionType.mShwariSavings => 'transfer', // default; overridden per SMS
+        MpesaTransactionType.kcbMpesa => 'transfer', // default; overridden per SMS
+        MpesaTransactionType.ziidiMmf => 'transfer', // default; overridden per SMS
         MpesaTransactionType.reversal => 'income', // money comes back
         _ => 'expense',
       };

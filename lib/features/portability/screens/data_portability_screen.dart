@@ -7,9 +7,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/providers/theme_provider.dart';
 import '../../../shared/widgets/motion.dart';
 import '../providers/auto_backup_provider.dart';
 import '../providers/backup_reminder_provider.dart';
@@ -60,10 +62,25 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
     }
   }
 
+  SharedPreferences? _maybePrefs() =>
+      _maybeContainer()?.read(sharedPreferencesProvider);
+
   @override
   void initState() {
     super.initState();
-    _restoreDriveSession();
+    final cached = _driveService.currentUserEmail;
+    if (cached != null) {
+      _driveEmail = cached;
+      _refreshDriveBackupInfo();
+      return;
+    }
+    final prefs = _maybePrefs();
+    final shouldRestore = widget.driveBackupService != null
+        ? (prefs == null || prefs.getBool(kGoogleDriveConnectedKey) == true)
+        : (prefs?.getBool(kGoogleDriveConnectedKey) == true);
+    if (shouldRestore) {
+      _restoreDriveSession();
+    }
   }
 
   Future<void> _restoreDriveSession() async {
@@ -72,14 +89,28 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
       if (!mounted || email == null) return;
       setState(() => _driveEmail = email);
       await _refreshDriveBackupInfo();
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        _message(
+          context.l10n
+              .couldNotConnectGoogle(GoogleDriveBackupService.formatError(e)),
+        );
+      }
+    }
   }
 
-  Future<void> _refreshDriveBackupInfo() async {
+  Future<void> _refreshDriveBackupInfo({bool reportErrors = false}) async {
     try {
       final info = await _driveService.getBackupInfo();
       if (mounted) setState(() => _driveBackupInfo = info);
-    } catch (_) {}
+    } catch (e) {
+      if (reportErrors && mounted) {
+        _message(
+          context.l10n
+              .couldNotConnectGoogle(GoogleDriveBackupService.formatError(e)),
+        );
+      }
+    }
   }
 
   @override
@@ -602,29 +633,46 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
 
   Future<void> _connectDrive() async {
     final l10n = context.l10n;
-    try {
-      final email = await _driveService.signIn();
-      if (!mounted || email == null) return;
-      setState(() => _driveEmail = email);
-      await _refreshDriveBackupInfo();
-    } catch (e) {
-      if (mounted) _message(l10n.couldNotConnectGoogle('$e'));
-    }
+    await _runBusy(l10n.connectingGoogleAccount, () async {
+      try {
+        final email = await _driveService.signIn();
+        if (!mounted) return;
+        if (email == null) {
+          _message(l10n.googleSignInCancelled);
+          return;
+        }
+        await _maybePrefs()?.setBool(kGoogleDriveConnectedKey, true);
+        if (!mounted) return;
+        setState(() => _driveEmail = email);
+        await _refreshDriveBackupInfo(reportErrors: true);
+      } catch (e) {
+        if (mounted) {
+          _message(
+            l10n.couldNotConnectGoogle(GoogleDriveBackupService.formatError(e)),
+          );
+        }
+      }
+    });
   }
 
   Future<void> _disconnectDrive() async {
     final l10n = context.l10n;
-    await _driveService.signOut();
-    final container = _maybeContainer();
-    if (container != null) {
-      await container.read(autoBackupProvider.notifier).disable();
-    }
-    if (!mounted) return;
-    setState(() {
-      _driveEmail = null;
-      _driveBackupInfo = null;
+    await _runBusy(l10n.disconnectGoogleAccount, () async {
+      try {
+        await _driveService.signOut();
+      } catch (_) {}
+      await _maybePrefs()?.setBool(kGoogleDriveConnectedKey, false);
+      final container = _maybeContainer();
+      if (container != null) {
+        await container.read(autoBackupProvider.notifier).disable();
+      }
+      if (!mounted) return;
+      setState(() {
+        _driveEmail = null;
+        _driveBackupInfo = null;
+      });
+      _message(l10n.googleAccountDisconnected);
     });
-    _message(l10n.googleAccountDisconnected);
   }
 
   Future<void> _toggleAutoDrive(bool enable) async {
@@ -673,7 +721,13 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
         _notifyBackupCompleted();
         if (mounted) _message(l10n.googleDriveBackupSaved);
       } catch (e) {
-        if (mounted) _message(l10n.couldNotUploadDriveBackup('$e'));
+        if (mounted) {
+          _message(
+            l10n.couldNotUploadDriveBackup(
+              GoogleDriveBackupService.formatError(e),
+            ),
+          );
+        }
       }
     });
   }
@@ -685,7 +739,13 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
       try {
         encrypted = await _driveService.downloadEncryptedBackup();
       } catch (e) {
-        if (mounted) _message(l10n.couldNotRestoreDriveBackup('$e'));
+        if (mounted) {
+          _message(
+            l10n.couldNotRestoreDriveBackup(
+              GoogleDriveBackupService.formatError(e),
+            ),
+          );
+        }
       }
     });
     if (!mounted) return;
@@ -707,7 +767,13 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
         await _driveService.applySnapshot(widget.db, snapshot);
         if (mounted) _message(l10n.backupRestored);
       } catch (e) {
-        if (mounted) _message(l10n.couldNotRestoreDriveBackup('$e'));
+        if (mounted) {
+          _message(
+            l10n.couldNotRestoreDriveBackup(
+              GoogleDriveBackupService.formatError(e),
+            ),
+          );
+        }
       }
     });
   }
@@ -749,7 +815,13 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
           _message(l10n.cloudBackupNoneFound);
         }
       } catch (e) {
-        if (mounted) _message(l10n.couldNotDeleteDriveBackup('$e'));
+        if (mounted) {
+          _message(
+            l10n.couldNotDeleteDriveBackup(
+              GoogleDriveBackupService.formatError(e),
+            ),
+          );
+        }
       }
     });
   }

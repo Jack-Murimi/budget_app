@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/converters/cents_converter.dart';
+import '../../../shared/utils/currency_converter.dart';
 import '../models/account_model.dart';
 
 class AccountRepository {
@@ -17,7 +18,13 @@ class AccountRepository {
           account_id,
           SUM(
             CASE
-              WHEN type = 'income' THEN amount
+              WHEN type = 'income' THEN (
+                CASE
+                  WHEN (amount - fuliza_amount) > 0
+                  THEN (amount - fuliza_amount)
+                  ELSE 0
+                END
+              )
               WHEN type = 'expense' THEN -(
                 CASE
                   WHEN (amount + transaction_cost - fuliza_amount) > 0
@@ -32,21 +39,12 @@ class AccountRepository {
         FROM transactions
         WHERE account_id IS NOT NULL
         GROUP BY account_id
-      ),
-      incoming AS (
-        SELECT
-          to_account_id AS account_id,
-          SUM(amount) AS delta_cents
-        FROM transactions
-        WHERE type = 'transfer' AND to_account_id IS NOT NULL
-        GROUP BY to_account_id
       )
       SELECT
         a.*,
-        (a.initial_balance + COALESCE(o.delta_cents, 0) + COALESCE(i.delta_cents, 0)) AS balance_cents
+        (a.initial_balance + COALESCE(o.delta_cents, 0)) AS base_balance_cents
       FROM accounts a
       LEFT JOIN outgoing o ON o.account_id = a.id
-      LEFT JOIN incoming i ON i.account_id = a.id
       WHERE (? = 1 OR a.is_archived = 0)
       ORDER BY a.is_default DESC, a.name ASC
     ''';
@@ -55,20 +53,80 @@ class AccountRepository {
         .customSelect(
           sql,
           variables: [Variable.withInt(includeArchived ? 1 : 0)],
-          readsFrom: {db.accounts, db.transactions},
+          readsFrom: {db.accounts, db.transactions, db.exchangeRates},
         )
         .watch()
-        .map(
-          (rows) => [
+        .asyncMap((rows) async {
+          final allAccounts = await db.select(db.accounts).get();
+          final currencyByAccount = <int, String>{
+            for (final a in allAccounts) a.id: a.currency,
+          };
+          final rateRows = await db.select(db.exchangeRates).get();
+          final ratesScaled = <String, int>{
+            ...CurrencyConverter.defaultRatesScaled,
+            for (final r in rateRows) r.currencyCode: r.rateToKesScaled,
+          };
+
+          final incomingTransfers = await (db.select(db.transactions)
+                ..where((t) =>
+                    t.type.equals('transfer') & t.toAccountId.isNotNull()))
+              .get();
+          final incomingByAccountCents = <int, int>{};
+          for (final t in incomingTransfers) {
+            final toId = t.toAccountId!;
+            final amountCents = CentsConverter.toCents(t.amount);
+            final fromCurrency = t.accountId != null
+                ? (currencyByAccount[t.accountId!] ??
+                    CurrencyConverter.baseCurrency)
+                : CurrencyConverter.baseCurrency;
+            final toCurrency =
+                currencyByAccount[toId] ?? CurrencyConverter.baseCurrency;
+            final creditCents = _convertBetweenCurrencies(
+              amountCents: amountCents,
+              fromCurrency: fromCurrency,
+              toCurrency: toCurrency,
+              ratesScaled: ratesScaled,
+            );
+            incomingByAccountCents[toId] =
+                (incomingByAccountCents[toId] ?? 0) + creditCents;
+          }
+
+          return [
             for (final row in rows)
-              AccountWithBalance(
-                account: db.accounts.map(row.data),
-                balance: CentsConverter.fromCents(
-                  row.read<int>('balance_cents'),
-                ),
-              ),
-          ],
-        );
+              () {
+                final acc = db.accounts.map(row.data);
+                final balanceCents = row.read<int>('base_balance_cents') +
+                    (incomingByAccountCents[acc.id] ?? 0);
+                return AccountWithBalance(
+                  account: acc,
+                  balance: CentsConverter.fromCents(balanceCents),
+                );
+              }(),
+          ];
+        });
+  }
+
+  static int _convertBetweenCurrencies({
+    required int amountCents,
+    required String fromCurrency,
+    required String toCurrency,
+    required Map<String, int> ratesScaled,
+  }) {
+    final fromCode = fromCurrency.toUpperCase();
+    final toCode = toCurrency.toUpperCase();
+    if (fromCode == toCode) return amountCents;
+    final kesCents = CurrencyConverter.convertToKesCents(
+      amountCents: amountCents,
+      currency: fromCode,
+      ratesScaled: ratesScaled,
+    );
+    if (toCode == CurrencyConverter.baseCurrency) return kesCents;
+    final toRate =
+        ratesScaled[toCode] ?? CurrencyConverter.defaultRatesScaled[toCode];
+    if (toRate == null || toRate <= 0) return kesCents;
+    final numer = kesCents * CurrencyConverter.scale;
+    if (numer >= 0) return (numer + (toRate ~/ 2)) ~/ toRate;
+    return -((-numer + (toRate ~/ 2)) ~/ toRate);
   }
 
   Stream<List<Transaction>> watchTransactionsByAccount(int accountId) {

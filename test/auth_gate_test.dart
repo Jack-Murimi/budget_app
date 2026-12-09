@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeAuthService extends AuthService {
   bool nextAvailable = true;
   bool nextAuthenticate = true;
+  Completer<bool>? nextAuthCompleter;
   final List<bool> secureFlags = [];
   int authenticateCalls = 0;
 
@@ -30,13 +31,18 @@ class _FakeAuthService extends AuthService {
   @override
   Future<bool> authenticate({String? localizedReason}) async {
     authenticateCalls++;
+    final completer = nextAuthCompleter;
+    if (completer != null) {
+      nextAuthCompleter = null;
+      return completer.future;
+    }
     return nextAuthenticate;
   }
 }
 
 void main() {
 
-  testWidgets('locks immediately on first frame when biometrics enabled and unlocks on auth',
+  testWidgets('locks immediately on first frame and auto-prompts biometrics on launch',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'bio_enabled': true,
@@ -45,6 +51,8 @@ void main() {
     });
     final prefs = await SharedPreferences.getInstance();
     final fakeAuth = _FakeAuthService();
+    final authCompleter = Completer<bool>();
+    fakeAuth.nextAuthCompleter = authCompleter;
 
     await tester.pumpWidget(
       ProviderScope(
@@ -58,12 +66,14 @@ void main() {
       ),
     );
 
-    // Frame 1 must never render protected child content.
+    // Frame 1 must never render protected child content, and auto-prompt starts
+    // without needing to tap Unlock.
     expect(find.text('App Locked'), findsOneWidget);
     expect(find.text('SECRET_BALANCE'), findsNothing);
     expect(fakeAuth.secureFlags, contains(true));
+    expect(fakeAuth.authenticateCalls, 1);
 
-    await tester.tap(find.text('Unlock'));
+    authCompleter.complete(true);
     await tester.pumpAndSettle();
 
     expect(fakeAuth.authenticateCalls, 1);
@@ -72,7 +82,53 @@ void main() {
     expect(fakeAuth.secureFlags.last, isFalse);
   });
 
-  testWidgets('does not re-lock on inactive lifecycle state, but locks on paused',
+  testWidgets('stays locked without looping when auto-prompt is cancelled and allows manual retry',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'bio_enabled': true,
+      'auto_lock_seconds': 0,
+      'onboarding_completed': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final fakeAuth = _FakeAuthService()..nextAuthenticate = false;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          authServiceProvider.overrideWithValue(fakeAuth),
+        ],
+        child: const MaterialApp(
+          home: AuthGate(child: Scaffold(body: Text('SECRET_BALANCE'))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Auto-prompt fired once and failed/cancelled.
+    expect(fakeAuth.authenticateCalls, 1);
+    expect(find.text('App Locked'), findsOneWidget);
+    expect(find.text('SECRET_BALANCE'), findsNothing);
+
+    // Dismissing Android BiometricPrompt triggers inactive -> resumed; must not re-loop.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(fakeAuth.authenticateCalls, 1);
+    expect(find.text('App Locked'), findsOneWidget);
+
+    // Manual retry via Unlock button succeeds.
+    fakeAuth.nextAuthenticate = true;
+    await tester.tap(find.text('Unlock'));
+    await tester.pumpAndSettle();
+
+    expect(fakeAuth.authenticateCalls, 2);
+    expect(find.text('SECRET_BALANCE'), findsOneWidget);
+    expect(find.text('App Locked'), findsNothing);
+  });
+
+  testWidgets('does not re-lock on inactive lifecycle state, but locks and auto-prompts on paused',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'bio_enabled': true,
@@ -93,9 +149,8 @@ void main() {
         ),
       ),
     );
-
-    await tester.tap(find.text('Unlock'));
     await tester.pumpAndSettle();
+    expect(fakeAuth.authenticateCalls, 1);
     expect(find.text('SECRET_BALANCE'), findsOneWidget);
 
     // Transient inactive (e.g. system prompt) should keep app unlocked on resume.
@@ -103,16 +158,25 @@ void main() {
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
+    expect(fakeAuth.authenticateCalls, 1);
     expect(find.text('SECRET_BALANCE'), findsOneWidget);
     expect(find.text('App Locked'), findsNothing);
 
-    // Genuine background pause should lock on resume when autoLock == 0.
+    // Genuine background pause should lock and auto-prompt on resume when autoLock == 0.
+    final resumeCompleter = Completer<bool>();
+    fakeAuth.nextAuthCompleter = resumeCompleter;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(find.text('App Locked'), findsOneWidget);
     expect(find.text('SECRET_BALANCE'), findsNothing);
+    expect(fakeAuth.authenticateCalls, 2);
+
+    resumeCompleter.complete(true);
+    await tester.pumpAndSettle();
+    expect(find.text('SECRET_BALANCE'), findsOneWidget);
+    expect(find.text('App Locked'), findsNothing);
   });
 
   testWidgets('queues deep links while locked and opens target after unlock',
@@ -123,7 +187,8 @@ void main() {
       'onboarding_completed': true,
     });
     final prefs = await SharedPreferences.getInstance();
-    final fakeAuth = _FakeAuthService();
+    final authCompleter = Completer<bool>();
+    final fakeAuth = _FakeAuthService()..nextAuthCompleter = authCompleter;
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final linkCtrl = StreamController<String>();
     final navKey = GlobalKey<NavigatorState>();
@@ -156,7 +221,7 @@ void main() {
     expect(find.byType(AddTransactionScreen), findsNothing);
     expect(find.text('App Locked'), findsOneWidget);
 
-    await tester.tap(find.text('Unlock'));
+    authCompleter.complete(true);
     await tester.pumpAndSettle();
 
     expect(find.byType(AddTransactionScreen), findsOneWidget);
@@ -208,7 +273,8 @@ void main() {
       'onboarding_completed': true,
     });
     final prefs = await SharedPreferences.getInstance();
-    final fakeAuth = _FakeAuthService();
+    final authCompleter = Completer<bool>();
+    final fakeAuth = _FakeAuthService()..nextAuthCompleter = authCompleter;
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final linkCtrl = StreamController<String>();
     final navKey = GlobalKey<NavigatorState>();
@@ -248,7 +314,7 @@ void main() {
     expect(find.byType(AddTransactionScreen), findsNothing);
     expect(find.text('App Locked'), findsOneWidget);
 
-    await tester.tap(find.text('Unlock'));
+    authCompleter.complete(true);
     await tester.pumpAndSettle();
 
     expect(find.byType(AddTransactionScreen), findsOneWidget);

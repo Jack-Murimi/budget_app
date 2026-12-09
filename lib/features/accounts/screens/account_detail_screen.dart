@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/database/converters/cents_converter.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/providers/discreet_mode_provider.dart';
 import '../../../shared/utils/color_utils.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
@@ -12,6 +14,7 @@ import '../../transactions/models/transaction_model.dart';
 import '../models/account_model.dart';
 import '../models/payment_provider.dart';
 import '../providers/account_providers.dart';
+import '../providers/mpesa_balance_sync_provider.dart';
 import '../widgets/account_brand_badge.dart';
 import '../widgets/add_account_dialog.dart';
 import '../widgets/provider_picker_sheet.dart';
@@ -118,13 +121,15 @@ class AccountDetailScreen extends ConsumerWidget {
   Future<void> _adjustBalance(
     BuildContext context,
     AccountWithBalance currentAccount,
-    double currentBalance,
-  ) async {
+    double currentBalance, {
+    double? initialTargetBalance,
+  }) async {
     await showDialog<bool>(
       context: context,
       builder: (_) => _AdjustBalanceDialog(
         accountId: currentAccount.id,
         currentBalance: currentBalance,
+        initialTargetBalance: initialTargetBalance,
       ),
     );
   }
@@ -138,6 +143,8 @@ class AccountDetailScreen extends ConsumerWidget {
     final currentAccount =
         allAccounts.where((a) => a.id == account.id).firstOrNull ?? account;
     final txnsAsync = ref.watch(accountTransactionsProvider(currentAccount.id));
+    final discreet = ref.watch(discreetModeProvider);
+    final syncState = ref.watch(mpesaBalanceSyncProvider);
     final gradientColors = accountCardGradientColors(currentAccount);
     final provider = PaymentProviders.resolve(
       icon: currentAccount.icon,
@@ -361,19 +368,34 @@ class AccountDetailScreen extends ConsumerWidget {
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
-                                  child: AnimatedAmount(
-                                    value: balance,
-                                    format: (v) => CurrencyFormatter.format(
-                                      v,
-                                      currency: account.currency,
-                                    ),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.5,
-                                    ),
-                                  ),
+                                  child: discreet
+                                      ? Text(
+                                          CurrencyFormatter.formatAmount(
+                                            balance,
+                                            hidden: true,
+                                            currency: account.currency,
+                                          ),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.5,
+                                          ),
+                                        )
+                                      : AnimatedAmount(
+                                          value: balance,
+                                          format: (v) =>
+                                              CurrencyFormatter.format(
+                                            v,
+                                            currency: account.currency,
+                                          ),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.5,
+                                          ),
+                                        ),
                                 ),
                                 const SizedBox(height: 14),
                                 Align(
@@ -402,6 +424,86 @@ class AccountDetailScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+
+              if (currentAccount.type == 'mpesa' &&
+                  syncState.driftCentsFor(balance) != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Card(
+                    color: theme.colorScheme.tertiaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.sync_problem_outlined,
+                                color: theme.colorScheme.onTertiaryContainer,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  l10n.mpesaDriftTitle,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color:
+                                        theme.colorScheme.onTertiaryContainer,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            l10n.mpesaDriftBody(
+                              CurrencyFormatter.formatAmount(
+                                syncState.parsedBalance!,
+                                hidden: discreet,
+                              ),
+                              CurrencyFormatter.formatAmount(
+                                balance,
+                                hidden: discreet,
+                              ),
+                              CurrencyFormatter.formatAmount(
+                                CentsConverter.fromCents(
+                                  syncState.driftCentsFor(balance)!.abs(),
+                                ),
+                                hidden: discreet,
+                              ),
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onTertiaryContainer,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton(
+                                onPressed: () => ref
+                                    .read(mpesaBalanceSyncProvider.notifier)
+                                    .dismissCurrentDrift(),
+                                child: Text(l10n.dismiss),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton.tonal(
+                                onPressed: () => _adjustBalance(
+                                  context,
+                                  currentAccount,
+                                  balance,
+                                  initialTargetBalance: syncState.parsedBalance,
+                                ),
+                                child: Text(l10n.mpesaDriftReconcile),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
               // Transactions header
               Padding(
@@ -710,10 +812,12 @@ class _EditAccountDialogState extends ConsumerState<_EditAccountDialog> {
 class _AdjustBalanceDialog extends ConsumerStatefulWidget {
   final int accountId;
   final double currentBalance;
+  final double? initialTargetBalance;
 
   const _AdjustBalanceDialog({
     required this.accountId,
     required this.currentBalance,
+    this.initialTargetBalance,
   });
 
   @override
@@ -724,7 +828,8 @@ class _AdjustBalanceDialog extends ConsumerStatefulWidget {
 class _AdjustBalanceDialogState extends ConsumerState<_AdjustBalanceDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _ctrl = TextEditingController(
-    text: widget.currentBalance.toStringAsFixed(2),
+    text: (widget.initialTargetBalance ?? widget.currentBalance)
+        .toStringAsFixed(2),
   );
   bool _isSaving = false;
 

@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/database/app_database.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/currency_converter.dart';
 import '../../accounts/providers/account_providers.dart';
+import '../../fuliza/providers/fuliza_providers.dart';
+import '../../fuliza/repositories/fuliza_repository.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/providers/transaction_providers.dart';
 
@@ -127,11 +130,40 @@ final netWorthTrendProvider =
   });
 });
 
+int _accountInflowCents(TransactionModel item) {
+  final net = CentsConverter.toCents(item.amount) -
+      CentsConverter.toCents(item.fulizaAmount);
+  return net > 0 ? net : 0;
+}
+
 int _accountOutflowCents(TransactionModel item) {
   final rawOutflow = CentsConverter.toCents(item.amount) +
       CentsConverter.toCents(item.transactionCost) -
       CentsConverter.toCents(item.fulizaAmount);
   return rawOutflow > 0 ? rawOutflow : 0;
+}
+
+int _convertBetweenCurrencies({
+  required int amountCents,
+  required String fromCurrency,
+  required String toCurrency,
+  required Map<String, int> ratesScaled,
+}) {
+  final fromCode = fromCurrency.toUpperCase();
+  final toCode = toCurrency.toUpperCase();
+  if (fromCode == toCode) return amountCents;
+  final kesCents = CurrencyConverter.convertToKesCents(
+    amountCents: amountCents,
+    currency: fromCode,
+    ratesScaled: ratesScaled,
+  );
+  if (toCode == CurrencyConverter.baseCurrency) return kesCents;
+  final toRate =
+      ratesScaled[toCode] ?? CurrencyConverter.defaultRatesScaled[toCode];
+  if (toRate == null || toRate <= 0) return kesCents;
+  final numer = kesCents * CurrencyConverter.scale;
+  if (numer >= 0) return (numer + (toRate ~/ 2)) ~/ toRate;
+  return -((-numer + (toRate ~/ 2)) ~/ toRate);
 }
 
 Map<DateTime, double> buildNetWorthTrend(
@@ -166,7 +198,7 @@ Map<DateTime, double> buildNetWorthTrend(
           addAccountDelta(
             item.transactionDate,
             accountId,
-            CentsConverter.toCents(item.amount),
+            _accountInflowCents(item),
           );
         }
       } else if (item.type == 'expense') {
@@ -190,10 +222,20 @@ Map<DateTime, double> buildNetWorthTrend(
         }
         final toId = item.toAccountId;
         if (toId != null) {
+          final fromCurrency = fromId != null
+              ? (accountCurrencies?[fromId] ?? CurrencyConverter.baseCurrency)
+              : CurrencyConverter.baseCurrency;
+          final toCurrency =
+              accountCurrencies?[toId] ?? CurrencyConverter.baseCurrency;
           addAccountDelta(
             item.transactionDate,
             toId,
-            CentsConverter.toCents(item.amount),
+            _convertBetweenCurrencies(
+              amountCents: CentsConverter.toCents(item.amount),
+              fromCurrency: fromCurrency,
+              toCurrency: toCurrency,
+              ratesScaled: ratesScaled,
+            ),
           );
         }
       }
@@ -229,7 +271,7 @@ Map<DateTime, double> buildNetWorthTrend(
   for (final item in items) {
     if (item.accountId == null) continue;
     final changeCents = switch (item.type) {
-      'income' => CentsConverter.toCents(item.amount),
+      'income' => _accountInflowCents(item),
       'expense' => -_accountOutflowCents(item),
       'transfer' => -CentsConverter.toCents(item.transactionCost),
       _ => 0,
@@ -325,3 +367,93 @@ InsightsSummary buildInsightsSummary(
     },
   );
 }
+
+class FeeDragSummary {
+  final double mpesaFees;
+  final double fulizaAccessFees;
+  final double fulizaDailyFees;
+  final double totalFees;
+  final int feeTransactionCount;
+
+  const FeeDragSummary({
+    required this.mpesaFees,
+    required this.fulizaAccessFees,
+    required this.fulizaDailyFees,
+    required this.totalFees,
+    required this.feeTransactionCount,
+  });
+}
+
+FeeDragSummary buildFeeDragSummary(
+  List<TransactionModel> items,
+  DateRange range, {
+  List<FulizaRecord> fulizaRecords = const [],
+  Map<int, String>? accountCurrencies,
+  Map<String, int> ratesScaled = CurrencyConverter.defaultRatesScaled,
+}) {
+  var mpesaFeesCents = 0;
+  var fulizaTxnFeesCents = 0;
+  var feeTxnCount = 0;
+
+  for (final item in items) {
+    if (!range.contains(item.transactionDate) || item.excludeFromBudget) {
+      continue;
+    }
+    final txnCostCents = CashflowCalculator.toKesCents(
+      CentsConverter.toCents(item.transactionCost),
+      accountId: item.accountId,
+      accountCurrencies: accountCurrencies,
+      ratesScaled: ratesScaled,
+    );
+    final fulizaFeeCents = CashflowCalculator.toKesCents(
+      CentsConverter.toCents(item.fulizaFee),
+      accountId: item.accountId,
+      accountCurrencies: accountCurrencies,
+      ratesScaled: ratesScaled,
+    );
+    if (txnCostCents > 0 || fulizaFeeCents > 0) {
+      feeTxnCount++;
+    }
+    mpesaFeesCents += txnCostCents;
+    fulizaTxnFeesCents += fulizaFeeCents;
+  }
+
+  final rangeFuliza = fulizaRecords
+      .where((r) => range.contains(r.createdAt))
+      .toList();
+  final fulizaSummary = FulizaRepository.computeCostSummary(rangeFuliza);
+  final fulizaAccessFromRecordsCents =
+      CentsConverter.toCents(fulizaSummary.accessFees);
+  final fulizaDailyCents =
+      CentsConverter.toCents(fulizaSummary.impliedDailyFees);
+  final effectiveAccessCents = fulizaAccessFromRecordsCents > fulizaTxnFeesCents
+      ? fulizaAccessFromRecordsCents
+      : fulizaTxnFeesCents;
+
+  return FeeDragSummary(
+    mpesaFees: CentsConverter.fromCents(mpesaFeesCents),
+    fulizaAccessFees: CentsConverter.fromCents(effectiveAccessCents),
+    fulizaDailyFees: CentsConverter.fromCents(fulizaDailyCents),
+    totalFees: CentsConverter.fromCents(
+      mpesaFeesCents + effectiveAccessCents + fulizaDailyCents,
+    ),
+    feeTransactionCount: feeTxnCount,
+  );
+}
+
+final feeDragSummaryProvider = Provider<AsyncValue<FeeDragSummary>>((ref) {
+  final range = ref.watch(insightsRangeProvider);
+  final accountCurrencies = ref.watch(accountCurrencyMapProvider);
+  final rates = ref.watch(exchangeRateMapProvider);
+  final fulizaRecords =
+      ref.watch(fulizaRecordsProvider).valueOrNull ?? const <FulizaRecord>[];
+  return ref.watch(allTransactionsProvider).whenData(
+        (items) => buildFeeDragSummary(
+          items,
+          range,
+          fulizaRecords: fulizaRecords,
+          accountCurrencies: accountCurrencies,
+          ratesScaled: rates,
+        ),
+      );
+});

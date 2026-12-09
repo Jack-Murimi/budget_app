@@ -118,6 +118,17 @@ abstract final class AutoDriveBackupCoordinator {
         driveService.currentUserEmail ?? await driveService.restoreSession();
     if (email == null) return false;
 
+    // Never overwrite a non-empty cloud backup with an empty local database.
+    final txnCountRow =
+        await db.customSelect('SELECT COUNT(*) AS c FROM transactions').getSingle();
+    final localTxnCount = txnCountRow.read<int>('c');
+    if (localTxnCount == 0) {
+      final existing = await driveService.getBackupInfo();
+      if (existing != null && (existing.sizeBytes ?? 0) > 0) {
+        return false;
+      }
+    }
+
     await driveService.backup(db, passphrase: passphrase);
     await onBackedUp(current);
     return true;

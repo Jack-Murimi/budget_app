@@ -4005,6 +4005,18 @@ abstract class AppLocalizations {
   /// **'Connect Google Account'**
   String get connectGoogleAccount;
 
+  /// No description provided for @connectingGoogleAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting Google account...'**
+  String get connectingGoogleAccount;
+
+  /// No description provided for @googleSignInCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in was cancelled or could not complete. Please try again.'**
+  String get googleSignInCancelled;
+
   /// No description provided for @disconnectGoogleAccount.
   ///
   /// In en, this message translates to:
@@ -4910,6 +4922,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Store your backup passphrase safely — nobody can decrypt your backup without it.'**
   String get tutorialCh6Tip;
+
+  /// No description provided for @possibleManualDuplicateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible duplicate of manual entry'**
+  String get possibleManualDuplicateBadge;
+
+  /// No description provided for @fulizaImpliedDailyFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Implied daily fees: {amount}'**
+  String fulizaImpliedDailyFees(String amount);
+
+  /// No description provided for @fulizaTrueTotalCost.
+  ///
+  /// In en, this message translates to:
+  /// **'True Fuliza cost: {amount}'**
+  String fulizaTrueTotalCost(String amount);
+
+  /// No description provided for @paybillDirectoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paybill & Till Directory'**
+  String get paybillDirectoryTitle;
+
+  /// No description provided for @morePaybillDirectorySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved paybill numbers, tills & default categories'**
+  String get morePaybillDirectorySub;
+
+  /// No description provided for @paybillDirectorySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search merchant or paybill/till...'**
+  String get paybillDirectorySearchHint;
+
+  /// No description provided for @paybillDirectoryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved paybills or tills yet'**
+  String get paybillDirectoryEmptyTitle;
+
+  /// No description provided for @paybillDirectoryEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Import M-Pesa Paybill, Till, or Send Money SMS messages to populate your directory automatically.'**
+  String get paybillDirectoryEmptyDesc;
+
+  /// No description provided for @paybillAccountMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Acc: {account} · {count} txns · {amount}'**
+  String paybillAccountMeta(String account, int count, String amount);
+
+  /// No description provided for @assignCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign category'**
+  String get assignCategory;
+
+  /// No description provided for @copiedAccountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {account}'**
+  String copiedAccountNumber(String account);
+
+  /// No description provided for @paybillDefaultCategorySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Default category for {name}: {category}'**
+  String paybillDefaultCategorySaved(String name, String category);
+
+  /// No description provided for @copyAccountTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy account number'**
+  String get copyAccountTooltip;
+
+  /// No description provided for @discreetModeShowTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show balances'**
+  String get discreetModeShowTooltip;
+
+  /// No description provided for @discreetModeHideTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide balances'**
+  String get discreetModeHideTooltip;
+
+  /// No description provided for @mpesaDriftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa balance drift detected'**
+  String get mpesaDriftTitle;
+
+  /// No description provided for @mpesaDriftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest M-Pesa SMS says {smsBalance}, app says {appBalance} (difference: {diff}).'**
+  String mpesaDriftBody(String smsBalance, String appBalance, String diff);
+
+  /// No description provided for @mpesaDriftReconcile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconcile'**
+  String get mpesaDriftReconcile;
+
+  /// No description provided for @insightsFeeDragTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa & Fuliza Fees'**
+  String get insightsFeeDragTitle;
+
+  /// No description provided for @insightsMpesaTariffs.
+  ///
+  /// In en, this message translates to:
+  /// **'Tariffs'**
+  String get insightsMpesaTariffs;
+
+  /// No description provided for @insightsFulizaFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuliza'**
+  String get insightsFulizaFees;
+
+  /// No description provided for @insightsTotalFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Fees'**
+  String get insightsTotalFees;
+
+  /// No description provided for @insightsFeeTxnCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} fee-bearing transactions in this period'**
+  String insightsFeeTxnCount(int count);
+
+  /// No description provided for @termly.
+  ///
+  /// In en, this message translates to:
+  /// **'Termly (4 months)'**
+  String get termly;
+
+  /// No description provided for @everyNTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {count} terms'**
+  String everyNTerms(int count);
+
+  /// No description provided for @goalMonthlyPaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save about {amount}/month to hit your target on time'**
+  String goalMonthlyPaceHint(String amount);
+
+  /// No description provided for @goalTemplateSchoolFees.
+  ///
+  /// In en, this message translates to:
+  /// **'School Fees'**
+  String get goalTemplateSchoolFees;
+
+  /// No description provided for @goalTemplateEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency Fund'**
+  String get goalTemplateEmergency;
+
+  /// No description provided for @goalTemplateChama.
+  ///
+  /// In en, this message translates to:
+  /// **'Chama / SACCO'**
+  String get goalTemplateChama;
+
+  /// No description provided for @goalTemplateLand.
+  ///
+  /// In en, this message translates to:
+  /// **'Land / Plot'**
+  String get goalTemplateLand;
+
+  /// No description provided for @trySampleMpesaSms.
+  ///
+  /// In en, this message translates to:
+  /// **'Try sample M-Pesa SMS'**
+  String get trySampleMpesaSms;
 }
 
 class _AppLocalizationsDelegate

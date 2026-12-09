@@ -333,6 +333,10 @@ class _AddEditRecurringScreenState
                         child: Text(l10n.monthly),
                       ),
                       DropdownMenuItem(
+                        value: 'termly',
+                        child: Text(l10n.termly),
+                      ),
+                      DropdownMenuItem(
                         value: 'yearly',
                         child: Text(l10n.yearly),
                       ),

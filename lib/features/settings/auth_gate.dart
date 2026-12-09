@@ -17,6 +17,7 @@ class AuthGate extends ConsumerStatefulWidget {
 class _AuthGateState extends ConsumerState<AuthGate> with WidgetsBindingObserver {
   DateTime? _backgroundedAt;
   bool _authenticating = false;
+  bool _autoUnlockScheduled = false;
 
   @override
   void initState() {
@@ -24,6 +25,7 @@ class _AuthGateState extends ConsumerState<AuthGate> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     if (ref.read(appLockedProvider)) {
       ref.read(authServiceProvider).setSecureFlag(true);
+      _scheduleAutoUnlock();
     }
   }
 
@@ -31,6 +33,22 @@ class _AuthGateState extends ConsumerState<AuthGate> with WidgetsBindingObserver
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _scheduleAutoUnlock() {
+    if (_autoUnlockScheduled || _authenticating) return;
+    _autoUnlockScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _autoUnlockScheduled = false;
+      if (!mounted) return;
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+        return;
+      }
+      if (!ref.read(biometricEnabledProvider)) return;
+      if (!ref.read(appLockedProvider)) return;
+      _unlock();
+    });
   }
 
   @override
@@ -48,13 +66,16 @@ class _AuthGateState extends ConsumerState<AuthGate> with WidgetsBindingObserver
     } else if (state == AppLifecycleState.resumed) {
       final lockAfter = ref.read(autoLockSecondsProvider);
       final bg = _backgroundedAt;
+      _backgroundedAt = null;
       if (bg != null &&
           DateTime.now().difference(bg).inSeconds >= lockAfter) {
         ref.read(appLockedProvider.notifier).lock();
+        _scheduleAutoUnlock();
+      } else if (bg != null && ref.read(appLockedProvider)) {
+        _scheduleAutoUnlock();
       } else if (!ref.read(appLockedProvider)) {
         auth.setSecureFlag(false);
       }
-      _backgroundedAt = null;
     }
   }
 

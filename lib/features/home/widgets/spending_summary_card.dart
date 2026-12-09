@@ -9,6 +9,7 @@ class SpendingSummaryCard extends StatelessWidget {
   final double totalSpent;
   final double totalIncome;
   final String month;
+  final bool hiddenBalances;
   final VoidCallback? onTap;
 
   const SpendingSummaryCard({
@@ -17,6 +18,7 @@ class SpendingSummaryCard extends StatelessWidget {
     required this.totalSpent,
     required this.totalIncome,
     required this.month,
+    this.hiddenBalances = false,
     this.onTap,
   });
 
@@ -99,7 +101,9 @@ class SpendingSummaryCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${isPositive ? '+' : ''}${CurrencyFormatter.format(net)}',
+                            hiddenBalances
+                                ? CurrencyFormatter.formatAmount(net, hidden: true)
+                                : '${isPositive ? '+' : ''}${CurrencyFormatter.format(net)}',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: isPositive ? scheme.primary : scheme.error,
                               fontWeight: FontWeight.w700,
@@ -114,14 +118,25 @@ class SpendingSummaryCard extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: AnimatedAmount(
-                    value: netWorth,
-                    format: CurrencyFormatter.format,
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      fontSize: 40,
-                      color: onHero,
-                    ),
-                  ),
+                  child: hiddenBalances
+                      ? Text(
+                          CurrencyFormatter.formatAmount(
+                            netWorth,
+                            hidden: true,
+                          ),
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            fontSize: 40,
+                            color: onHero,
+                          ),
+                        )
+                      : AnimatedAmount(
+                          value: netWorth,
+                          format: CurrencyFormatter.format,
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            fontSize: 40,
+                            color: onHero,
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 2),
                 Row(
@@ -152,6 +167,7 @@ class SpendingSummaryCard extends StatelessWidget {
                         label: l10n.income,
                         amount: totalIncome,
                         color: scheme.primary,
+                        hiddenBalances: hiddenBalances,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -161,6 +177,7 @@ class SpendingSummaryCard extends StatelessWidget {
                         label: l10n.expensesLabel,
                         amount: totalSpent,
                         color: scheme.error,
+                        hiddenBalances: hiddenBalances,
                       ),
                     ),
                   ],
@@ -181,12 +198,14 @@ class _SummaryPill extends StatelessWidget {
   final String label;
   final double amount;
   final Color color;
+  final bool hiddenBalances;
 
   const _SummaryPill({
     required this.icon,
     required this.label,
     required this.amount,
     required this.color,
+    this.hiddenBalances = false,
   });
 
   @override
@@ -216,13 +235,23 @@ class _SummaryPill extends StatelessWidget {
                 Text(label,
                     style: theme.textTheme.labelSmall,
                     overflow: TextOverflow.ellipsis),
-                AnimatedAmount(
-                  value: amount,
-                  format: CurrencyFormatter.formatCompact,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                hiddenBalances
+                    ? Text(
+                        CurrencyFormatter.formatAmount(
+                          amount,
+                          hidden: true,
+                        ),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )
+                    : AnimatedAmount(
+                        value: amount,
+                        format: CurrencyFormatter.formatCompact,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
               ],
             ),
           ),

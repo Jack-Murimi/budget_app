@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/services/widget_update_service.dart';
 import '../../../l10n/l10n.dart';
 import '../../../main.dart';
+import '../../../shared/providers/discreet_mode_provider.dart';
 import '../../../shared/providers/theme_provider.dart';
 import '../../../shared/utils/color_utils.dart';
 import '../../../shared/utils/currency_formatter.dart';
@@ -79,6 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final monthTxnsAsync = ref.watch(currentMonthTransactionsProvider);
     final summaryAsync = ref.watch(monthSummaryProvider);
     final netWorthAsync = ref.watch(totalNetWorthProvider);
+    final discreet = ref.watch(discreetModeProvider);
 
     ref.listen<AsyncValue<MonthSummary>>(
       monthSummaryProvider,
@@ -102,6 +105,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Text(l10n.appTitle),
           ],
         ),
+        actions: [
+          IconButton(
+            icon: Icon(
+              discreet
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+            ),
+            tooltip: discreet
+                ? l10n.discreetModeShowTooltip
+                : l10n.discreetModeHideTooltip,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              ref.read(discreetModeProvider.notifier).toggle();
+            },
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -129,6 +148,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             totalSpent: summary.totalExpenses,
                             totalIncome: summary.totalIncome,
                             month: summary.month,
+                            hiddenBalances: discreet,
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(

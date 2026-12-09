@@ -41,6 +41,11 @@ class RecurrenceEngine {
           final day = targetDay.clamp(1, _daysInMonth(y, from.month));
           return DateTime(y, from.month, day, from.hour, from.minute);
         }(),
+      'termly' => _addMonths(
+          from,
+          4 * effectiveCount,
+          anchorDay: targetDay,
+        ),
       _ => _addMonths(
           from,
           effectiveCount,
@@ -66,6 +71,7 @@ class RecurrenceEngine {
       return switch (frequency.toLowerCase()) {
         'daily' => 'Daily',
         'weekly' => 'Weekly',
+        'termly' => 'Termly (4 mo)',
         'yearly' => 'Yearly',
         _ => 'Monthly',
       };
@@ -73,6 +79,7 @@ class RecurrenceEngine {
     return switch (frequency.toLowerCase()) {
       'daily' => 'Every $effectiveCount days',
       'weekly' => 'Every $effectiveCount weeks',
+      'termly' => 'Every $effectiveCount terms',
       'yearly' => 'Every $effectiveCount years',
       _ => 'Every $effectiveCount months',
     };
@@ -89,6 +96,7 @@ class RecurrenceEngine {
       return switch (frequency.toLowerCase()) {
         'daily' => l10n.daily,
         'weekly' => l10n.weekly,
+        'termly' => l10n.termly,
         'yearly' => l10n.yearly,
         _ => l10n.monthly,
       };
@@ -96,6 +104,7 @@ class RecurrenceEngine {
     return switch (frequency.toLowerCase()) {
       'daily' => l10n.everyNDays(effectiveCount),
       'weekly' => l10n.everyNWeeks(effectiveCount),
+      'termly' => l10n.everyNTerms(effectiveCount),
       'yearly' => l10n.everyNYears(effectiveCount),
       _ => l10n.everyNMonths(effectiveCount),
     };

@@ -7,6 +7,7 @@ import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
 import '../providers/fuliza_providers.dart';
+import '../repositories/fuliza_repository.dart';
 
 class FulizaScreen extends ConsumerWidget {
   const FulizaScreen({super.key});
@@ -16,6 +17,7 @@ class FulizaScreen extends ConsumerWidget {
     final latestAsync = ref.watch(latestFulizaProvider);
     final recordsAsync = ref.watch(fulizaRecordsProvider);
     final totalFeesAsync = ref.watch(fulizaTotalFeesProvider);
+    final costSummaryAsync = ref.watch(fulizaCostSummaryProvider);
     final theme = Theme.of(context);
     final l10n = context.l10n;
 
@@ -29,6 +31,7 @@ class FulizaScreen extends ConsumerWidget {
               child: _OutstandingCard(
                 latest: latest,
                 totalFees: totalFeesAsync.valueOrNull ?? 0.0,
+                costSummary: costSummaryAsync.valueOrNull,
                 onRecordRepayment: (latest?.outstandingTotal ?? 0) > 0
                     ? () => _showRepayDialog(
                           context,
@@ -171,10 +174,12 @@ class _FulizaRepayDialogState extends State<_FulizaRepayDialog> {
 class _OutstandingCard extends StatelessWidget {
   final FulizaRecord? latest;
   final double totalFees;
+  final FulizaCostSummary? costSummary;
   final VoidCallback? onRecordRepayment;
   const _OutstandingCard({
     this.latest,
     required this.totalFees,
+    this.costSummary,
     this.onRecordRepayment,
   });
 
@@ -294,7 +299,7 @@ class _OutstandingCard extends StatelessWidget {
                       ),
                     ],
                   ],
-                  if (totalFees > 0) ...[
+                  if (totalFees > 0 || (costSummary?.impliedDailyFees ?? 0) > 0) ...[
                     const SizedBox(height: 12),
                     Text(
                       l10n.totalFeesPaid(CurrencyFormatter.format(totalFees)),
@@ -304,6 +309,31 @@ class _OutstandingCard extends StatelessWidget {
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
+                    if ((costSummary?.impliedDailyFees ?? 0) > 0) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.fulizaImpliedDailyFees(
+                          CurrencyFormatter.format(
+                            costSummary!.impliedDailyFees,
+                          ),
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: fgColor.withValues(alpha: 0.85),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.fulizaTrueTotalCost(
+                          CurrencyFormatter.format(costSummary!.totalTrueCost),
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: fgColor,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),

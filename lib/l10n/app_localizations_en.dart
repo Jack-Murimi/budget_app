@@ -2306,6 +2306,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectGoogleAccount => 'Connect Google Account';
 
   @override
+  String get connectingGoogleAccount => 'Connecting Google account...';
+
+  @override
+  String get googleSignInCancelled =>
+      'Google sign-in was cancelled or could not complete. Please try again.';
+
+  @override
   String get disconnectGoogleAccount => 'Disconnect';
 
   @override
@@ -2848,4 +2855,118 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tutorialCh6Tip =>
       'Store your backup passphrase safely — nobody can decrypt your backup without it.';
+
+  @override
+  String get possibleManualDuplicateBadge =>
+      'Possible duplicate of manual entry';
+
+  @override
+  String fulizaImpliedDailyFees(String amount) {
+    return 'Implied daily fees: $amount';
+  }
+
+  @override
+  String fulizaTrueTotalCost(String amount) {
+    return 'True Fuliza cost: $amount';
+  }
+
+  @override
+  String get paybillDirectoryTitle => 'Paybill & Till Directory';
+
+  @override
+  String get morePaybillDirectorySub =>
+      'Saved paybill numbers, tills & default categories';
+
+  @override
+  String get paybillDirectorySearchHint => 'Search merchant or paybill/till...';
+
+  @override
+  String get paybillDirectoryEmptyTitle => 'No saved paybills or tills yet';
+
+  @override
+  String get paybillDirectoryEmptyDesc =>
+      'Import M-Pesa Paybill, Till, or Send Money SMS messages to populate your directory automatically.';
+
+  @override
+  String paybillAccountMeta(String account, int count, String amount) {
+    return 'Acc: $account · $count txns · $amount';
+  }
+
+  @override
+  String get assignCategory => 'Assign category';
+
+  @override
+  String copiedAccountNumber(String account) {
+    return 'Copied $account';
+  }
+
+  @override
+  String paybillDefaultCategorySaved(String name, String category) {
+    return 'Default category for $name: $category';
+  }
+
+  @override
+  String get copyAccountTooltip => 'Copy account number';
+
+  @override
+  String get discreetModeShowTooltip => 'Show balances';
+
+  @override
+  String get discreetModeHideTooltip => 'Hide balances';
+
+  @override
+  String get mpesaDriftTitle => 'M-Pesa balance drift detected';
+
+  @override
+  String mpesaDriftBody(String smsBalance, String appBalance, String diff) {
+    return 'Latest M-Pesa SMS says $smsBalance, app says $appBalance (difference: $diff).';
+  }
+
+  @override
+  String get mpesaDriftReconcile => 'Reconcile';
+
+  @override
+  String get insightsFeeDragTitle => 'M-Pesa & Fuliza Fees';
+
+  @override
+  String get insightsMpesaTariffs => 'Tariffs';
+
+  @override
+  String get insightsFulizaFees => 'Fuliza';
+
+  @override
+  String get insightsTotalFees => 'Total Fees';
+
+  @override
+  String insightsFeeTxnCount(int count) {
+    return '$count fee-bearing transactions in this period';
+  }
+
+  @override
+  String get termly => 'Termly (4 months)';
+
+  @override
+  String everyNTerms(int count) {
+    return 'Every $count terms';
+  }
+
+  @override
+  String goalMonthlyPaceHint(String amount) {
+    return 'Save about $amount/month to hit your target on time';
+  }
+
+  @override
+  String get goalTemplateSchoolFees => 'School Fees';
+
+  @override
+  String get goalTemplateEmergency => 'Emergency Fund';
+
+  @override
+  String get goalTemplateChama => 'Chama / SACCO';
+
+  @override
+  String get goalTemplateLand => 'Land / Plot';
+
+  @override
+  String get trySampleMpesaSms => 'Try sample M-Pesa SMS';
 }

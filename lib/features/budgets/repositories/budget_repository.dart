@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/converters/cents_converter.dart';
+import '../../../shared/utils/cashflow_calculator.dart';
+import '../../../shared/utils/currency_converter.dart';
 import '../../transactions/models/transaction_split_allocator.dart';
 import '../models/budget_model.dart';
 import '../utils/budget_period_helper.dart';
@@ -25,6 +27,8 @@ class BudgetRepository {
             _db.transactions,
             _db.transactionSplits,
             _db.categories,
+            _db.accounts,
+            _db.exchangeRates,
           },
         )
         .watch()
@@ -143,6 +147,8 @@ class BudgetRepository {
         }
       }
 
+      final (accountCurrencies, ratesScaled) = await _loadCurrencyContext();
+
       final results = <BudgetWithProgress>[];
       for (final entry in windows) {
         final budget = entry.budget;
@@ -198,13 +204,19 @@ class BudgetRepository {
                     !categoryIds.contains(alloc.categoryId))) {
               continue;
             }
+            final convertedCents = CashflowCalculator.toKesCents(
+              alloc.cents,
+              accountId: t.accountId,
+              accountCurrencies: accountCurrencies,
+              ratesScaled: ratesScaled,
+            );
             if (inCurrent) {
-              spentCents += alloc.cents;
+              spentCents += convertedCents;
               if (bucketByCatId.isNotEmpty && alloc.categoryId != null) {
                 final bucketId = bucketByCatId[alloc.categoryId!];
                 if (bucketId != null) {
                   spentCentsByCat[bucketId] =
-                      (spentCentsByCat[bucketId] ?? 0) + alloc.cents;
+                      (spentCentsByCat[bucketId] ?? 0) + convertedCents;
                   if (seenBucketsInTxn.add(bucketId)) {
                     countByCat[bucketId] = (countByCat[bucketId] ?? 0) + 1;
                   }
@@ -212,7 +224,7 @@ class BudgetRepository {
               }
             }
             if (inPrev) {
-              prevSpentCents += alloc.cents;
+              prevSpentCents += convertedCents;
             }
           }
         }
@@ -288,6 +300,8 @@ class BudgetRepository {
             _db.transactions,
             _db.transactionSplits,
             _db.categories,
+            _db.accounts,
+            _db.exchangeRates,
           },
         )
         .watch()
@@ -513,6 +527,8 @@ class BudgetRepository {
       }
     }
 
+    final (accountCurrencies, ratesScaled) = await _loadCurrencyContext();
+
     final spentByWindow = List<int>.filled(windows.length, 0);
     for (final t in txns) {
       final dt = t.transactionDate;
@@ -545,7 +561,12 @@ class BudgetRepository {
                 !expandedIds.contains(alloc.categoryId))) {
           continue;
         }
-        spentByWindow[windowIndex] += alloc.cents;
+        spentByWindow[windowIndex] += CashflowCalculator.toKesCents(
+          alloc.cents,
+          accountId: t.accountId,
+          accountCurrencies: accountCurrencies,
+          ratesScaled: ratesScaled,
+        );
       }
     }
 
@@ -575,5 +596,17 @@ class BudgetRepository {
           ..where((c) => c.parentId.isIn(rawIds)))
         .get();
     return <int>{...rawIds, ...subcats.map((c) => c.id)};
+  }
+
+  Future<(Map<int, String>, Map<String, int>)> _loadCurrencyContext() async {
+    final accounts = await _db.select(_db.accounts).get();
+    final rates = await _db.select(_db.exchangeRates).get();
+    return (
+      <int, String>{for (final a in accounts) a.id: a.currency},
+      <String, int>{
+        ...CurrencyConverter.defaultRatesScaled,
+        for (final r in rates) r.currencyCode: r.rateToKesScaled,
+      },
+    );
   }
 }

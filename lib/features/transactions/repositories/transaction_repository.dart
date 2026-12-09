@@ -217,6 +217,30 @@ class TransactionRepository {
     return row?.toModel();
   }
 
+  /// Checks for a manual transaction (null `mpesaRef`) matching [type], exact
+  /// [amount] in integer cents, and [transactionDate] within ±15 minutes.
+  Future<TransactionModel?> findPossibleManualDuplicate({
+    required double amount,
+    required DateTime date,
+    required String type,
+  }) async {
+    final targetCents = CentsConverter.toCents(amount);
+    final windowStart = date.subtract(const Duration(minutes: 15));
+    final windowEnd = date.add(const Duration(minutes: 15));
+    final candidates = await (db.select(db.transactions)
+          ..where((t) => t.mpesaRef.isNull())
+          ..where((t) => t.type.equals(type))
+          ..where((t) => t.transactionDate.isBiggerOrEqualValue(windowStart))
+          ..where((t) => t.transactionDate.isSmallerOrEqualValue(windowEnd)))
+        .get();
+    for (final row in candidates) {
+      if (CentsConverter.toCents(row.amount) == targetCents) {
+        return row.toModel();
+      }
+    }
+    return null;
+  }
+
   /// Inserts a reversal transaction (excluded from budget) and atomically marks
   /// the matching [originalMpesaRef] transaction as reversed and excluded from budget.
   /// Returns the new reversal ID, or `null` if the reversal [mpesaRef] already exists.
