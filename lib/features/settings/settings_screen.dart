@@ -15,6 +15,8 @@ import '../onboarding/screens/onboarding_screen.dart';
 import '../portability/providers/auto_backup_provider.dart';
 import '../portability/providers/backup_reminder_provider.dart';
 import 'auth_service.dart';
+import 'daily_reminder_provider.dart';
+import 'daily_reminder_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -30,6 +32,7 @@ class SettingsScreen extends ConsumerWidget {
     final dynColor = ref.watch(dynamicColorProvider);
     final bioEnabled = ref.watch(biometricEnabledProvider);
     final autoLock = ref.watch(autoLockSecondsProvider);
+    final dailyReminder = ref.watch(dailyReminderProvider);
 
     final reduced = Motion.reduced(context);
 
@@ -271,6 +274,31 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _header(context, l10n.settingsNotifications),
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined),
+                    title: Text(l10n.dailyReminderTitle),
+                    subtitle: Text(
+                      formatDailyReminderSubtitle(
+                        context,
+                        dailyReminder,
+                        l10n,
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => showDailyReminderSheet(context, ref),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          FadeSlideIn(
+            index: 4,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 _header(context, l10n.currenciesAndRatesTitle),
                 Card(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -286,7 +314,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           FadeSlideIn(
-            index: 4,
+            index: 5,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -326,7 +354,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           FadeSlideIn(
-            index: 5,
+            index: 6,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -394,7 +422,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           FadeSlideIn(
-            index: 6,
+            index: 7,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

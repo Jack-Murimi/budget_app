@@ -1101,5 +1101,50 @@
   "greetingMorning": "Good morning",
   "greetingAfternoon": "Good afternoon",
   "greetingEvening": "Good evening",
-  "thisMonthSuffix": "this month"
+  "thisMonthSuffix": "this month",
+  "settingsNotifications": "Notifications & Reminders",
+  "dailyReminderTitle": "Daily Transaction Reminder",
+  "dailyReminderSheetDesc": "Get a gentle nudge to log cash and M-Pesa spending before bed.",
+  "dailyReminderEnableLabel": "Remind me daily",
+  "dailyReminderTimeLabel": "Reminder time",
+  "dailyReminderChangeTime": "Change",
+  "dailyReminderSmartSkipTitle": "Skip if already logged today",
+  "dailyReminderSmartSkipSub": "Automatically skips tonight's reminder once you record any transaction today",
+  "dailyReminderActionHint": "Includes one-tap Add Entry and Paste M-Pesa notification buttons.",
+  "dailyReminderSendTest": "Send test notification",
+  "dailyReminderTestSent": "Test reminder sent",
+  "dailyReminderStatusOff": "Off · Tap to set a daily logging nudge",
+  "dailyReminderStatusOn": "Daily at {time}",
+  "@dailyReminderStatusOn": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "dailyReminderStatusOnSmart": "Daily at {time} · Smart skip on",
+  "@dailyReminderStatusOnSmart": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "dailyReminderNotifTitle": "Log today's spending?",
+  "dailyReminderNotifBody": "Take 30 seconds to add cash or paste any M-Pesa messages so your balance stays accurate.",
+  "dailyReminderActionAdd": "Add Entry",
+  "dailyReminderActionPaste": "Paste M-Pesa",
+  "dailyReminderOffBadge": "Off",
+  "moreSectionCore": "Core",
+  "moreSectionCategories": "Categories",
+  "moreCoreAccountsSub": "Wallets & banks",
+  "moreCoreInsightsSub": "Trends & fees",
+  "moreCoreBackupSub": "Drive & CSV",
+  "moreCoreSettingsSub": "Theme, lock & currency",
+  "moreTabAll": "All",
+  "moreTabFinance": "Finance",
+  "moreTabToolsApp": "Tools & App",
+  "moreSectionPlanning": "Planning & Insights",
+  "moreMoneyDesc": "Accounts, loans, Fuliza & bank fees",
+  "morePlanningDesc": "Recurring bills, savings goals & analytics",
+  "moreOrganizeDesc": "Categories & saved paybills/tills",
+  "moreAppDesc": "Reminders, encrypted backups, settings & guide",
+  "moreExpandAll": "Expand all",
+  "moreFoldAll": "Fold all"
 }

@@ -5132,6 +5132,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'this month'**
   String get thisMonthSuffix;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications & Reminders'**
+  String get settingsNotifications;
+
+  /// No description provided for @dailyReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Transaction Reminder'**
+  String get dailyReminderTitle;
+
+  /// No description provided for @dailyReminderSheetDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a gentle nudge to log cash and M-Pesa spending before bed.'**
+  String get dailyReminderSheetDesc;
+
+  /// No description provided for @dailyReminderEnableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me daily'**
+  String get dailyReminderEnableLabel;
+
+  /// No description provided for @dailyReminderTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get dailyReminderTimeLabel;
+
+  /// No description provided for @dailyReminderChangeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get dailyReminderChangeTime;
+
+  /// No description provided for @dailyReminderSmartSkipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip if already logged today'**
+  String get dailyReminderSmartSkipTitle;
+
+  /// No description provided for @dailyReminderSmartSkipSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically skips tonight\'s reminder once you record any transaction today'**
+  String get dailyReminderSmartSkipSub;
+
+  /// No description provided for @dailyReminderActionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes one-tap Add Entry and Paste M-Pesa notification buttons.'**
+  String get dailyReminderActionHint;
+
+  /// No description provided for @dailyReminderSendTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test notification'**
+  String get dailyReminderSendTest;
+
+  /// No description provided for @dailyReminderTestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test reminder sent'**
+  String get dailyReminderTestSent;
+
+  /// No description provided for @dailyReminderStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · Tap to set a daily logging nudge'**
+  String get dailyReminderStatusOff;
+
+  /// No description provided for @dailyReminderStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily at {time}'**
+  String dailyReminderStatusOn(String time);
+
+  /// No description provided for @dailyReminderStatusOnSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily at {time} · Smart skip on'**
+  String dailyReminderStatusOnSmart(String time);
+
+  /// No description provided for @dailyReminderNotifTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log today\'s spending?'**
+  String get dailyReminderNotifTitle;
+
+  /// No description provided for @dailyReminderNotifBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Take 30 seconds to add cash or paste any M-Pesa messages so your balance stays accurate.'**
+  String get dailyReminderNotifBody;
+
+  /// No description provided for @dailyReminderActionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Entry'**
+  String get dailyReminderActionAdd;
+
+  /// No description provided for @dailyReminderActionPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste M-Pesa'**
+  String get dailyReminderActionPaste;
+
+  /// No description provided for @dailyReminderOffBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get dailyReminderOffBadge;
+
+  /// No description provided for @moreSectionCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get moreSectionCore;
+
+  /// No description provided for @moreSectionCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get moreSectionCategories;
+
+  /// No description provided for @moreCoreAccountsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallets & banks'**
+  String get moreCoreAccountsSub;
+
+  /// No description provided for @moreCoreInsightsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends & fees'**
+  String get moreCoreInsightsSub;
+
+  /// No description provided for @moreCoreBackupSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive & CSV'**
+  String get moreCoreBackupSub;
+
+  /// No description provided for @moreCoreSettingsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, lock & currency'**
+  String get moreCoreSettingsSub;
+
+  /// No description provided for @moreTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get moreTabAll;
+
+  /// No description provided for @moreTabFinance.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get moreTabFinance;
+
+  /// No description provided for @moreTabToolsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools & App'**
+  String get moreTabToolsApp;
+
+  /// No description provided for @moreSectionPlanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Planning & Insights'**
+  String get moreSectionPlanning;
+
+  /// No description provided for @moreMoneyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts, loans, Fuliza & bank fees'**
+  String get moreMoneyDesc;
+
+  /// No description provided for @morePlanningDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring bills, savings goals & analytics'**
+  String get morePlanningDesc;
+
+  /// No description provided for @moreOrganizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories & saved paybills/tills'**
+  String get moreOrganizeDesc;
+
+  /// No description provided for @moreAppDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders, encrypted backups, settings & guide'**
+  String get moreAppDesc;
+
+  /// No description provided for @moreExpandAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get moreExpandAll;
+
+  /// No description provided for @moreFoldAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold all'**
+  String get moreFoldAll;
 }
 
 class _AppLocalizationsDelegate

@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../features/budgets/services/budget_alert_evaluator.dart';
 import '../../features/debts/models/debt_model.dart';
 import '../../features/recurring/models/recurring_model.dart';
+import '../../features/settings/daily_reminder_provider.dart';
 import '../../shared/providers/theme_provider.dart';
 import '../../shared/utils/currency_formatter.dart';
 import '../database/app_database.dart';
@@ -33,17 +34,42 @@ class ReminderItem {
   });
 }
 
+class DailyReminderSchedulePlan {
+  final bool repeating;
+  final List<DateTime> triggerTimes;
+  final bool skippedToday;
+
+  const DailyReminderSchedulePlan({
+    required this.repeating,
+    required this.triggerTimes,
+    required this.skippedToday,
+  });
+}
+
 class ReminderNotificationService {
   static const _remindersChannelId = 'budgetke_reminders';
   static const _remindersChannelName = 'Bill & Debt Reminders';
   static const _budgetChannelId = 'budgetke_budget_alerts';
   static const _budgetChannelName = 'Budget Alerts';
+  static const _dailyChannelId = 'budgetke_daily_log';
+  static const _dailyChannelName = 'Daily Transaction Reminders';
   static const _notifiedPrefix = 'notified_day_';
+
+  static const dailyRepeatingNotificationId = 50000;
+  static const dailyRollingStartId = 50001;
+  static const dailyRollingDays = 7;
+  static const dailyTestNotificationId = 50099;
+
+  static const payloadAddTransaction = 'budgetke://add_transaction';
+  static const payloadBatchPaste = 'budgetke://batch_paste';
+  static const actionAddTransactionId = 'daily_add_txn';
+  static const actionBatchPasteId = 'daily_paste_mpesa';
 
   final FlutterLocalNotificationsPlugin _plugin;
   final SharedPreferences? _prefs;
   bool _initialized = false;
   bool _tzInitialized = false;
+  void Function(String deepLink)? _onNotificationLink;
 
   ReminderNotificationService({
     FlutterLocalNotificationsPlugin? plugin,
@@ -136,12 +162,102 @@ class ReminderNotificationService {
     return items;
   }
 
+  static tz.Location resolveLocalLocation({DateTime? now}) {
+    final offset = (now ?? DateTime.now()).timeZoneOffset;
+    if (offset == const Duration(hours: 3)) {
+      try {
+        return tz.getLocation('Africa/Nairobi');
+      } catch (_) {}
+    }
+    tz.Location? fallbackMatch;
+    for (final loc in tz.timeZoneDatabase.locations.values) {
+      if (loc.currentTimeZone.offset == offset) {
+        if (loc.name.startsWith('Etc/GMT')) {
+          return loc;
+        }
+        fallbackMatch ??= loc;
+      }
+    }
+    return fallbackMatch ?? tz.UTC;
+  }
+
+  /// Plans either a repeating daily schedule or a rolling future schedule that
+  /// skips today when a transaction has already been logged on [now]'s date.
+  static DailyReminderSchedulePlan computeDailyReminderPlan({
+    required DailyReminderSettings settings,
+    required bool hasLoggedToday,
+    DateTime? now,
+    int rollingDays = dailyRollingDays,
+  }) {
+    if (!settings.enabled) {
+      return const DailyReminderSchedulePlan(
+        repeating: false,
+        triggerTimes: [],
+        skippedToday: false,
+      );
+    }
+
+    final ref = now ?? DateTime.now();
+    final todayTrigger = DateTime(
+      ref.year,
+      ref.month,
+      ref.day,
+      settings.hour,
+      settings.minute,
+    );
+
+    if (settings.smartSkipIfLoggedToday &&
+        hasLoggedToday &&
+        todayTrigger.isAfter(ref)) {
+      return DailyReminderSchedulePlan(
+        repeating: false,
+        skippedToday: true,
+        triggerTimes: [
+          for (var i = 1; i <= rollingDays; i++)
+            todayTrigger.add(Duration(days: i)),
+        ],
+      );
+    }
+
+    final nextTrigger = todayTrigger.isAfter(ref)
+        ? todayTrigger
+        : todayTrigger.add(const Duration(days: 1));
+    return DailyReminderSchedulePlan(
+      repeating: true,
+      skippedToday: false,
+      triggerTimes: [nextTrigger],
+    );
+  }
+
+  static String? resolveDeepLinkForResponse(NotificationResponse response) {
+    switch (response.actionId) {
+      case actionBatchPasteId:
+        return payloadBatchPaste;
+      case actionAddTransactionId:
+        return payloadAddTransaction;
+      default:
+        final payload = response.payload?.trim();
+        if (payload != null && payload.isNotEmpty) {
+          return payload;
+        }
+        return null;
+    }
+  }
+
+  void _handleNotificationResponse(NotificationResponse response) {
+    final link = resolveDeepLinkForResponse(response);
+    if (link != null) {
+      _onNotificationLink?.call(link);
+    }
+  }
+
   Future<bool> _ensureInitialized() async {
     if (_initialized) return true;
     if (kIsWeb) return false;
     try {
       if (!_tzInitialized) {
         tz_data.initializeTimeZones();
+        tz.setLocalLocation(resolveLocalLocation());
         _tzInitialized = true;
       }
       const settings = InitializationSettings(
@@ -155,7 +271,10 @@ class ReminderNotificationService {
           defaultActionName: 'Open notification',
         ),
       );
-      await _plugin.initialize(settings: settings);
+      await _plugin.initialize(
+        settings: settings,
+        onDidReceiveNotificationResponse: _handleNotificationResponse,
+      );
       _initialized = true;
       return true;
     } on MissingPluginException {
@@ -164,6 +283,27 @@ class ReminderNotificationService {
       debugPrint('Notification init skipped: $e');
       return false;
     }
+  }
+
+  /// Registers tap/action routing and returns any deep link that launched the
+  /// app from a cold notification tap.
+  Future<String?> initializeForApp({
+    required void Function(String deepLink) onNotificationLink,
+  }) async {
+    _onNotificationLink = onNotificationLink;
+    if (!await _ensureInitialized()) return null;
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details?.didNotificationLaunchApp == true &&
+          details?.notificationResponse != null) {
+        return resolveDeepLinkForResponse(details!.notificationResponse!);
+      }
+    } on MissingPluginException {
+      return null;
+    } catch (e) {
+      debugPrint('Notification launch details skipped: $e');
+    }
+    return null;
   }
 
   Future<void> requestPermissionIfNeeded() async {
@@ -233,13 +373,15 @@ class ReminderNotificationService {
           );
           await _prefs?.setString(prefKey, todayKey);
         } else {
-          final scheduled = tz.TZDateTime(
+          final scheduled = tz.TZDateTime.from(
+            DateTime(
+              item.dueDate.year,
+              item.dueDate.month,
+              item.dueDate.day,
+              9,
+              0,
+            ),
             tz.local,
-            item.dueDate.year,
-            item.dueDate.month,
-            item.dueDate.day,
-            9,
-            0,
           );
           if (scheduled.isAfter(tz.TZDateTime.now(tz.local))) {
             await _plugin.zonedSchedule(
@@ -257,6 +399,140 @@ class ReminderNotificationService {
       } catch (e) {
         debugPrint('Reminder notification skipped: $e');
       }
+    }
+  }
+
+  NotificationDetails _buildDailyNotificationDetails({
+    required String body,
+    required String addActionLabel,
+    required String pasteActionLabel,
+  }) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _dailyChannelId,
+        _dailyChannelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        styleInformation: BigTextStyleInformation(body),
+        actions: [
+          AndroidNotificationAction(
+            actionAddTransactionId,
+            addActionLabel,
+            showsUserInterface: true,
+            cancelNotification: true,
+          ),
+          AndroidNotificationAction(
+            actionBatchPasteId,
+            pasteActionLabel,
+            showsUserInterface: true,
+            cancelNotification: true,
+          ),
+        ],
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+  }
+
+  Future<void> _cancelDailySchedules() async {
+    try {
+      await _plugin.cancel(id: dailyRepeatingNotificationId);
+      for (var i = 0; i < dailyRollingDays; i++) {
+        await _plugin.cancel(id: dailyRollingStartId + i);
+      }
+    } on MissingPluginException {
+      // No-op in tests.
+    } catch (e) {
+      debugPrint('Daily reminder cancel skipped: $e');
+    }
+  }
+
+  Future<void> syncDailyLogReminder({
+    required DailyReminderSettings settings,
+    required bool hasLoggedToday,
+    required String title,
+    required String body,
+    String addActionLabel = 'Add Entry',
+    String pasteActionLabel = 'Paste M-Pesa',
+    bool requestPermission = false,
+    DateTime? now,
+  }) async {
+    if (!await _ensureInitialized()) return;
+    await _cancelDailySchedules();
+
+    final plan = computeDailyReminderPlan(
+      settings: settings,
+      hasLoggedToday: hasLoggedToday,
+      now: now,
+    );
+    if (plan.triggerTimes.isEmpty) return;
+
+    if (requestPermission) {
+      await requestPermissionIfNeeded();
+    }
+
+    final details = _buildDailyNotificationDetails(
+      body: body,
+      addActionLabel: addActionLabel,
+      pasteActionLabel: pasteActionLabel,
+    );
+
+    try {
+      if (plan.repeating) {
+        await _plugin.zonedSchedule(
+          id: dailyRepeatingNotificationId,
+          title: title,
+          body: body,
+          scheduledDate: tz.TZDateTime.from(plan.triggerTimes.first, tz.local),
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+          payload: payloadAddTransaction,
+        );
+      } else {
+        for (var i = 0; i < plan.triggerTimes.length; i++) {
+          await _plugin.zonedSchedule(
+            id: dailyRollingStartId + i,
+            title: title,
+            body: body,
+            scheduledDate: tz.TZDateTime.from(plan.triggerTimes[i], tz.local),
+            notificationDetails: details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: payloadAddTransaction,
+          );
+        }
+      }
+    } on MissingPluginException {
+      return;
+    } catch (e) {
+      debugPrint('Daily reminder scheduling skipped: $e');
+    }
+  }
+
+  Future<void> sendTestDailyReminder({
+    required String title,
+    required String body,
+    String addActionLabel = 'Add Entry',
+    String pasteActionLabel = 'Paste M-Pesa',
+  }) async {
+    if (!await _ensureInitialized()) return;
+    await requestPermissionIfNeeded();
+    final details = _buildDailyNotificationDetails(
+      body: body,
+      addActionLabel: addActionLabel,
+      pasteActionLabel: pasteActionLabel,
+    );
+    try {
+      await _plugin.show(
+        id: dailyTestNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: details,
+        payload: payloadAddTransaction,
+      );
+    } on MissingPluginException {
+      // No-op in tests.
+    } catch (e) {
+      debugPrint('Test daily reminder skipped: $e');
     }
   }
 

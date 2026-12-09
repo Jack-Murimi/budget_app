@@ -589,4 +589,17 @@ class TransactionRepository {
       );
     }).toList();
   }
+
+  /// Returns whether at least one transaction is recorded on [day]'s local date.
+  Future<bool> hasTransactionOnDate(DateTime day) async {
+    final start = DateTime(day.year, day.month, day.day);
+    final end = start.add(const Duration(days: 1));
+    final rows = await (db.select(db.transactions)
+          ..where((t) =>
+              t.transactionDate.isBiggerOrEqualValue(start) &
+              t.transactionDate.isSmallerThanValue(end))
+          ..limit(1))
+        .get();
+    return rows.isNotEmpty;
+  }
 }

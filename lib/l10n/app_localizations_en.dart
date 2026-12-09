@@ -2981,4 +2981,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thisMonthSuffix => 'this month';
+
+  @override
+  String get settingsNotifications => 'Notifications & Reminders';
+
+  @override
+  String get dailyReminderTitle => 'Daily Transaction Reminder';
+
+  @override
+  String get dailyReminderSheetDesc =>
+      'Get a gentle nudge to log cash and M-Pesa spending before bed.';
+
+  @override
+  String get dailyReminderEnableLabel => 'Remind me daily';
+
+  @override
+  String get dailyReminderTimeLabel => 'Reminder time';
+
+  @override
+  String get dailyReminderChangeTime => 'Change';
+
+  @override
+  String get dailyReminderSmartSkipTitle => 'Skip if already logged today';
+
+  @override
+  String get dailyReminderSmartSkipSub =>
+      'Automatically skips tonight\'s reminder once you record any transaction today';
+
+  @override
+  String get dailyReminderActionHint =>
+      'Includes one-tap Add Entry and Paste M-Pesa notification buttons.';
+
+  @override
+  String get dailyReminderSendTest => 'Send test notification';
+
+  @override
+  String get dailyReminderTestSent => 'Test reminder sent';
+
+  @override
+  String get dailyReminderStatusOff => 'Off · Tap to set a daily logging nudge';
+
+  @override
+  String dailyReminderStatusOn(String time) {
+    return 'Daily at $time';
+  }
+
+  @override
+  String dailyReminderStatusOnSmart(String time) {
+    return 'Daily at $time · Smart skip on';
+  }
+
+  @override
+  String get dailyReminderNotifTitle => 'Log today\'s spending?';
+
+  @override
+  String get dailyReminderNotifBody =>
+      'Take 30 seconds to add cash or paste any M-Pesa messages so your balance stays accurate.';
+
+  @override
+  String get dailyReminderActionAdd => 'Add Entry';
+
+  @override
+  String get dailyReminderActionPaste => 'Paste M-Pesa';
+
+  @override
+  String get dailyReminderOffBadge => 'Off';
+
+  @override
+  String get moreSectionCore => 'Core';
+
+  @override
+  String get moreSectionCategories => 'Categories';
+
+  @override
+  String get moreCoreAccountsSub => 'Wallets & banks';
+
+  @override
+  String get moreCoreInsightsSub => 'Trends & fees';
+
+  @override
+  String get moreCoreBackupSub => 'Drive & CSV';
+
+  @override
+  String get moreCoreSettingsSub => 'Theme, lock & currency';
+
+  @override
+  String get moreTabAll => 'All';
+
+  @override
+  String get moreTabFinance => 'Finance';
+
+  @override
+  String get moreTabToolsApp => 'Tools & App';
+
+  @override
+  String get moreSectionPlanning => 'Planning & Insights';
+
+  @override
+  String get moreMoneyDesc => 'Accounts, loans, Fuliza & bank fees';
+
+  @override
+  String get morePlanningDesc => 'Recurring bills, savings goals & analytics';
+
+  @override
+  String get moreOrganizeDesc => 'Categories & saved paybills/tills';
+
+  @override
+  String get moreAppDesc => 'Reminders, encrypted backups, settings & guide';
+
+  @override
+  String get moreExpandAll => 'Expand all';
+
+  @override
+  String get moreFoldAll => 'Fold all';
 }

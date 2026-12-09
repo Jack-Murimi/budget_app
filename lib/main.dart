@@ -20,6 +20,7 @@ import 'features/portability/services/google_drive_backup_service.dart';
 import 'features/recurring/providers/recurring_providers.dart';
 import 'features/settings/auth_gate.dart';
 import 'features/settings/auth_service.dart';
+import 'features/settings/daily_reminder_provider.dart';
 import 'l10n/l10n.dart';
 import 'shared/providers/locale_provider.dart';
 import 'shared/providers/theme_provider.dart';
@@ -152,6 +153,22 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
     } catch (_) {}
     if (!mounted) return;
     try {
+      final launchLink = await ref
+          .read(reminderNotificationServiceProvider)
+          .initializeForApp(onNotificationLink: _handleDeepLink);
+      if (launchLink != null && mounted) {
+        _handleDeepLink(launchLink);
+      }
+      final navContext = widget.navigatorKey.currentContext;
+      final l10n = navContext != null && navContext.mounted
+          ? navContext.l10n
+          : lookupAppLocalizations(
+              ref.read(localeProvider) ?? const Locale('en'),
+            );
+      await syncDailyReminderNow(ref, l10n);
+    } catch (_) {}
+    if (!mounted) return;
+    try {
       final autoSettings = ref.read(autoBackupProvider);
       final lastBackupAt = ref.read(backupReminderProvider).lastBackupAt;
       await AutoDriveBackupCoordinator.runIfDue(
@@ -183,6 +200,10 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
       nav.push(
         MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
       );
+      return;
+    }
+    if (host == 'batch_paste') {
+      unawaited(HomeFloatingActionButtons.openBatchPaste(nav.context, ref));
       return;
     }
     if (host == 'share_text') {

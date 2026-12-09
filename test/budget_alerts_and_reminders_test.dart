@@ -7,14 +7,18 @@ import 'package:budget_app/features/budgets/services/budget_alert_evaluator.dart
 import 'package:budget_app/features/debts/models/debt_model.dart';
 import 'package:budget_app/features/home/screens/home_screen.dart';
 import 'package:budget_app/features/recurring/models/recurring_model.dart';
+import 'package:budget_app/features/settings/daily_reminder_provider.dart';
+import 'package:budget_app/features/transactions/repositories/transaction_repository.dart';
 import 'package:budget_app/main.dart';
 import 'package:budget_app/shared/providers/theme_provider.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
 
 void main() {
 
@@ -312,5 +316,203 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(Duration.zero);
+  });
+
+  group('DailyReminderNotifier', () {
+    test('loads defaults and persists enabled, time, and smart-skip settings',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
+
+      expect(
+        container.read(dailyReminderProvider),
+        const DailyReminderSettings(
+          enabled: false,
+          hour: 20,
+          minute: 0,
+          smartSkipIfLoggedToday: true,
+        ),
+      );
+
+      final notifier = container.read(dailyReminderProvider.notifier);
+      await notifier.setEnabled(true);
+      await notifier.setTime(21, 30);
+      await notifier.setSmartSkip(false);
+
+      expect(prefs.getBool(kDailyReminderEnabledKey), isTrue);
+      expect(prefs.getInt(kDailyReminderHourKey), 21);
+      expect(prefs.getInt(kDailyReminderMinuteKey), 30);
+      expect(prefs.getBool(kDailyReminderSmartSkipKey), isFalse);
+
+      final reloadedContainer = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(reloadedContainer.dispose);
+      expect(
+        reloadedContainer.read(dailyReminderProvider),
+        const DailyReminderSettings(
+          enabled: true,
+          hour: 21,
+          minute: 30,
+          smartSkipIfLoggedToday: false,
+        ),
+      );
+    });
+  });
+
+  group('ReminderNotificationService daily transaction planning', () {
+    test('resolveLocalLocation matches system timezone offset', () {
+      tz_data.initializeTimeZones();
+      final loc = ReminderNotificationService.resolveLocalLocation();
+      expect(loc.currentTimeZone.offset, DateTime.now().timeZoneOffset);
+      if (DateTime.now().timeZoneOffset == const Duration(hours: 3)) {
+        expect(loc.name, 'Africa/Nairobi');
+      }
+    });
+
+    test('computeDailyReminderPlan handles disabled, repeating, smart-skip, and past trigger times',
+        () {
+      final morningNow = DateTime(2026, 12, 9, 10, 0);
+      final lateNow = DateTime(2026, 12, 9, 22, 0);
+      const baseSettings = DailyReminderSettings(
+        enabled: true,
+        hour: 20,
+        minute: 0,
+        smartSkipIfLoggedToday: true,
+      );
+
+      final disabledPlan =
+          ReminderNotificationService.computeDailyReminderPlan(
+        settings: baseSettings.copyWith(enabled: false),
+        hasLoggedToday: false,
+        now: morningNow,
+      );
+      expect(disabledPlan.triggerTimes, isEmpty);
+      expect(disabledPlan.repeating, isFalse);
+
+      final unloggedPlan =
+          ReminderNotificationService.computeDailyReminderPlan(
+        settings: baseSettings,
+        hasLoggedToday: false,
+        now: morningNow,
+      );
+      expect(unloggedPlan.repeating, isTrue);
+      expect(unloggedPlan.skippedToday, isFalse);
+      expect(unloggedPlan.triggerTimes, [DateTime(2026, 12, 9, 20, 0)]);
+
+      final smartSkippedPlan =
+          ReminderNotificationService.computeDailyReminderPlan(
+        settings: baseSettings,
+        hasLoggedToday: true,
+        now: morningNow,
+      );
+      expect(smartSkippedPlan.repeating, isFalse);
+      expect(smartSkippedPlan.skippedToday, isTrue);
+      expect(
+        smartSkippedPlan.triggerTimes,
+        hasLength(ReminderNotificationService.dailyRollingDays),
+      );
+      expect(smartSkippedPlan.triggerTimes.first, DateTime(2026, 12, 10, 20, 0));
+      expect(smartSkippedPlan.triggerTimes.last, DateTime(2026, 12, 16, 20, 0));
+
+      final noSmartSkipPlan =
+          ReminderNotificationService.computeDailyReminderPlan(
+        settings: baseSettings.copyWith(smartSkipIfLoggedToday: false),
+        hasLoggedToday: true,
+        now: morningNow,
+      );
+      expect(noSmartSkipPlan.repeating, isTrue);
+      expect(noSmartSkipPlan.skippedToday, isFalse);
+      expect(noSmartSkipPlan.triggerTimes, [DateTime(2026, 12, 9, 20, 0)]);
+
+      final pastTimePlan =
+          ReminderNotificationService.computeDailyReminderPlan(
+        settings: baseSettings,
+        hasLoggedToday: false,
+        now: lateNow,
+      );
+      expect(pastTimePlan.repeating, isTrue);
+      expect(pastTimePlan.triggerTimes, [DateTime(2026, 12, 10, 20, 0)]);
+    });
+
+    test('resolveDeepLinkForResponse maps action buttons and payload fallbacks',
+        () {
+      expect(
+        ReminderNotificationService.resolveDeepLinkForResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotificationAction,
+            actionId: ReminderNotificationService.actionBatchPasteId,
+          ),
+        ),
+        ReminderNotificationService.payloadBatchPaste,
+      );
+      expect(
+        ReminderNotificationService.resolveDeepLinkForResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotificationAction,
+            actionId: ReminderNotificationService.actionAddTransactionId,
+          ),
+        ),
+        ReminderNotificationService.payloadAddTransaction,
+      );
+      expect(
+        ReminderNotificationService.resolveDeepLinkForResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotification,
+            payload: 'budgetke://add_transaction',
+          ),
+        ),
+        'budgetke://add_transaction',
+      );
+      expect(
+        ReminderNotificationService.resolveDeepLinkForResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotification,
+          ),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('TransactionRepository.hasTransactionOnDate', () {
+    test('detects transactions on local calendar date only', () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      await db.customStatement('PRAGMA foreign_keys = ON');
+      addTearDown(db.close);
+      final repo = TransactionRepository(db);
+
+      final today = DateTime(2026, 12, 9, 10, 0);
+      final yesterday = DateTime(2026, 12, 8, 22, 30);
+
+      expect(await repo.hasTransactionOnDate(today), isFalse);
+
+      await db.into(db.transactions).insert(
+            TransactionsCompanion.insert(
+              header: 'Dinner',
+              amount: 450,
+              transactionDate: yesterday,
+            ),
+          );
+      expect(await repo.hasTransactionOnDate(today), isFalse);
+      expect(await repo.hasTransactionOnDate(yesterday), isTrue);
+
+      await db.into(db.transactions).insert(
+            TransactionsCompanion.insert(
+              header: 'Lunch',
+              amount: 250,
+              transactionDate: DateTime(2026, 12, 9, 23, 45),
+            ),
+          );
+      expect(await repo.hasTransactionOnDate(today), isTrue);
+    });
   });
 }

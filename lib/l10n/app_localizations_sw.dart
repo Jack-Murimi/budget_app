@@ -2997,4 +2997,118 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get thisMonthSuffix => 'mwezi huu';
+
+  @override
+  String get settingsNotifications => 'Arifa na Vikumbusho';
+
+  @override
+  String get dailyReminderTitle => 'Kikumbusho cha Miamala ya Kila Siku';
+
+  @override
+  String get dailyReminderSheetDesc =>
+      'Pata kikumbusho cha upole kurekodi matumizi ya pesa taslimu na M-Pesa kila siku.';
+
+  @override
+  String get dailyReminderEnableLabel => 'Nikumbushe kila siku';
+
+  @override
+  String get dailyReminderTimeLabel => 'Muda wa kikumbusho';
+
+  @override
+  String get dailyReminderChangeTime => 'Badilisha';
+
+  @override
+  String get dailyReminderSmartSkipTitle => 'Ruka ikiwa tayari umerekodi leo';
+
+  @override
+  String get dailyReminderSmartSkipSub =>
+      'Hujizuia kukutumia arifa usiku ukishaingiza muamala wowote leo';
+
+  @override
+  String get dailyReminderActionHint =>
+      'Ina vitufe vya haraka vya Ongeza Muamala na Bandika M-Pesa kwenye arifa.';
+
+  @override
+  String get dailyReminderSendTest => 'Tuma arifa ya majaribio';
+
+  @override
+  String get dailyReminderTestSent => 'Arifa ya majaribio imetumwa';
+
+  @override
+  String get dailyReminderStatusOff =>
+      'Imezimwa · Gusa kuweka kikumbusho cha kila siku';
+
+  @override
+  String dailyReminderStatusOn(String time) {
+    return 'Kila siku saa $time';
+  }
+
+  @override
+  String dailyReminderStatusOnSmart(String time) {
+    return 'Kila siku saa $time · Ruka ikiwa imerekodiwa';
+  }
+
+  @override
+  String get dailyReminderNotifTitle => 'Umeandika matumizi ya leo?';
+
+  @override
+  String get dailyReminderNotifBody =>
+      'Tumia sekunde 30 kuongeza pesa taslimu au kubandika SMS za M-Pesa ili salio libaki sahihi.';
+
+  @override
+  String get dailyReminderActionAdd => 'Ongeza Muamala';
+
+  @override
+  String get dailyReminderActionPaste => 'Bandika M-Pesa';
+
+  @override
+  String get dailyReminderOffBadge => 'Imezimwa';
+
+  @override
+  String get moreSectionCore => 'Mambo Muhimu';
+
+  @override
+  String get moreSectionCategories => 'Makundi';
+
+  @override
+  String get moreCoreAccountsSub => 'Pochi na benki';
+
+  @override
+  String get moreCoreInsightsSub => 'Mwenendo na ada';
+
+  @override
+  String get moreCoreBackupSub => 'Drive na CSV';
+
+  @override
+  String get moreCoreSettingsSub => 'Mandhari, kufuli na sarafu';
+
+  @override
+  String get moreTabAll => 'Zote';
+
+  @override
+  String get moreTabFinance => 'Fedha';
+
+  @override
+  String get moreTabToolsApp => 'Zana na App';
+
+  @override
+  String get moreSectionPlanning => 'Mipango na Uchambuzi';
+
+  @override
+  String get moreMoneyDesc => 'Akaunti, mikopo, Fuliza na ada za benki';
+
+  @override
+  String get morePlanningDesc => 'Bili za mara kwa mara, akiba na uchambuzi';
+
+  @override
+  String get moreOrganizeDesc => 'Kategoria na nambari za paybill/till';
+
+  @override
+  String get moreAppDesc => 'Vikumbusho, nakala salama, mipangilio na mwongozo';
+
+  @override
+  String get moreExpandAll => 'Fungua zote';
+
+  @override
+  String get moreFoldAll => 'Kunja zote';
 }

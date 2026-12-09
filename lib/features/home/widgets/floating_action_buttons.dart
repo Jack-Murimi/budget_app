@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,7 @@ import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/utils/date_formatter.dart';
 import '../../add_transaction/screens/add_transaction_screen.dart';
+import '../../settings/daily_reminder_provider.dart';
 import '../../transactions/models/mpesa_parse_result.dart';
 import '../../transactions/services/mpesa_parser.dart';
 import '../../transactions/services/mpesa_result_handler.dart';
@@ -122,21 +124,24 @@ Future<void> _openBatchPasteFlow(
   final l10n = context.l10n;
   if (summary.totalImported == 0) {
     _showMpesaToast(context, l10n.batchImportNothingNew);
-  } else if (summary.skippedDuplicates > 0) {
-    _showMpesaToast(
-      context,
-      l10n.batchImportSuccessWithSkipped(
-        summary.totalImported,
-        summary.skippedDuplicates,
-      ),
-      color: Theme.of(context).colorScheme.primary,
-    );
   } else {
-    _showMpesaToast(
-      context,
-      l10n.batchImportSuccess(summary.totalImported),
-      color: Theme.of(context).colorScheme.primary,
-    );
+    unawaited(syncDailyReminderNow(ref, l10n));
+    if (summary.skippedDuplicates > 0) {
+      _showMpesaToast(
+        context,
+        l10n.batchImportSuccessWithSkipped(
+          summary.totalImported,
+          summary.skippedDuplicates,
+        ),
+        color: Theme.of(context).colorScheme.primary,
+      );
+    } else {
+      _showMpesaToast(
+        context,
+        l10n.batchImportSuccess(summary.totalImported),
+        color: Theme.of(context).colorScheme.primary,
+      );
+    }
   }
 }
 

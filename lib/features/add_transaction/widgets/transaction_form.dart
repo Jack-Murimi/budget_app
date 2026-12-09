@@ -19,6 +19,7 @@ import '../../categories/providers/category_providers.dart';
 import '../../categories/widgets/category_picker.dart';
 import '../../debts/providers/debt_providers.dart';
 import '../../fuliza/providers/fuliza_providers.dart';
+import '../../settings/daily_reminder_provider.dart';
 import '../../transactions/models/header_suggestion.dart';
 import '../../transactions/models/mpesa_parse_result.dart';
 import '../../transactions/models/transaction_model.dart';
@@ -730,6 +731,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
     if (!_isSplitMode) {
       _learnPayee();
     }
+    unawaited(syncDailyReminderNow(ref, l10n));
     HapticFeedback.lightImpact();
     await _showPostSaveFeedback(
       beforeBudgets: beforeBudgets,
