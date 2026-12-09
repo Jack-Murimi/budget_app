@@ -2969,4 +2969,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trySampleMpesaSms => 'Try sample M-Pesa SMS';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get thisMonthSuffix => 'this month';
 }

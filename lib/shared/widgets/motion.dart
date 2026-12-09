@@ -154,6 +154,7 @@ class AnimatedProgressBar extends StatelessWidget {
   final double value;
   final Color? color;
   final Color? backgroundColor;
+  final Gradient? gradient;
   final double minHeight;
   final BorderRadius? borderRadius;
 
@@ -162,6 +163,7 @@ class AnimatedProgressBar extends StatelessWidget {
     required this.value,
     this.color,
     this.backgroundColor,
+    this.gradient,
     this.minHeight = 8,
     this.borderRadius,
   });
@@ -174,15 +176,40 @@ class AnimatedProgressBar extends StatelessWidget {
     final trackColor = backgroundColor ?? cs.surfaceContainerHighest;
     final radius = borderRadius ?? BorderRadius.circular(minHeight);
 
-    Widget buildBar(double v) => ClipRRect(
+    Widget buildBar(double v) {
+      if (gradient != null) {
+        return ClipRRect(
           borderRadius: radius,
-          child: LinearProgressIndicator(
-            value: v,
-            minHeight: minHeight,
-            backgroundColor: trackColor,
-            valueColor: AlwaysStoppedAnimation<Color>(barColor),
+          child: Container(
+            height: minHeight,
+            width: double.infinity,
+            color: trackColor,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: v,
+                heightFactor: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: gradient,
+                    borderRadius: radius,
+                  ),
+                ),
+              ),
+            ),
           ),
         );
+      }
+      return ClipRRect(
+        borderRadius: radius,
+        child: LinearProgressIndicator(
+          value: v,
+          minHeight: minHeight,
+          backgroundColor: trackColor,
+          valueColor: AlwaysStoppedAnimation<Color>(barColor),
+        ),
+      );
+    }
 
     if (Motion.reduced(context)) return buildBar(clamped);
 

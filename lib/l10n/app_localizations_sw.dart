@@ -2985,4 +2985,16 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get trySampleMpesaSms => 'Jaribu mfano wa SMS ya M-Pesa';
+
+  @override
+  String get greetingMorning => 'Habari za asubuhi';
+
+  @override
+  String get greetingAfternoon => 'Habari za mchana';
+
+  @override
+  String get greetingEvening => 'Habari za jioni';
+
+  @override
+  String get thisMonthSuffix => 'mwezi huu';
 }

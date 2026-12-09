@@ -1097,5 +1097,9 @@
   "goalTemplateEmergency": "Emergency Fund",
   "goalTemplateChama": "Chama / SACCO",
   "goalTemplateLand": "Land / Plot",
-  "trySampleMpesaSms": "Try sample M-Pesa SMS"
+  "trySampleMpesaSms": "Try sample M-Pesa SMS",
+  "greetingMorning": "Good morning",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "thisMonthSuffix": "this month"
 }

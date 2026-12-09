@@ -855,5 +855,9 @@
   "goalTemplateEmergency": "Mfuko wa Dharura",
   "goalTemplateChama": "Chama / SACCO",
   "goalTemplateLand": "Shamba / Kiwanja",
-  "trySampleMpesaSms": "Jaribu mfano wa SMS ya M-Pesa"
+  "trySampleMpesaSms": "Jaribu mfano wa SMS ya M-Pesa",
+  "greetingMorning": "Habari za asubuhi",
+  "greetingAfternoon": "Habari za mchana",
+  "greetingEvening": "Habari za jioni",
+  "thisMonthSuffix": "mwezi huu"
 }

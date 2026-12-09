@@ -163,4 +163,71 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(Duration.zero);
   });
+
+  testWidgets(
+      'HomeScreen shows Accounts header with See all and masks all Home cards when Discreet Mode is toggled',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await db.customStatement('PRAGMA foreign_keys = ON');
+    addTearDown(db.close);
+
+    final accounts = await db.select(db.accounts).get();
+    final mpesaId = accounts.firstWhere((a) => a.type == 'mpesa').id;
+    final catId = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Food'),
+        );
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Lunch',
+            amount: 1200.0,
+            type: const Value('expense'),
+            categoryId: Value(catId),
+            accountId: Value(mpesaId),
+            transactionDate: DateTime.now(),
+          ),
+        );
+
+    final container = ProviderContainer(
+      overrides: [
+        dbProvider.overrideWithValue(db),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Accounts'), findsOneWidget);
+    expect(find.text('See all'), findsAtLeastNWidgets(2));
+    expect(find.text('Ksh 1,200 (100.0%)'), findsOneWidget);
+
+    // Toggle Discreet Mode via AppBar eye icon
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ksh •••••'), findsWidgets);
+    expect(find.text('Ksh ••••• (100.0%)'), findsOneWidget);
+    expect(find.text('KES -1,200.00'), findsNothing);
+    expect(find.text('Ksh 1,200 (100.0%)'), findsNothing);
+
+    // Disable Discreet Mode and verify Accounts 'See all' opens AccountsScreen
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+    await tester.pumpAndSettle();
+    final accountsSeeAll = find.text('See all').first;
+    await tester.ensureVisible(accountsSeeAll);
+    await tester.tap(accountsSeeAll);
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountsScreen), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(Duration.zero);
+  });
 }

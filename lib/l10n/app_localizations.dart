@@ -5108,6 +5108,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try sample M-Pesa SMS'**
   String get trySampleMpesaSms;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @thisMonthSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'this month'**
+  String get thisMonthSuffix;
 }
 
 class _AppLocalizationsDelegate

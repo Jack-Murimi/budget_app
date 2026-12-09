@@ -8,8 +8,10 @@ import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/providers/discreet_mode_provider.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/color_utils.dart';
+import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../categories/providers/category_providers.dart';
@@ -127,12 +129,14 @@ class _CategoryPieChartSectionState
     final categoriesAsync = ref.watch(categoriesStreamProvider);
     final accountCurrencies = ref.watch(accountCurrencyMapProvider);
     final exchangeRates = ref.watch(exchangeRateMapProvider);
+    final discreet = ref.watch(discreetModeProvider);
 
     return categoriesAsync.when(
       skipLoadingOnReload: true, // no flicker when the stream re-emits
       data: (categories) => _buildCard(
         context,
         _buildSlices(categories, l10n, accountCurrencies, exchangeRates),
+        discreet: discreet,
       ),
       loading: () =>
           const SizedBox(height: 220), // reserve space, no layout jump
@@ -140,7 +144,11 @@ class _CategoryPieChartSectionState
     );
   }
 
-  Widget _buildCard(BuildContext context, List<_Slice> slices) {
+  Widget _buildCard(
+    BuildContext context,
+    List<_Slice> slices, {
+    bool discreet = false,
+  }) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final total = slices.fold<double>(0, (s, e) => s + e.value);
@@ -193,10 +201,24 @@ class _CategoryPieChartSectionState
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      _buildChart(theme, slices, total, selected, chartSize),
+                      _buildChart(
+                        theme,
+                        slices,
+                        total,
+                        selected,
+                        chartSize,
+                        discreet: discreet,
+                      ),
                       const SizedBox(width: 14),
                       Expanded(
-                          child: _buildLegend(theme, slices, total, selected)),
+                        child: _buildLegend(
+                          theme,
+                          slices,
+                          total,
+                          selected,
+                          discreet: discreet,
+                        ),
+                      ),
                     ],
                   );
                 },
@@ -207,8 +229,14 @@ class _CategoryPieChartSectionState
     );
   }
 
-  Widget _buildChart(ThemeData theme, List<_Slice> slices, double total,
-      int? selected, double size) {
+  Widget _buildChart(
+    ThemeData theme,
+    List<_Slice> slices,
+    double total,
+    int? selected,
+    double size, {
+    bool discreet = false,
+  }) {
     final l10n = context.l10n;
     final reduced = Motion.reduced(context);
     final scale = size / 160;
@@ -305,7 +333,12 @@ class _CategoryPieChartSectionState
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _money.format(centerValue),
+                          discreet
+                              ? CurrencyFormatter.formatAmount(
+                                  centerValue,
+                                  hidden: true,
+                                )
+                              : _money.format(centerValue),
                           style: theme.textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -324,7 +357,12 @@ class _CategoryPieChartSectionState
   }
 
   Widget _buildLegend(
-      ThemeData theme, List<_Slice> slices, double total, int? selected) {
+    ThemeData theme,
+    List<_Slice> slices,
+    double total,
+    int? selected, {
+    bool discreet = false,
+  }) {
     final reduced = Motion.reduced(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -371,7 +409,7 @@ class _CategoryPieChartSectionState
                           s.label,
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                                isSelected ? FontWeight.w700 : FontWeight.w600,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -380,7 +418,9 @@ class _CategoryPieChartSectionState
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Ksh ${_money.format(s.value)} (${pct.toStringAsFixed(1)}%)',
+                            discreet
+                                ? '${CurrencyFormatter.formatAmount(s.value, hidden: true)} (${pct.toStringAsFixed(1)}%)'
+                                : 'Ksh ${_money.format(s.value)} (${pct.toStringAsFixed(1)}%)',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                               fontFeatures: const [

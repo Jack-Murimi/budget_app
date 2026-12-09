@@ -72,6 +72,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  String _greeting(AppLocalizations l10n) {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return l10n.greetingMorning;
+    if (hour < 17) return l10n.greetingAfternoon;
+    return l10n.greetingEvening;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -102,7 +109,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               width: 32,
             ),
             const SizedBox(width: 10),
-            Text(l10n.appTitle),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.appTitle,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  Text(
+                    _greeting(l10n),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
         actions: [
@@ -340,6 +369,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               : budget.progress >= 0.75
                                   ? theme.colorScheme.tertiary
                                   : theme.colorScheme.primary;
+                          final barGradient = budget.isOverBudget
+                              ? LinearGradient(
+                                  colors: [
+                                    theme.colorScheme.tertiary,
+                                    theme.colorScheme.error,
+                                  ],
+                                )
+                              : budget.progress >= 0.65
+                                  ? LinearGradient(
+                                      colors: [
+                                        theme.colorScheme.primary,
+                                        theme.colorScheme.tertiary,
+                                      ],
+                                    )
+                                  : LinearGradient(
+                                      colors: [
+                                        theme.colorScheme.primary,
+                                        Color.lerp(
+                                          theme.colorScheme.primary,
+                                          theme.colorScheme.tertiary,
+                                          0.35,
+                                        )!,
+                                      ],
+                                    );
                           return FadeSlideIn(
                             index: 2,
                             child: Padding(
@@ -394,19 +447,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           ],
                                         ),
                                         const SizedBox(height: 10),
-                                        Text(
-                                          l10n.budgetProgressSummary(
-                                            budget.spent.toStringAsFixed(0),
-                                            budget.amount.toStringAsFixed(0),
-                                            budget.percentage
-                                                .toStringAsFixed(0),
-                                          ),
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                            color: theme
-                                                .colorScheme.onSurfaceVariant,
-                                            fontFeatures: const [
-                                              FontFeature.tabularFigures()
+                                        Text.rich(
+                                          TextSpan(
+                                            children: [
+                                              TextSpan(
+                                                text: CurrencyFormatter
+                                                    .formatAmount(
+                                                  budget.spent,
+                                                  hidden: discreet,
+                                                ),
+                                                style: theme
+                                                    .textTheme.bodyMedium
+                                                    ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontFeatures: const [
+                                                    FontFeature
+                                                        .tabularFigures()
+                                                  ],
+                                                ),
+                                              ),
+                                              TextSpan(
+                                                text:
+                                                    ' / ${CurrencyFormatter.formatAmount(budget.amount, hidden: discreet)} (${budget.percentage.toStringAsFixed(1)}%)',
+                                                style: theme
+                                                    .textTheme.bodyMedium
+                                                    ?.copyWith(
+                                                  color: theme.colorScheme
+                                                      .onSurfaceVariant,
+                                                  fontFeatures: const [
+                                                    FontFeature
+                                                        .tabularFigures()
+                                                  ],
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -414,6 +487,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         AnimatedProgressBar(
                                           value: budget.progress,
                                           color: statusColor,
+                                          gradient: barGradient,
                                           minHeight: 8,
                                         ),
                                         const SizedBox(height: 8),
@@ -524,7 +598,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
-                                            '${CurrencyFormatter.format(budget.spent)} / ${CurrencyFormatter.format(budget.amount)}',
+                                            '${CurrencyFormatter.formatAmount(budget.spent, hidden: discreet)} / ${CurrencyFormatter.formatAmount(budget.amount, hidden: discreet)}',
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
                                               color: theme.colorScheme
@@ -572,69 +646,111 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 child: Padding(
                                   padding:
                                       const EdgeInsets.fromLTRB(0, 10, 0, 10),
-                                  child: SingleChildScrollView(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 16),
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      children: accounts.map((a) {
-                                        final isDefault = a.isDefault;
-                                        final accountColor = parseHexColor(
-                                          a.colorHex,
-                                          fallback: theme.colorScheme.primary,
-                                        );
-                                        return Padding(
-                                          padding:
-                                              const EdgeInsets.only(right: 10),
-                                          child: Pressable(
-                                            haptic: true,
-                                            onTap: () => Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    AccountDetailScreen(
-                                                        account: a),
-                                              ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                            16, 0, 8, 8),
+                                        child: Row(
+                                          children: [
+                                            Text(
+                                              l10n.moreAccounts,
+                                              style:
+                                                  theme.textTheme.titleMedium,
                                             ),
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: 14,
-                                                      vertical: 11),
-                                              decoration: BoxDecoration(
-                                                color: isDefault
-                                                    ? accountColor.withValues(
-                                                        alpha: 0.16)
-                                                    : theme.colorScheme
-                                                        .surfaceContainerLow,
-                                                borderRadius:
-                                                    BorderRadius.circular(16),
-                                                border: Border.all(
-                                                  color: isDefault
-                                                      ? accountColor.withValues(
-                                                          alpha: 0.65)
-                                                      : theme.colorScheme
-                                                          .outlineVariant
-                                                          .withValues(
-                                                              alpha: 0.7),
-                                                  width: isDefault ? 1.25 : 1,
+                                            const Spacer(),
+                                            TextButton(
+                                              onPressed: () => Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const AccountsScreen(),
                                                 ),
                                               ),
                                               child: Row(
+                                                mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  AccountBrandBadge.fromAccount(
-                                                    a,
-                                                    size: 28,
-                                                    borderRadius: 8,
+                                                  Text(l10n.seeAll),
+                                                  const SizedBox(width: 2),
+                                                  const Icon(
+                                                    Icons.chevron_right_rounded,
+                                                    size: 18,
                                                   ),
-                                                  const SizedBox(width: 10),
-                                                  Column(
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      SingleChildScrollView(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16),
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          children: accounts.map((a) {
+                                            final isDefault = a.isDefault;
+                                            final accountColor = parseHexColor(
+                                              a.colorHex,
+                                              fallback:
+                                                  theme.colorScheme.primary,
+                                            );
+                                            return Padding(
+                                              padding: const EdgeInsets.only(
+                                                  right: 10),
+                                              child: Pressable(
+                                                haptic: true,
+                                                onTap: () => Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        AccountDetailScreen(
+                                                            account: a),
+                                                  ),
+                                                ),
+                                                child: Container(
+                                                  width: 138,
+                                                  padding:
+                                                      const EdgeInsets.all(14),
+                                                  decoration: BoxDecoration(
+                                                    color: isDefault
+                                                        ? accountColor
+                                                            .withValues(
+                                                                alpha: 0.14)
+                                                        : theme.colorScheme
+                                                            .surfaceContainerLow,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            18),
+                                                    border: Border.all(
+                                                      color: isDefault
+                                                          ? accountColor
+                                                              .withValues(
+                                                                  alpha: 0.55)
+                                                          : theme.colorScheme
+                                                              .outlineVariant
+                                                              .withValues(
+                                                                  alpha: 0.65),
+                                                      width:
+                                                          isDefault ? 1.25 : 1,
+                                                    ),
+                                                  ),
+                                                  child: Column(
                                                     crossAxisAlignment:
                                                         CrossAxisAlignment
                                                             .start,
                                                     mainAxisSize:
                                                         MainAxisSize.min,
                                                     children: [
+                                                      AccountBrandBadge
+                                                          .fromAccount(
+                                                        a,
+                                                        size: 32,
+                                                        borderRadius: 9,
+                                                      ),
+                                                      const SizedBox(
+                                                          height: 12),
                                                       Text(
                                                         a.name,
                                                         style: theme.textTheme
@@ -650,10 +766,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                         overflow: TextOverflow
                                                             .ellipsis,
                                                       ),
-                                                      const SizedBox(height: 1),
+                                                      const SizedBox(height: 2),
                                                       Text(
-                                                        CurrencyFormatter.format(
+                                                        CurrencyFormatter
+                                                            .formatAmount(
                                                           a.balance,
+                                                          hidden: discreet,
                                                           currency: a.currency,
                                                         ),
                                                         style: theme.textTheme
@@ -666,16 +784,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                                 .tabularFigures()
                                                           ],
                                                         ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
                                                       ),
                                                     ],
                                                   ),
-                                                ],
+                                                ),
                                               ),
-                                            ),
-                                          ),
-                                        );
-                                      }).toList(),
-                                    ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
