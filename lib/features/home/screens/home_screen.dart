@@ -159,6 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(accountsWithBalanceProvider);
           ref.invalidate(allAccountsWithBalanceProvider);
           ref.invalidate(exchangeRatesProvider);
+          ref.invalidate(budgetsDashboardProvider);
         },
         child: CustomScrollView(
           slivers: [
@@ -360,23 +361,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Consumer(
                     builder: (context, ref, _) {
                       final theme = Theme.of(context);
-                      final budgetAsync = ref.watch(overallBudgetProvider);
-                      return budgetAsync.when(
-                        data: (budget) {
-                          if (budget == null) return const SizedBox.shrink();
-                          final statusColor = budget.isOverBudget
+                      final overviewAsync =
+                          ref.watch(overallBudgetOverviewProvider);
+                      return overviewAsync.when(
+                        data: (overview) {
+                          if (overview == null) return const SizedBox.shrink();
+                          final synthetic =
+                              overview.toSyntheticBudgetWithProgress();
+                          final statusColor = overview.isOverBudget
                               ? theme.colorScheme.error
-                              : budget.progress >= 0.75
+                              : overview.progress >= 0.75
                                   ? theme.colorScheme.tertiary
                                   : theme.colorScheme.primary;
-                          final barGradient = budget.isOverBudget
+                          final barGradient = overview.isOverBudget
                               ? LinearGradient(
                                   colors: [
                                     theme.colorScheme.tertiary,
                                     theme.colorScheme.error,
                                   ],
                                 )
-                              : budget.progress >= 0.65
+                              : overview.progress >= 0.65
                                   ? LinearGradient(
                                       colors: [
                                         theme.colorScheme.primary,
@@ -438,6 +442,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                     theme.textTheme.titleSmall,
                                               ),
                                             ),
+                                            if (!overview.hasManualOverall)
+                                              Container(
+                                                margin: const EdgeInsets.only(
+                                                    right: 4),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: theme.colorScheme
+                                                      .surfaceContainerHighest,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          999),
+                                                ),
+                                                child: Text(
+                                                  l10n.budgetCountLabel(
+                                                      overview.budgetCount),
+                                                  style: theme
+                                                      .textTheme.labelSmall
+                                                      ?.copyWith(
+                                                    color: theme.colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ),
                                             Icon(
                                               Icons.chevron_right_rounded,
                                               size: 20,
@@ -453,7 +483,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               TextSpan(
                                                 text: CurrencyFormatter
                                                     .formatAmount(
-                                                  budget.spent,
+                                                  overview.effectiveSpent,
                                                   hidden: discreet,
                                                 ),
                                                 style: theme
@@ -468,7 +498,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               ),
                                               TextSpan(
                                                 text:
-                                                    ' / ${CurrencyFormatter.formatAmount(budget.amount, hidden: discreet)} (${budget.percentage.toStringAsFixed(1)}%)',
+                                                    ' / ${CurrencyFormatter.formatAmount(overview.effectiveLimit, hidden: discreet)} (${overview.percentage.toStringAsFixed(1)}%)',
                                                 style: theme
                                                     .textTheme.bodyMedium
                                                     ?.copyWith(
@@ -485,16 +515,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                         const SizedBox(height: 10),
                                         AnimatedProgressBar(
-                                          value: budget.progress,
+                                          value: overview.progress,
                                           color: statusColor,
                                           gradient: barGradient,
                                           minHeight: 8,
                                         ),
-                                        const SizedBox(height: 8),
-                                        BudgetPacingBadge(
-                                          budget: budget,
-                                          showDayProgress: true,
-                                        ),
+                                        if (synthetic != null) ...[
+                                          const SizedBox(height: 8),
+                                          BudgetPacingBadge(
+                                            budget: synthetic,
+                                            showDayProgress: true,
+                                            hidden: discreet,
+                                          ),
+                                        ],
+                                        if (overview.isOverAllocated) ...[
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            children: [
+                                              Icon(
+                                                Icons.warning_amber_rounded,
+                                                size: 15,
+                                                color:
+                                                    theme.colorScheme.error,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Text(
+                                                  l10n.budgetsOverAllocatedBy(
+                                                    CurrencyFormatter
+                                                        .formatAmount(
+                                                      overview
+                                                          .overAllocatedAmount,
+                                                      hidden: discreet,
+                                                    ),
+                                                  ),
+                                                  style: theme
+                                                      .textTheme.labelSmall
+                                                      ?.copyWith(
+                                                    color:
+                                                        theme.colorScheme.error,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontFeatures: const [
+                                                      FontFeature
+                                                          .tabularFigures()
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ] else if (!overview.hasManualOverall &&
+                                            overview.unbudgetedSpentCents >
+                                                0) ...[
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            l10n.budgetsUnbudgetedExtra(
+                                              CurrencyFormatter.formatAmount(
+                                                overview.unbudgetedSpent,
+                                                hidden: discreet,
+                                              ),
+                                            ),
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              color: theme.colorScheme
+                                                  .onSurfaceVariant,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures()
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -619,7 +709,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                             minHeight: 6,
                                           ),
                                           const SizedBox(height: 8),
-                                          BudgetPacingBadge(budget: budget),
+                                          BudgetPacingBadge(
+                                            budget: budget,
+                                            hidden: discreet,
+                                          ),
                                         ],
                                       ),
                                     ),

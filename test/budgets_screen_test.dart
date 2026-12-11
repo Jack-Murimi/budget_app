@@ -5,7 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:budget_app/core/database/app_database.dart';
 import 'package:budget_app/features/budgets/models/budget_model.dart';
+import 'package:budget_app/features/budgets/repositories/budget_repository.dart';
 import 'package:budget_app/features/budgets/screens/budget_detail_screen.dart';
+import 'package:budget_app/features/budgets/widgets/budget_pacing_badge.dart';
+import 'package:budget_app/features/transactions/providers/transaction_providers.dart';
 import 'package:budget_app/main.dart';
 import 'package:budget_app/features/budgets/screens/budgets_screen.dart';
 import 'package:budget_app/shared/theme/app_theme.dart';
@@ -382,5 +385,247 @@ void main() {
     expect(find.widgetWithText(Chip, 'Miscellaneous'), findsOneWidget);
     expect(find.text('Bought friend lunch'), findsOneWidget);
     expect(find.text('Random gadget'), findsOneWidget);
+  });
+
+  testWidgets(
+      'BudgetsScreen renders newly created budget immediately even when recentTransactionsProvider is active, and switches from Archived to Active',
+      (tester) async {
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    addTearDown(container.dispose);
+
+    // Pre-seed an archived budget so we can test creating while on Archived view
+    await db.into(db.budgets).insert(
+          BudgetsCompanion.insert(
+            name: 'Old Archived',
+            amount: 3000.0,
+            startDate: DateTime.now(),
+            isArchived: const Value(true),
+          ),
+        );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Consumer(
+            builder: (context, ref, _) {
+              // Simulates HomeScreen keeping TransactionRepository.watchRecent() alive
+              ref.watch(recentTransactionsProvider);
+              return const BudgetsScreen();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Switch to Archived view first
+    await tester.tap(find.byTooltip('Show archived'));
+    await tester.pumpAndSettle();
+    expect(find.text('Old Archived'), findsOneWidget);
+
+    // Create a brand new budget via FAB without any manual refresh
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name *'),
+      'Instant Groceries',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Amount (KES) *'),
+      '6500',
+    );
+    await tester.tap(find.text('Categories'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    // Should automatically switch back to Active and display immediately!
+    expect(find.text('Instant Groceries'), findsOneWidget);
+    expect(find.text('Old Archived'), findsNothing);
+    // Regression check: only 1 BudgetPacingBadge on the category card (plus 1 on overview = 2 total, NOT 3!)
+    expect(find.byType(BudgetPacingBadge), findsNWidgets(2));
+  });
+
+  testWidgets(
+      'BudgetsScreen groups Monthly/Weekly/Custom without overflow and displays auto-overall & over-allocation reconciliation',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    addTearDown(container.dispose);
+    final repo = BudgetRepository(db);
+    final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month, 1);
+
+    final food = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Food Test'),
+        );
+    final travel = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Travel Test'),
+        );
+
+    await repo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Food Budget',
+        amount: 4000.0,
+        period: const Value('monthly'),
+        startDate: monthStart,
+      ),
+      categoryIds: [food],
+    );
+    await repo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Travel Budget',
+        amount: 6000.0,
+        period: const Value('monthly'),
+        startDate: monthStart,
+      ),
+      categoryIds: [travel],
+    );
+    await repo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Weekly Coffee',
+        amount: 1000.0,
+        period: const Value('weekly'),
+        startDate: now,
+      ),
+      categoryIds: [food],
+    );
+    await repo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Holiday Custom',
+        amount: 5000.0,
+        period: const Value('custom'),
+        startDate: now,
+        endDate: Value(now.add(const Duration(days: 5))),
+      ),
+      categoryIds: [travel],
+    );
+
+    await pumpBudgetsScreen(tester, container);
+
+    // Auto-computed Monthly Overall sums 4000 + 6000 = 10,000.00
+    expect(find.text('Monthly Overall'), findsOneWidget);
+    expect(find.text('KES 10,000.00'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Weekly Overall'), 250);
+    expect(find.text('Weekly Overall'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Holiday Custom'), 250);
+    expect(find.text('Holiday Custom'), findsOneWidget);
+
+    // Scroll back to top before inserting overall cap
+    await tester.scrollUntilVisible(find.text('Monthly Overall'), -250);
+
+    // Insert a manual monthly overall cap lower than 10,000 (8,000) -> live reconciliation warning!
+    await repo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Overall',
+        amount: 8000.0,
+        period: const Value('monthly'),
+        startDate: monthStart,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Allocated KES 10,000.00 across 2 budgets'), findsOneWidget);
+    expect(
+      find.text('Category budgets exceed overall cap by KES 2,000.00'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('BudgetFormDialog validates inline errors and preserves decimal category caps',
+      (tester) async {
+    final container =
+        ProviderContainer(overrides: [dbProvider.overrideWithValue(db)]);
+    addTearDown(container.dispose);
+
+    final cats = await db.select(db.categories).get();
+    final expenseCats =
+        cats.where((c) => c.transactionType == 'expense').take(2).toList();
+    final catA = expenseCats[0];
+    final catB = expenseCats[1];
+
+    final repo = BudgetRepository(db);
+    final id = await repo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Decimal Caps',
+        amount: 5000.50,
+        startDate: DateTime.now(),
+      ),
+      categoryIds: [catA.id, catB.id],
+      categoryCaps: {catA.id: 1500.50},
+    );
+
+    final initial =
+        (await repo.watchBudgetsWithProgress().first).firstWhere((b) => b.id == id);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () => showDialog<BudgetFormResult>(
+                  context: ctx,
+                  builder: (_) => BudgetFormDialog(
+                    existing: initial,
+                    initialCategories: initial.categories,
+                  ),
+                ),
+                child: const Text('Open Form'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open Form'));
+    await tester.pumpAndSettle();
+
+    // Base amount displays '5000.50' cleanly (not '5000.5' or truncated)
+    expect(find.widgetWithText(TextField, '5000.50'), findsOneWidget);
+
+    // Invalid empty name shows inline error without closing dialog
+    await tester.enterText(find.widgetWithText(TextField, 'Name *'), '   ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name is required'), findsOneWidget);
+    expect(find.byType(BudgetFormDialog), findsOneWidget);
+
+    // Invalid non-finite / zero amount shows inline error
+    await tester.enterText(find.widgetWithText(TextField, 'Name *'), 'Decimal Caps');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Amount (KES) *'),
+      'Infinity',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid amount'), findsOneWidget);
+
+    // Open cap editor for catA -> preserves '1500.50' instead of truncating to '1501'
+    await tester.tap(find.textContaining(catA.name).first);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '1500.50'), findsOneWidget);
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
   });
 }

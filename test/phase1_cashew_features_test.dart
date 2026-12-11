@@ -2,6 +2,7 @@ import 'package:budget_app/core/database/app_database.dart';
 import 'package:budget_app/features/budgets/models/budget_model.dart';
 import 'package:budget_app/features/budgets/repositories/budget_repository.dart';
 import 'package:budget_app/features/budgets/utils/budget_pacing_helper.dart';
+import 'package:budget_app/features/budgets/utils/budget_period_helper.dart';
 import 'package:budget_app/features/recurring/models/recurring_model.dart';
 import 'package:budget_app/features/transactions/models/calendar_day_summary.dart';
 import 'package:budget_app/features/transactions/models/transaction_model.dart';
@@ -59,6 +60,60 @@ void main() {
       );
       expect(summary.status, BudgetPaceStatus.overBudget);
       expect(summary.safeDailyCents, 0);
+    });
+
+    test('handles upcoming, ended, and single-day custom budgets cleanly', () {
+      final upcomingBudget = Budget(
+        id: 2,
+        name: 'December Trip',
+        amount: 10000.0,
+        period: 'custom',
+        categoryId: null,
+        startDate: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 29),
+        rollover: false,
+        isArchived: false,
+        createdAt: DateTime(2026, 12, 1),
+      );
+      final bp = BudgetWithProgress(budget: upcomingBudget, spent: 0.0);
+
+      final beforeStart = DateTime(2026, 12, 15);
+      expect(BudgetPeriodHelper.isUpcoming(upcomingBudget, now: beforeStart),
+          isTrue);
+      expect(BudgetPeriodHelper.daysUntilStart(upcomingBudget, now: beforeStart),
+          5);
+      expect(BudgetPeriodHelper.totalDays(upcomingBudget, now: beforeStart), 10);
+      expect(
+          BudgetPeriodHelper.daysRemaining(upcomingBudget, now: beforeStart), 10);
+
+      final upcomingSummary =
+          BudgetPacingHelper.evaluate(bp, now: beforeStart);
+      expect(upcomingSummary.status, BudgetPaceStatus.upcoming);
+      expect(upcomingSummary.elapsedDays, 0);
+      expect(upcomingSummary.remainingDays, 10);
+      expect(upcomingSummary.daysUntilStart, 5);
+      expect(upcomingSummary.safeDailyCents, 1000000 ~/ 10);
+
+      final afterEnd = DateTime(2026, 12, 30);
+      expect(BudgetPeriodHelper.isEnded(upcomingBudget, now: afterEnd), isTrue);
+      expect(BudgetPeriodHelper.daysRemaining(upcomingBudget, now: afterEnd), 0);
+      expect(
+        BudgetPacingHelper.evaluate(bp, now: afterEnd).status,
+        BudgetPaceStatus.ended,
+      );
+
+      final singleDay = upcomingBudget.copyWith(
+        startDate: DateTime(2026, 12, 25),
+        endDate: Value(DateTime(2026, 12, 25)),
+      );
+      expect(
+        BudgetPeriodHelper.totalDays(singleDay, now: DateTime(2026, 12, 25)),
+        1,
+      );
+      expect(
+        BudgetPeriodHelper.daysRemaining(singleDay, now: DateTime(2026, 12, 25)),
+        1,
+      );
     });
   });
 

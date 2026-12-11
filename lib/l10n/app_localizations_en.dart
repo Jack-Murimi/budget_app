@@ -3094,4 +3094,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moreFoldAll => 'Fold all';
+
+  @override
+  String budgetCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count budgets',
+      one: '1 budget',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetsSpentLabel => 'Spent';
+
+  @override
+  String get budgetsBudgetedLabel => 'Budgeted';
+
+  @override
+  String budgetsAllocatedAcross(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count budgets',
+      one: '1 budget',
+    );
+    return 'Allocated $amount across $_temp0';
+  }
+
+  @override
+  String budgetsUnallocatedAmount(String amount) {
+    return '$amount unallocated';
+  }
+
+  @override
+  String get budgetsFullyAllocated => 'Fully allocated';
+
+  @override
+  String budgetsOverAllocatedBy(String amount) {
+    return 'Category budgets exceed overall cap by $amount';
+  }
+
+  @override
+  String budgetsIncludesUnbudgeted(String unbudgeted, String total) {
+    return 'Includes $unbudgeted outside budgets · Total spent: $total';
+  }
+
+  @override
+  String budgetsUnbudgetedExtra(String amount) {
+    return '+ $amount outside category budgets';
+  }
+
+  @override
+  String get budgetsOverlappingCategoriesHint =>
+      'Shared categories counted once in total spent';
+
+  @override
+  String periodOverallTitle(String period) {
+    return '$period Overall';
+  }
+
+  @override
+  String get customBudgetsSummary => 'Custom Budgets Summary';
+
+  @override
+  String budgetStartsInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Starts in $days days',
+      one: 'Starts in 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetEndedBadge => 'Ended';
+
+  @override
+  String budgetSplitContribution(String total) {
+    return 'Split share of $total';
+  }
+
+  @override
+  String budgetExistingOverallHint(String period) {
+    return 'You already have an active $period overall budget — totals will combine both.';
+  }
+
+  @override
+  String budgetCapsExceedTotalWarning(String capsTotal, String budgetTotal) {
+    return 'Category caps ($capsTotal) exceed total budget ($budgetTotal).';
+  }
+
+  @override
+  String get budgetEndBeforeStartError =>
+      'End date cannot be before start date';
+
+  @override
+  String budgetExceededByLabel(String amount) {
+    return 'Exceeded by $amount';
+  }
+
+  @override
+  String get budgetOverallTag => 'Overall';
 }

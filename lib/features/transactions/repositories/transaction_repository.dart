@@ -37,13 +37,8 @@ class TransactionRepository {
     return [for (final s in rows) s.toModel()];
   }
 
-  Stream<List<TransactionModel>> watchRecent({int limit = 50}) => db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {db.transactions, db.transactionSplits},
-      )
-      .watch()
-      .asyncMap((_) async {
+  Stream<List<TransactionModel>> watchRecent({int limit = 50}) =>
+      db.watchTables({db.transactions, db.transactionSplits}, () async {
         final rows = await (db.select(db.transactions)
               ..orderBy([(t) => OrderingTerm.desc(t.transactionDate)])
               ..limit(limit))
@@ -57,13 +52,7 @@ class TransactionRepository {
   }) {
     final start = DateTime(year, month, 1);
     final end = DateTime(year, month + 1, 1);
-    return db
-        .customSelect(
-          'SELECT 1',
-          readsFrom: {db.transactions, db.transactionSplits},
-        )
-        .watch()
-        .asyncMap((_) async {
+    return db.watchTables({db.transactions, db.transactionSplits}, () async {
       final rows = await (db.select(db.transactions)
             ..where((t) =>
                 t.transactionDate.isBiggerOrEqualValue(start) &
@@ -397,13 +386,8 @@ class TransactionRepository {
     });
   }
 
-  Stream<List<TransactionModel>> watchAll() => db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {db.transactions, db.transactionSplits},
-      )
-      .watch()
-      .asyncMap((_) async {
+  Stream<List<TransactionModel>> watchAll() =>
+      db.watchTables({db.transactions, db.transactionSplits}, () async {
         final rows = await (db.select(db.transactions)
               ..orderBy([(t) => OrderingTerm.desc(t.transactionDate)]))
             .get();

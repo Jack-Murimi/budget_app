@@ -5342,6 +5342,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fold all'**
   String get moreFoldAll;
+
+  /// No description provided for @budgetCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 budget} other{{count} budgets}}'**
+  String budgetCountLabel(int count);
+
+  /// No description provided for @budgetsSpentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get budgetsSpentLabel;
+
+  /// No description provided for @budgetsBudgetedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Budgeted'**
+  String get budgetsBudgetedLabel;
+
+  /// No description provided for @budgetsAllocatedAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Allocated {amount} across {count, plural, =1{1 budget} other{{count} budgets}}'**
+  String budgetsAllocatedAcross(String amount, int count);
+
+  /// No description provided for @budgetsUnallocatedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} unallocated'**
+  String budgetsUnallocatedAmount(String amount);
+
+  /// No description provided for @budgetsFullyAllocated.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully allocated'**
+  String get budgetsFullyAllocated;
+
+  /// No description provided for @budgetsOverAllocatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Category budgets exceed overall cap by {amount}'**
+  String budgetsOverAllocatedBy(String amount);
+
+  /// No description provided for @budgetsIncludesUnbudgeted.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes {unbudgeted} outside budgets · Total spent: {total}'**
+  String budgetsIncludesUnbudgeted(String unbudgeted, String total);
+
+  /// No description provided for @budgetsUnbudgetedExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {amount} outside category budgets'**
+  String budgetsUnbudgetedExtra(String amount);
+
+  /// No description provided for @budgetsOverlappingCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared categories counted once in total spent'**
+  String get budgetsOverlappingCategoriesHint;
+
+  /// No description provided for @periodOverallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} Overall'**
+  String periodOverallTitle(String period);
+
+  /// No description provided for @customBudgetsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Budgets Summary'**
+  String get customBudgetsSummary;
+
+  /// No description provided for @budgetStartsInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Starts in 1 day} other{Starts in {days} days}}'**
+  String budgetStartsInDays(int days);
+
+  /// No description provided for @budgetEndedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get budgetEndedBadge;
+
+  /// No description provided for @budgetSplitContribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Split share of {total}'**
+  String budgetSplitContribution(String total);
+
+  /// No description provided for @budgetExistingOverallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an active {period} overall budget — totals will combine both.'**
+  String budgetExistingOverallHint(String period);
+
+  /// No description provided for @budgetCapsExceedTotalWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Category caps ({capsTotal}) exceed total budget ({budgetTotal}).'**
+  String budgetCapsExceedTotalWarning(String capsTotal, String budgetTotal);
+
+  /// No description provided for @budgetEndBeforeStartError.
+  ///
+  /// In en, this message translates to:
+  /// **'End date cannot be before start date'**
+  String get budgetEndBeforeStartError;
+
+  /// No description provided for @budgetExceededByLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceeded by {amount}'**
+  String budgetExceededByLabel(String amount);
+
+  /// No description provided for @budgetOverallTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get budgetOverallTag;
 }
 
 class _AppLocalizationsDelegate

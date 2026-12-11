@@ -943,4 +943,18 @@ class AppDatabase extends _$AppDatabase {
     await _seedDefaultAccounts();
     await _seedDefaultExchangeRates();
   }
+
+  /// Watches [tables] using a unique SQL cache key per sorted table set so
+  /// unrelated watchers never collide in Drift's `StreamQueryStore`.
+  Stream<T> watchTables<T>(
+    Set<ResultSetImplementation> tables,
+    Future<T> Function() fetch,
+  ) {
+    final sortedNames = tables.map((t) => t.entityName).toList()..sort();
+    final key = sortedNames.join(',');
+    return customSelect(
+      'SELECT 1 /* watch:$key */',
+      readsFrom: tables,
+    ).watch().asyncMap((_) => fetch());
+  }
 }

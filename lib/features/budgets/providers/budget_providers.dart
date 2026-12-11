@@ -16,22 +16,46 @@ final budgetRepositoryProvider = Provider<BudgetRepository>((ref) {
   return BudgetRepository(db);
 });
 
-final budgetsWithProgressProvider = StreamProvider<List<BudgetWithProgress>>((ref) {
+final budgetsDashboardProvider = StreamProvider<BudgetsDashboardData>((ref) {
   final repo = ref.watch(budgetRepositoryProvider);
-  return repo.watchBudgetsWithProgress();
+  return repo.watchDashboard();
+});
+
+final budgetsWithProgressProvider =
+    Provider<AsyncValue<List<BudgetWithProgress>>>((ref) {
+  return ref
+      .watch(budgetsDashboardProvider)
+      .whenData((dashboard) => dashboard.activeBudgets);
 });
 
 final allBudgetsWithProgressProvider =
-    StreamProvider<List<BudgetWithProgress>>((ref) {
-  final repo = ref.watch(budgetRepositoryProvider);
-  return repo.watchBudgetsWithProgress(includeArchived: true);
+    Provider<AsyncValue<List<BudgetWithProgress>>>((ref) {
+  return ref
+      .watch(budgetsDashboardProvider)
+      .whenData((dashboard) => dashboard.allBudgets);
+});
+
+final overallBudgetOverviewProvider =
+    Provider<AsyncValue<BudgetPeriodOverview?>>((ref) {
+  return ref
+      .watch(budgetsDashboardProvider)
+      .whenData((dashboard) => dashboard.primaryOverview);
 });
 
 final overallBudgetProvider = Provider<AsyncValue<BudgetWithProgress?>>((ref) {
-  final budgetsAsync = ref.watch(budgetsWithProgressProvider);
-  return budgetsAsync.whenData(
-    (budgets) => budgets.where((b) => b.isOverall && !b.isArchived).firstOrNull,
-  );
+  return ref.watch(overallBudgetOverviewProvider).whenData((overview) {
+    if (overview == null) return null;
+    if (overview.hasManualOverall) {
+      return overview.manualOverallBudgets.first;
+    }
+    return overview.toSyntheticBudgetWithProgress();
+  });
+});
+
+final budgetContributionsProvider = StreamProvider.autoDispose
+    .family<List<BudgetTransactionContribution>, Budget>((ref, budget) {
+  final repo = ref.watch(budgetRepositoryProvider);
+  return repo.watchBudgetContributions(budget);
 });
 
 final budgetTransactionsAsyncProvider =
@@ -40,11 +64,10 @@ final budgetTransactionsAsyncProvider =
   return repo.watchBudgetTransactions(budget);
 });
 
-final budgetPeriodHistoryProvider =
-    FutureProvider.autoDispose.family<List<BudgetPeriodSnapshot>, Budget>(
-        (ref, budget) {
+final budgetPeriodHistoryProvider = StreamProvider.autoDispose
+    .family<List<BudgetPeriodSnapshot>, Budget>((ref, budget) {
   final repo = ref.watch(budgetRepositoryProvider);
-  return repo.getPeriodHistory(budget);
+  return repo.watchPeriodHistory(budget);
 });
 
 class PinnedBudgetsNotifier extends Notifier<List<int>> {
@@ -116,5 +139,3 @@ final pinnedBudgetsProvider =
     ].take(PinnedBudgetsNotifier.maxPinned).toList();
   });
 });
-
-

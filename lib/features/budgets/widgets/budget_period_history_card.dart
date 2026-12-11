@@ -19,7 +19,11 @@ class BudgetPeriodHistoryCard extends StatelessWidget {
     if (period == 'monthly') {
       return DateFormat('MMM yyyy').format(snap.start);
     }
-    final inclusiveEnd = snap.end.subtract(const Duration(days: 1));
+    final inclusiveEnd = DateTime(
+      snap.end.year,
+      snap.end.month,
+      snap.end.day - 1,
+    );
     return '${DateFormat('d MMM').format(snap.start)} – ${DateFormat('d MMM').format(inclusiveEnd)}';
   }
 

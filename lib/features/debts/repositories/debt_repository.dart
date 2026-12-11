@@ -9,13 +9,8 @@ class DebtRepository {
   final AppDatabase _db;
   const DebtRepository(this._db);
 
-  Stream<List<DebtWithRepayments>> watchAll() => _db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {_db.debts, _db.debtRepayments, _db.transactions},
-      )
-      .watch()
-      .asyncMap((_) async {
+  Stream<List<DebtWithRepayments>> watchAll() =>
+      _db.watchTables({_db.debts, _db.debtRepayments, _db.transactions}, () async {
         final debts = await _db.select(_db.debts).get();
         if (debts.isEmpty) return const <DebtWithRepayments>[];
 

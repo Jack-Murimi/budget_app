@@ -1146,5 +1146,52 @@
   "moreOrganizeDesc": "Categories & saved paybills/tills",
   "moreAppDesc": "Reminders, encrypted backups, settings & guide",
   "moreExpandAll": "Expand all",
-  "moreFoldAll": "Fold all"
+  "moreFoldAll": "Fold all",
+  "budgetCountLabel": "{count, plural, =1{1 budget} other{{count} budgets}}",
+  "@budgetCountLabel": {"placeholders": {"count": {"type": "int"}}},
+  "budgetsSpentLabel": "Spent",
+  "budgetsBudgetedLabel": "Budgeted",
+  "budgetsAllocatedAcross": "Allocated {amount} across {count, plural, =1{1 budget} other{{count} budgets}}",
+  "@budgetsAllocatedAcross": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "budgetsUnallocatedAmount": "{amount} unallocated",
+  "@budgetsUnallocatedAmount": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetsFullyAllocated": "Fully allocated",
+  "budgetsOverAllocatedBy": "Category budgets exceed overall cap by {amount}",
+  "@budgetsOverAllocatedBy": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetsIncludesUnbudgeted": "Includes {unbudgeted} outside budgets · Total spent: {total}",
+  "@budgetsIncludesUnbudgeted": {
+    "placeholders": {
+      "unbudgeted": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "budgetsUnbudgetedExtra": "+ {amount} outside category budgets",
+  "@budgetsUnbudgetedExtra": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetsOverlappingCategoriesHint": "Shared categories counted once in total spent",
+  "periodOverallTitle": "{period} Overall",
+  "@periodOverallTitle": {"placeholders": {"period": {"type": "String"}}},
+  "customBudgetsSummary": "Custom Budgets Summary",
+  "budgetStartsInDays": "{days, plural, =1{Starts in 1 day} other{Starts in {days} days}}",
+  "@budgetStartsInDays": {"placeholders": {"days": {"type": "int"}}},
+  "budgetEndedBadge": "Ended",
+  "budgetSplitContribution": "Split share of {total}",
+  "@budgetSplitContribution": {"placeholders": {"total": {"type": "String"}}},
+  "budgetExistingOverallHint": "You already have an active {period} overall budget — totals will combine both.",
+  "@budgetExistingOverallHint": {"placeholders": {"period": {"type": "String"}}},
+  "budgetCapsExceedTotalWarning": "Category caps ({capsTotal}) exceed total budget ({budgetTotal}).",
+  "@budgetCapsExceedTotalWarning": {
+    "placeholders": {
+      "capsTotal": {"type": "String"},
+      "budgetTotal": {"type": "String"}
+    }
+  },
+  "budgetEndBeforeStartError": "End date cannot be before start date",
+  "budgetExceededByLabel": "Exceeded by {amount}",
+  "@budgetExceededByLabel": {"placeholders": {"amount": {"type": "String"}}},
+  "budgetOverallTag": "Overall"
 }

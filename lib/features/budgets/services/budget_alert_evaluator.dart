@@ -24,19 +24,26 @@ abstract final class BudgetAlertEvaluator {
     final alerts = <BudgetThresholdAlert>[];
 
     for (final curr in after) {
-      if (curr.isArchived || curr.amount <= 0) continue;
+      final currAmount = curr.amountCents;
+      final currSpent = curr.spentCents;
+      if (curr.isArchived || currAmount <= 0) continue;
       final prev = beforeById[curr.id];
-      final prevPct = (prev != null && prev.amount > 0) ? prev.percentage : 0.0;
-      final currPct = curr.percentage;
+      final prevAmount = prev?.amountCents ?? 0;
+      final prevSpent = prev?.spentCents ?? 0;
 
-      if (currPct >= 100.0 && prevPct < 100.0) {
+      final currExceeded = currSpent >= currAmount;
+      final prevExceeded = prevAmount > 0 && prevSpent >= prevAmount;
+      final currWarning = currSpent * 100 >= currAmount * 80;
+      final prevWarning = prevAmount > 0 && prevSpent * 100 >= prevAmount * 80;
+
+      if (currExceeded && !prevExceeded) {
         alerts.add(
           BudgetThresholdAlert(
             budget: curr,
             level: BudgetAlertLevel.exceeded100,
           ),
         );
-      } else if (currPct >= 80.0 && prevPct < 80.0) {
+      } else if (currWarning && !prevWarning) {
         alerts.add(
           BudgetThresholdAlert(
             budget: curr,

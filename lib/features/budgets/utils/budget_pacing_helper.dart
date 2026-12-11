@@ -6,6 +6,7 @@ enum BudgetPaceStatus {
   onTrack,
   overPace,
   overBudget,
+  upcoming,
   ended,
 }
 
@@ -19,6 +20,7 @@ class BudgetPacingSummary {
     required this.paceDeltaCents,
     required this.elapsedFraction,
     required this.status,
+    this.daysUntilStart = 0,
   });
 
   final int totalDays;
@@ -31,6 +33,7 @@ class BudgetPacingSummary {
   final int paceDeltaCents;
   final double elapsedFraction;
   final BudgetPaceStatus status;
+  final int daysUntilStart;
 
   double get safeDailyAmount => CentsConverter.fromCents(safeDailyCents);
   double get paceDeltaAbsAmount =>
@@ -39,6 +42,11 @@ class BudgetPacingSummary {
 
 /// Computes integer-cents daily safe-to-spend & elapsed-vs-budget pacing.
 abstract final class BudgetPacingHelper {
+  static int _calendarDaysBetween(DateTime from, DateTime to) =>
+      DateTime.utc(to.year, to.month, to.day)
+          .difference(DateTime.utc(from.year, from.month, from.day))
+          .inDays;
+
   static BudgetPacingSummary evaluate(
     BudgetWithProgress bp, {
     DateTime? now,
@@ -49,14 +57,34 @@ abstract final class BudgetPacingHelper {
     final startDay = DateTime(start.year, start.month, start.day);
     final endDay = DateTime(end.year, end.month, end.day);
 
-    final totalDays = endDay.difference(startDay).inDays.clamp(1, 999999);
-    final rawElapsed = today.difference(startDay).inDays + 1;
-    final elapsedDays = rawElapsed.clamp(1, totalDays);
-    final remainingDays = endDay.difference(today).inDays.clamp(0, 999999);
-
-    final totalCents = CentsConverter.toCents(bp.amount);
-    final spentCents = CentsConverter.toCents(bp.spent);
+    final totalDays = _calendarDaysBetween(startDay, endDay).clamp(1, 999999);
+    final totalCents = bp.amountCents;
+    final spentCents = bp.spentCents;
     final remainingCents = totalCents - spentCents;
+
+    if (today.isBefore(startDay)) {
+      final daysUntilStart =
+          _calendarDaysBetween(today, startDay).clamp(1, 999999);
+      final safeDailyCents =
+          remainingCents > 0 ? (remainingCents ~/ totalDays) : 0;
+      return BudgetPacingSummary(
+        totalDays: totalDays,
+        elapsedDays: 0,
+        remainingDays: totalDays,
+        safeDailyCents: safeDailyCents,
+        expectedSpentToDateCents: 0,
+        paceDeltaCents: -spentCents,
+        elapsedFraction: 0.0,
+        status: remainingCents < 0
+            ? BudgetPaceStatus.overBudget
+            : BudgetPaceStatus.upcoming,
+        daysUntilStart: daysUntilStart,
+      );
+    }
+
+    final rawElapsed = _calendarDaysBetween(startDay, today) + 1;
+    final elapsedDays = rawElapsed.clamp(1, totalDays);
+    final remainingDays = _calendarDaysBetween(today, endDay).clamp(0, 999999);
 
     final safeDailyCents = (remainingDays > 0 && remainingCents > 0)
         ? (remainingCents ~/ remainingDays)
@@ -87,5 +115,14 @@ abstract final class BudgetPacingHelper {
       elapsedFraction: elapsedFraction,
       status: status,
     );
+  }
+
+  static BudgetPacingSummary? evaluateOverview(
+    BudgetPeriodOverview overview, {
+    DateTime? now,
+  }) {
+    final synthetic = overview.toSyntheticBudgetWithProgress();
+    if (synthetic == null) return null;
+    return evaluate(synthetic, now: now);
   }
 }

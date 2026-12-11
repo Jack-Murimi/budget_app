@@ -318,6 +318,83 @@ void main() {
     await tester.pump(Duration.zero);
   });
 
+  testWidgets(
+      'HomeScreen auto-computes Overall Budget card from category budgets and masks pacing in Discreet Mode',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    await db.customStatement('PRAGMA foreign_keys = ON');
+    addTearDown(db.close);
+
+    final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month, 1);
+    final foodCat = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Food'),
+        );
+    final transportCat = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Transport'),
+        );
+
+    final budgetRepo = BudgetRepository(db);
+    await budgetRepo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Food',
+        amount: 4000,
+        startDate: monthStart,
+      ),
+      categoryIds: [foodCat],
+    );
+    await budgetRepo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Transport',
+        amount: 6000,
+        startDate: monthStart,
+      ),
+      categoryIds: [transportCat],
+    );
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Lunch',
+            amount: 1500,
+            type: const Value('expense'),
+            categoryId: Value(foodCat),
+            transactionDate: now,
+          ),
+        );
+
+    final container = ProviderContainer(
+      overrides: [
+        dbProvider.overrideWithValue(db),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Overall Budget'), findsOneWidget);
+    expect(find.text('2 budgets'), findsOneWidget);
+    expect(find.textContaining('KES 1,500.00'), findsWidgets);
+    expect(find.textContaining('KES 10,000.00 (15.0%)'), findsOneWidget);
+
+    // Enable Discreet Mode -> masks overall budget and pacing figures
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Ksh •••••'), findsWidgets);
+    expect(find.textContaining('KES 10,000.00'), findsNothing);
+    expect(find.textContaining('Ksh •••••/day left'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(Duration.zero);
+  });
+
   group('DailyReminderNotifier', () {
     test('loads defaults and persists enabled, time, and smart-skip settings',
         () async {

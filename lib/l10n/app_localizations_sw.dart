@@ -3111,4 +3111,108 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get moreFoldAll => 'Kunja zote';
+
+  @override
+  String budgetCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bajeti $count',
+      one: 'Bajeti 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetsSpentLabel => 'Imetumika';
+
+  @override
+  String get budgetsBudgetedLabel => 'Bajeti';
+
+  @override
+  String budgetsAllocatedAcross(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'bajeti $count',
+      one: 'bajeti 1',
+    );
+    return 'Imetengewa $amount katika $_temp0';
+  }
+
+  @override
+  String budgetsUnallocatedAmount(String amount) {
+    return '$amount haijatengewa';
+  }
+
+  @override
+  String get budgetsFullyAllocated => 'Imetengewa yote';
+
+  @override
+  String budgetsOverAllocatedBy(String amount) {
+    return 'Bajeti za aina zimezidi kikomo cha jumla kwa $amount';
+  }
+
+  @override
+  String budgetsIncludesUnbudgeted(String unbudgeted, String total) {
+    return 'Inajumuisha $unbudgeted nje ya bajeti · Jumla: $total';
+  }
+
+  @override
+  String budgetsUnbudgetedExtra(String amount) {
+    return '+ $amount nje ya bajeti za aina';
+  }
+
+  @override
+  String get budgetsOverlappingCategoriesHint =>
+      'Aina zinazoingiliana zimehesabiwa mara moja';
+
+  @override
+  String periodOverallTitle(String period) {
+    return 'Jumla ya $period';
+  }
+
+  @override
+  String get customBudgetsSummary => 'Muhtasari wa Bajeti Maalum';
+
+  @override
+  String budgetStartsInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Itaanza baada ya siku $days',
+      one: 'Itaanza baada ya siku 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetEndedBadge => 'Imekwisha';
+
+  @override
+  String budgetSplitContribution(String total) {
+    return 'Sehemu ya mgawanyo wa $total';
+  }
+
+  @override
+  String budgetExistingOverallHint(String period) {
+    return 'Tayari una bajeti ya jumla ya $period inayotumika — jumla itaunganishwa.';
+  }
+
+  @override
+  String budgetCapsExceedTotalWarning(String capsTotal, String budgetTotal) {
+    return 'Vikomo vya aina ($capsTotal) vinazidi bajeti yote ($budgetTotal).';
+  }
+
+  @override
+  String get budgetEndBeforeStartError =>
+      'Tarehe ya mwisho haiwezi kuwa kabla ya tarehe ya kuanza';
+
+  @override
+  String budgetExceededByLabel(String amount) {
+    return 'Imezidi kwa $amount';
+  }
+
+  @override
+  String get budgetOverallTag => 'Jumla';
 }

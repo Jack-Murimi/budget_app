@@ -13,13 +13,13 @@ tags:
 
 Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
 
-## Current Snapshot (2026-12-09)
+## Current Snapshot (2026-12-11)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`)
-- **Version:** `1.0.7+8`
-- **Latest Git Tag:** `v1.0.7`
+- **Version:** `1.0.8+9`
+- **Latest Git Tag:** `v1.0.8`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.0.7`
+- **Working Tree State:** Clean release `v1.0.8`
 
 ---
 
@@ -85,3 +85,4 @@ Detailed technical specs for each item live in [ROADMAP.md](./ROADMAP.md).
   - **Paybill Directory & Kenyan UX Features:** Scoped `PayeeCategoryRepository` rules by `(payee, account)` with `>= 5`-char substring guard, built `PaybillDirectoryScreen` (wired into `MoreScreen`), added `DiscreetModeNotifier` eye-toggle masking across Home/Accounts/Insights, added `MpesaBalanceSyncNotifier` balance drift reconciliation banner on `AccountDetailScreen`, added `FeeDragSummary` / `_FeeDragCard` in `InsightsScreen`, added `termly` (4-month) recurrence cadence, Kenyan goal templates + monthly pace hints in `GoalsScreen`, empty-state `"Try sample M-Pesa SMS"` button in `TransactionsScreen`, `en`/`sw` localizations, and comprehensive tests in `test/audit_remediation_features_test.dart`.
 - [x] **Home UI/UX Polish:** Added subtle grid texture + refined net-worth/cashflow hierarchy on `SpendingSummaryCard`, time-of-day localized greeting in `HomeScreen` AppBar, gradient `AnimatedProgressBar` + formatted spent/total contrast on Overall Budget, `Accounts` section header with `See all` and vertical fintech account cards, and Discreet Mode masking in `CategoryPieChartSection` (`test/home_screen_net_worth_test.dart`).
 - [x] **Smart Daily Transaction Reminders & Redesigned More Page:** Fixed `tz.local` initialization (`Africa/Nairobi` / offset lookup) and added Android scheduled/boot receivers, built persistent `DailyReminderNotifier`, rolling smart-skip scheduling when a transaction has already been logged today, actionable `Add Entry` / `Paste M-Pesa` notification buttons (`budgetke://add_transaction` & `budgetke://batch_paste`), and `DailyReminderSheet` (`SettingsScreen` + `MoreScreen`); redesigned `MoreScreen` with a 2×2 **Core** bento hub + inline **Daily Transaction Reminder** toggle strip at the top, **All / Finance / Tools & App** segmented category tabs, collapsible labeled accordions with **Expand all / Fold all**, and cross-category search (`test/more_screen_test.dart`, `test/budget_alerts_and_reminders_test.dart`).
+- [x] **Budget Screen Reactivity, Overall Summary & Math Hardening:** Added `AppDatabase.watchTables` so Drift's `StreamQueryStore` never collides on shared `SELECT 1` watchers across `BudgetRepository`, `TransactionRepository`, and `DebtRepository` (fixing missing live updates when creating/editing/archiving/deleting budgets); grouped `BudgetPeriodOverview` cleanly by period (`monthly`, `weekly`, `custom`) in `BudgetsDashboardData` so auto-computed Overall summaries sum all active category budgets with strictly deduplicated spend while manual Overall caps reconcile allocated budgets and warn on over-allocation across `BudgetsScreen`, `BudgetDetailScreen`, and `HomeScreen`; removed duplicate `BudgetPacingBadge`, fixed split-transaction & foreign-currency contributing transaction rows (with conservative KES allocation and zero fallback-category leakage), made `budgetPeriodHistoryProvider` reactive with rollover carry-in, hardened DST-safe/upcoming period pacing and `BudgetFormDialog` validation/decimal caps, added `en`/`sw` localizations, and expanded unit/widget test coverage.

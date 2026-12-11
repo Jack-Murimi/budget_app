@@ -1,8 +1,11 @@
 import 'package:budget_app/core/database/app_database.dart';
+import 'package:budget_app/features/budgets/models/budget_model.dart';
 import 'package:budget_app/features/budgets/repositories/budget_repository.dart';
 import 'package:budget_app/features/budgets/screens/budget_detail_screen.dart';
+import 'package:budget_app/features/transactions/models/transaction_model.dart';
+import 'package:budget_app/features/transactions/repositories/transaction_repository.dart';
 import 'package:budget_app/main.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -247,6 +250,131 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pinned to Home'), findsOneWidget);
     expect(find.byTooltip('Unpin from Home'), findsOneWidget);
+
+    await unmountTree(tester);
+  });
+
+  testWidgets(
+      'BudgetDetailScreen displays split & FX KES contributions without leakage, upcoming custom info, and reactive period history',
+      (tester) async {
+    final now = DateTime.now();
+    final twoMonthsAgo = DateTime(now.year, now.month - 2, 1);
+    final lastMonthMid = DateTime(now.year, now.month - 1, 15);
+    final monthStart = DateTime(now.year, now.month, 1);
+
+    final usdAcc = await db.into(db.accounts).insert(
+          AccountsCompanion.insert(
+            name: 'USD Wallet',
+            currency: const Value('USD'),
+          ),
+        );
+    await db.into(db.exchangeRates).insert(
+          ExchangeRatesCompanion.insert(
+            currencyCode: 'USD',
+            rateToKesScaled: 1300000, // 130.00 KES
+          ),
+          mode: InsertMode.insertOrReplace,
+        );
+    final food = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Food Split Detail'),
+        );
+    final transport = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Transport Split Detail'),
+        );
+    final utilities = await db.into(db.categories).insert(
+          CategoriesCompanion.insert(name: 'Utilities Split Detail'),
+        );
+
+    final transportBudgetId = await repo.insertBudget(
+      BudgetsCompanion.insert(
+        name: 'Transport Watch',
+        amount: 10000.0,
+        period: const Value('monthly'),
+        startDate: twoMonthsAgo,
+      ),
+      categoryIds: [transport],
+    );
+
+    final txnRepo = TransactionRepository(db);
+    // Split USD transaction: 10 USD (= 1,300 KES): 4 USD Transport (= 520 KES) + 6 USD Utilities (= 780 KES)
+    // Parent categoryId = Food (so Food must not leak, and Transport shows KES 520.00, not $10 / KES 1,300!)
+    await txnRepo.insertWithSplits(
+      TransactionsCompanion.insert(
+        header: 'Airport Uber Split',
+        amount: 10.0,
+        type: const Value('expense'),
+        categoryId: Value(food),
+        accountId: Value(usdAcc),
+        transactionDate: monthStart.add(const Duration(days: 1)).isAfter(now)
+            ? now
+            : monthStart,
+      ),
+      [
+        TransactionSplitModel(categoryId: transport, amount: 4.0),
+        TransactionSplitModel(categoryId: utilities, amount: 6.0),
+      ],
+    );
+
+    final initial = (await repo.watchBudgetsWithProgress().first)
+        .firstWhere((b) => b.id == transportBudgetId);
+
+    final container = ProviderContainer(
+      overrides: [dbProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: BudgetDetailScreen(budgetWithProgress: initial),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Airport Uber Split'), findsOneWidget);
+    expect(find.text('KES 520.00'), findsWidgets);
+    expect(find.textContaining('Split share of KES 1,300.00'), findsOneWidget);
+    expect(find.textContaining('USD 10.00'), findsOneWidget);
+    expect(find.text('Past Periods'), findsOneWidget);
+
+    // Insert a past-period transaction while BudgetDetailScreen is open -> history updates reactively!
+    await db.into(db.transactions).insert(
+          TransactionsCompanion.insert(
+            header: 'Last Month Cab',
+            amount: 2500.0,
+            type: const Value('expense'),
+            categoryId: Value(transport),
+            transactionDate: lastMonthMid,
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('KES 2.5K / KES 10.0K'), findsOneWidget);
+
+    // Verify upcoming custom budget copy
+    final upcoming = BudgetWithProgress(
+      budget: Budget(
+        id: 99,
+        name: 'Future Safari',
+        amount: 20000,
+        period: 'custom',
+        categoryId: null,
+        startDate: DateTime(2026, 12, 20),
+        endDate: DateTime(2026, 12, 25),
+        rollover: false,
+        isArchived: false,
+        createdAt: DateTime(2026, 12, 1),
+      ),
+      spent: 0,
+    );
+    expect(
+      BudgetDetailScreen.formatPeriodInfo(
+        upcoming,
+        now: DateTime(2026, 12, 15),
+      ),
+      'Starts in 5 days',
+    );
 
     await unmountTree(tester);
   });
