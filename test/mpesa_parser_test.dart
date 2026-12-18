@@ -473,4 +473,33 @@ ZZ99999999 Confirmed. This message has no amount at all.
       expect(split.unparsedSegments, hasLength(2));
     });
   });
+
+  group('international remittance receiveMoney', () {
+    test('parses Remitly receipt with country and provider metadata', () {
+      const msg =
+          'RM1TX6SWI7 Confirmed. You have received Ksh4,145.00 from Alex Example in US via Remitly on 18/12/26 at 2:54 AM. New M-PESA balance is Ksh17,737.87.';
+      final result = MpesaParser.parse(msg);
+
+      expect(result.isValid, isTrue);
+      expect(result.mpesaRef, 'RM1TX6SWI7');
+      expect(result.amount, 4145.00);
+      expect(result.type, MpesaTransactionType.receiveMoney);
+      expect(result.counterpartyName, 'Alex Example');
+      expect(result.counterpartyAccount, isEmpty);
+      expect(result.newBalance, 17737.87);
+      expect(result.transactionDate, DateTime(2026, 12, 18, 2, 54));
+    });
+
+    test('parses Remitly receipt in a pasted batch', () {
+      const msg =
+          'RM1TX6SWI7 Confirmed. You have received Ksh4,145.00 from Alex Example in US via Remitly on 18/12/26 at 2:54 AM. New M-PESA balance is Ksh17,737.87.';
+      final result = MpesaParser.parseBatch(msg);
+
+      expect(result.valid, hasLength(1));
+      expect(result.unparsedSegments, isEmpty);
+      expect(result.valid.single.counterpartyName, 'Alex Example');
+      expect(result.valid.single.amount, 4145.00);
+    });
+  });
+
 }
