@@ -420,6 +420,19 @@ class MpesaParser {
         return (_cleanName(mg?.group(1) ?? ''), till?.group(1) ?? '');
 
       case MpesaTransactionType.receiveMoney:
+        // International remittances (e.g. Remitly) insert origin and provider
+        // metadata between the sender's name and transaction date.
+        final remittance = RegExp(
+          'from\\s+($_nameChars)(?:\\s+($_phoneChars))?\\s+in\\s+[A-Za-z][A-Za-z .\\-]*?\\s+via\\s+[A-Za-z][A-Za-z .\\-]*?\\s+on\\s+\\d',
+          caseSensitive: false,
+        ).firstMatch(msg);
+        if (remittance != null) {
+          return (
+            _cleanName(remittance.group(1)!),
+            remittance.group(2) ?? '',
+          );
+        }
+
         final m3 = RegExp(
           'from\\s+($_nameChars)\\s+($_phoneChars)\\s+on',
           caseSensitive: false,
