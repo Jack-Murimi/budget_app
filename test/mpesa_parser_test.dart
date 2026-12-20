@@ -500,6 +500,59 @@ ZZ99999999 Confirmed. This message has no amount at all.
       expect(result.valid.single.counterpartyName, 'Alex Example');
       expect(result.valid.single.amount, 4145.00);
     });
+
+    test('parses Remitly receipt with lowercase confirmed keyword', () {
+      const msg =
+          'ULIQX6SWI7 confirmed. You have received Ksh4,145.00 from Alex Example in US via Remitly on 18/12/26 at 2:54 AM. New M-PESA balance is Ksh17,737.87.';
+      final result = MpesaParser.parse(msg);
+
+      expect(result.isValid, isTrue);
+      expect(result.mpesaRef, 'ULIQX6SWI7');
+      expect(result.amount, 4145.00);
+      expect(result.type, MpesaTransactionType.receiveMoney);
+      expect(result.counterpartyName, 'Alex Example');
+      expect(result.counterpartyAccount, isEmpty);
+      expect(result.newBalance, 17737.87);
+      expect(result.transactionDate, DateTime(2026, 12, 18, 2, 54));
+    });
+
+    test('parses lowercase confirmed Remitly receipt in a multi-message batch', () {
+      const block = '''
+ULIQX6SWI7 confirmed. You have received Ksh4,145.00 from Alex Example in US via Remitly on 18/12/26 at 2:54 AM. New M-PESA balance is Ksh17,737.87.
+UK3QX11U87 Confirmed. Ksh70.00 sent to JOHN DOE 0712345678 on 3/12/26 at 10:41 PM. New M-PESA balance is Ksh500.00. Transaction cost, Ksh0.00
+''';
+      final result = MpesaParser.parseBatch(block);
+
+      expect(result.valid, hasLength(2));
+      expect(result.unparsedSegments, isEmpty);
+      expect(result.valid[0].mpesaRef, 'ULIQX6SWI7');
+      expect(result.valid[0].type, MpesaTransactionType.receiveMoney);
+      expect(result.valid[0].counterpartyName, 'Alex Example');
+      expect(result.valid[0].amount, 4145.00);
+      expect(result.valid[0].newBalance, 17737.87);
+      expect(result.valid[1].mpesaRef, 'UK3QX11U87');
+    });
+
+    test('parses remittance with via provider and no country clause', () {
+      const msg =
+          'ULIQX6SWI8 confirmed. You have received Ksh2,500.00 from Alex Example via WorldRemit on 18/12/26 at 5:10 PM. New M-PESA balance is Ksh20,237.87.';
+      final result = MpesaParser.parse(msg);
+
+      expect(result.isValid, isTrue);
+      expect(result.mpesaRef, 'ULIQX6SWI8');
+      expect(result.counterpartyName, 'Alex Example');
+      expect(result.amount, 2500.00);
+      expect(result.newBalance, 20237.87);
+    });
+
+    test('rejects Unconfirmed messages even with case-insensitive check', () {
+      const msg =
+          'ULIQX6SWI9 Unconfirmed. You have received Ksh4,145.00 from Alex Example in US via Remitly on 18/12/26 at 2:54 AM.';
+      final result = MpesaParser.parse(msg);
+
+      expect(result.isValid, isFalse);
+      expect(result.errorMessage, 'Not a confirmed transaction');
+    });
   });
 
 }

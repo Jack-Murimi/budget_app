@@ -16,11 +16,17 @@ class MpesaBatchSplit {
 /// Never fills: header, category — user must set those.
 class MpesaParser {
   // Ref: 8-12 alphanumeric chars at message start (before first space)
-  static final _refRe = RegExp(r'^([A-Z0-9]{8,12})\s+Confirmed', multiLine: false);
+  static final _refRe = RegExp(
+    r'^([A-Z0-9]{8,12})\s+(?:[Cc]onfirmed|CONFIRMED)\b',
+    multiLine: false,
+  );
 
-  // Batch anchor: transaction reference followed by "Confirmed"
+  // Confirmed keyword check (case-insensitive, word-bounded so "Unconfirmed" fails)
+  static final _confirmedRe = RegExp(r'\bconfirmed\b', caseSensitive: false);
+
+  // Batch anchor: transaction reference followed by "Confirmed" / "confirmed"
   static final _batchAnchorRe = RegExp(
-    r'(?:^|[\s\n])([A-Z0-9]{8,12}\s+Confirmed\b)',
+    r'(?:^|[\s\n])([A-Z0-9]{8,12}\s+(?:[Cc]onfirmed|CONFIRMED)\b)',
     multiLine: true,
   );
 
@@ -156,8 +162,8 @@ class MpesaParser {
     final msg = message.trim();
     if (msg.isEmpty) return MpesaParseResult.invalid('Empty message');
 
-    // Must contain "Confirmed" — reject Failed/other messages
-    if (!msg.contains('Confirmed')) {
+    // Must contain "Confirmed" (case-insensitive) — reject Failed/other messages
+    if (!_confirmedRe.hasMatch(msg)) {
       return MpesaParseResult.invalid('Not a confirmed transaction');
     }
 
@@ -420,10 +426,10 @@ class MpesaParser {
         return (_cleanName(mg?.group(1) ?? ''), till?.group(1) ?? '');
 
       case MpesaTransactionType.receiveMoney:
-        // International remittances (e.g. Remitly) insert origin and provider
+        // International remittances (e.g. Remitly) insert origin and/or provider
         // metadata between the sender's name and transaction date.
         final remittance = RegExp(
-          'from\\s+($_nameChars)(?:\\s+($_phoneChars))?\\s+in\\s+[A-Za-z][A-Za-z .\\-]*?\\s+via\\s+[A-Za-z][A-Za-z .\\-]*?\\s+on\\s+\\d',
+          'from\\s+($_nameChars)(?:\\s+($_phoneChars))?(?:\\s+in\\s+[A-Za-z][A-Za-z .\'\\-]*?)?\\s+via\\s+[A-Za-z0-9][A-Za-z0-9 .\'&/\\-]*?(?:\\s*\\.\\s*|\\s+)on\\s+\\d',
           caseSensitive: false,
         ).firstMatch(msg);
         if (remittance != null) {

@@ -13,13 +13,13 @@ tags:
 
 Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
 
-## Current Snapshot (2026-12-11)
+## Current Snapshot (2026-12-20)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`)
-- **Version:** `1.0.8+9`
-- **Latest Git Tag:** `v1.0.8`
+- **Version:** `1.0.9+10`
+- **Latest Git Tag:** `v1.0.9`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.0.8`
+- **Working Tree State:** Clean release `v1.0.9`
 
 ---
 
@@ -86,3 +86,4 @@ Detailed technical specs for each item live in [ROADMAP.md](./ROADMAP.md).
 - [x] **Home UI/UX Polish:** Added subtle grid texture + refined net-worth/cashflow hierarchy on `SpendingSummaryCard`, time-of-day localized greeting in `HomeScreen` AppBar, gradient `AnimatedProgressBar` + formatted spent/total contrast on Overall Budget, `Accounts` section header with `See all` and vertical fintech account cards, and Discreet Mode masking in `CategoryPieChartSection` (`test/home_screen_net_worth_test.dart`).
 - [x] **Smart Daily Transaction Reminders & Redesigned More Page:** Fixed `tz.local` initialization (`Africa/Nairobi` / offset lookup) and added Android scheduled/boot receivers, built persistent `DailyReminderNotifier`, rolling smart-skip scheduling when a transaction has already been logged today, actionable `Add Entry` / `Paste M-Pesa` notification buttons (`budgetke://add_transaction` & `budgetke://batch_paste`), and `DailyReminderSheet` (`SettingsScreen` + `MoreScreen`); redesigned `MoreScreen` with a 2×2 **Core** bento hub + inline **Daily Transaction Reminder** toggle strip at the top, **All / Finance / Tools & App** segmented category tabs, collapsible labeled accordions with **Expand all / Fold all**, and cross-category search (`test/more_screen_test.dart`, `test/budget_alerts_and_reminders_test.dart`).
 - [x] **Budget Screen Reactivity, Overall Summary & Math Hardening:** Added `AppDatabase.watchTables` so Drift's `StreamQueryStore` never collides on shared `SELECT 1` watchers across `BudgetRepository`, `TransactionRepository`, and `DebtRepository` (fixing missing live updates when creating/editing/archiving/deleting budgets); grouped `BudgetPeriodOverview` cleanly by period (`monthly`, `weekly`, `custom`) in `BudgetsDashboardData` so auto-computed Overall summaries sum all active category budgets with strictly deduplicated spend while manual Overall caps reconcile allocated budgets and warn on over-allocation across `BudgetsScreen`, `BudgetDetailScreen`, and `HomeScreen`; removed duplicate `BudgetPacingBadge`, fixed split-transaction & foreign-currency contributing transaction rows (with conservative KES allocation and zero fallback-category leakage), made `budgetPeriodHistoryProvider` reactive with rollover carry-in, hardened DST-safe/upcoming period pacing and `BudgetFormDialog` validation/decimal caps, added `en`/`sw` localizations, and expanded unit/widget test coverage.
+- [x] **International Remittance & Lowercase `confirmed` M-Pesa Parsing (`v1.0.9`):** Updated `MpesaParser` (`_refRe`, `_batchAnchorRe`, `_confirmedRe`, and `receiveMoney` remittance counterparty extraction) to parse Remitly and other international remittance SMS receipts with lowercase `confirmed.` and `in <Country> via <Provider>` / `via <Provider>` metadata in both single and batch paste flows, aligned `kAppVersion` (`1.0.9`), and added regression tests in `test/mpesa_parser_test.dart`.
