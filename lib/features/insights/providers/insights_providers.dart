@@ -3,11 +3,17 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/currency_converter.dart';
+import '../../accounts/models/account_model.dart';
 import '../../accounts/providers/account_providers.dart';
+import '../../budgets/models/budget_model.dart';
+import '../../budgets/providers/budget_providers.dart';
+import '../../categories/providers/category_providers.dart';
 import '../../fuliza/providers/fuliza_providers.dart';
 import '../../fuliza/repositories/fuliza_repository.dart';
+import '../../goals/providers/goal_providers.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/providers/transaction_providers.dart';
+import '../services/spending_coach_engine.dart';
 
 enum InsightsPeriod { week, month, lastMonth, year, custom }
 
@@ -294,7 +300,7 @@ Map<DateTime, double> buildNetWorthTrend(
   return trend;
 }
 
-DateTime _previousPeriodStart(DateRange range) {
+DateTime previousPeriodStart(DateRange range) {
   final start = range.start;
   final end = range.end;
   if (start.day == 1 && end == DateTime(start.year, start.month + 1, 1)) {
@@ -318,7 +324,7 @@ InsightsSummary buildInsightsSummary(
   var expensesCents = 0;
   var previousExpensesCents = 0;
   final dailyCents = <DateTime, List<int>>{};
-  final previousStart = _previousPeriodStart(range);
+  final previousStart = previousPeriodStart(range);
   for (final item in items) {
     if (range.contains(item.transactionDate)) {
       final day = DateTime(item.transactionDate.year,
@@ -456,4 +462,51 @@ final feeDragSummaryProvider = Provider<AsyncValue<FeeDragSummary>>((ref) {
           ratesScaled: rates,
         ),
       );
+});
+
+final spendingCoachProvider = Provider<AsyncValue<SpendingCoachReport>>((ref) {
+  final summaryAsync = ref.watch(insightsSummaryProvider);
+  final txnsAsync = ref.watch(allTransactionsProvider);
+  final range = ref.watch(insightsRangeProvider);
+  final period = ref.watch(insightsPeriodProvider);
+  final feeDrag = ref.watch(feeDragSummaryProvider).valueOrNull ??
+      const FeeDragSummary(
+        mpesaFees: 0,
+        fulizaAccessFees: 0,
+        fulizaDailyFees: 0,
+        totalFees: 0,
+        feeTransactionCount: 0,
+      );
+  final categories =
+      ref.watch(categoriesStreamProvider).valueOrNull ?? const <Category>[];
+  final activeBudgets = ref.watch(budgetsWithProgressProvider).valueOrNull ??
+      const <BudgetWithProgress>[];
+  final savingsGoals =
+      ref.watch(savingsGoalsProvider).valueOrNull ?? const <SavingsGoal>[];
+  final goalContributions =
+      ref.watch(allGoalContributionsProvider).valueOrNull ??
+          const <GoalContribution>[];
+  final accounts = ref.watch(accountsWithBalanceProvider).valueOrNull ??
+      const <AccountWithBalance>[];
+  final latestFuliza = ref.watch(latestFulizaProvider).valueOrNull;
+  final accountCurrencies = ref.watch(accountCurrencyMapProvider);
+  final rates = ref.watch(exchangeRateMapProvider);
+
+  return summaryAsync.whenData(
+    (summary) => SpendingCoachEngine.analyze(
+      allTransactions: txnsAsync.valueOrNull ?? const <TransactionModel>[],
+      range: range,
+      period: period,
+      summary: summary,
+      feeDrag: feeDrag,
+      categories: categories,
+      activeBudgets: activeBudgets,
+      savingsGoals: savingsGoals,
+      goalContributions: goalContributions,
+      accounts: accounts,
+      latestFuliza: latestFuliza,
+      accountCurrencies: accountCurrencies,
+      ratesScaled: rates,
+    ),
+  );
 });

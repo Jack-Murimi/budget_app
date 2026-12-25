@@ -139,7 +139,7 @@
   "spendingBreakdownSemantic": "Spending breakdown: {details}",
   "@spendingBreakdownSemantic": {"placeholders": {"details": {"type": "String"}}},
 
-  "pasteMpesaSmsTooltip": "Paste M-Pesa SMS",
+  "pasteMpesaSmsTooltip": "Paste M-Pesa / Airtel SMS",
   "addManuallyTooltip": "Add Manually",
   "clipboardEmpty": "Clipboard is empty. Copy an M-Pesa SMS first.",
   "somethingWentWrong": "Something went wrong. Please try again.",
@@ -156,9 +156,9 @@
       "date": {"type": "String"}
     }
   },
-  "pasteMpesaSmsTitle": "Paste M-Pesa SMS",
-  "pasteMpesaHint": "Paste your M-Pesa message here...",
-  "pasteMpesaFirstError": "Paste an M-Pesa message first.",
+  "pasteMpesaSmsTitle": "Paste M-Pesa / Airtel SMS",
+  "pasteMpesaHint": "Paste your M-Pesa or Airtel Money message here...",
+  "pasteMpesaFirstError": "Paste an M-Pesa or Airtel Money message first.",
   "couldNotParseError": "Could not parse: {error}",
   "@couldNotParseError": {"placeholders": {"error": {"type": "String"}}},
   "deleteTransactionTooltip": "Delete transaction",
@@ -232,6 +232,9 @@
   "autoFilledMpesa": "Auto-filled from M-Pesa",
   "autoFilledMpesaRef": "Auto-filled from M-Pesa · {ref}",
   "@autoFilledMpesaRef": {"placeholders": {"ref": {"type": "String"}}},
+  "autoFilledAirtel": "Auto-filled from Airtel Money",
+  "autoFilledAirtelRef": "Auto-filled from Airtel Money · {ref}",
+  "@autoFilledAirtelRef": {"placeholders": {"ref": {"type": "String"}}},
   "fulizaUsedBanner": "Fuliza used: {amount} (fee: {fee})",
   "@fulizaUsedBanner": {
     "placeholders": {
@@ -248,7 +251,7 @@
   "enterValidCost": "Enter a valid cost",
   "transactionUpdated": "Transaction updated",
   "transactionSaved": "Transaction saved!",
-  "alreadySavedMpesa": "Already saved — this M-Pesa transaction was recorded before.",
+  "alreadySavedMpesa": "Already saved — this mobile money transaction was recorded before.",
   "couldNotUpdateTransaction": "Could not update the transaction. Try again.",
   "couldNotSaveTransaction": "Could not save the transaction. Try again.",
   "addBorrowerInDesc": "Add who you lent to in Description",
@@ -775,13 +778,13 @@
   "addYourBankSubtitle": "Pick the Kenyan bank you actually use — Equity, KCB, Co-op, NCBA & more",
   "moreBanks": "More banks",
   "changeBrand": "Change Bank / Brand",
-  "pasteMpesaSmsAction": "Paste M-Pesa SMS",
+  "pasteMpesaSmsAction": "Paste M-Pesa / Airtel SMS",
   "addBankQuick": "Add Bank",
   "addManuallyQuick": "Add Manually",
   "accountProviderLabel": "Brand / Provider",
   "brandPreview": "Card Preview",
-  "batchPasteTitle": "Batch Import M-Pesa",
-  "batchPasteHint": "Paste one or more M-Pesa SMS messages here...",
+  "batchPasteTitle": "Batch Import M-Pesa & Airtel",
+  "batchPasteHint": "Paste one or more M-Pesa or Airtel Money SMS messages here...",
   "pasteFromClipboard": "Paste",
   "parseMessages": "Parse Messages",
   "batchReadyCount": "{count} ready",
@@ -804,7 +807,7 @@
   },
   "batchImportNothingNew": "No new transactions to import",
   "batchImportAction": "Batch Import",
-  "sharedTextNotMpesa": "Shared text is not a recognized M-Pesa SMS",
+  "sharedTextNotMpesa": "Shared text is not a recognized M-Pesa or Airtel Money SMS",
   "categoryBreakdownTitle": "Category Breakdown",
   "categoryBreakdownShare": "{percent}% of spent",
   "@categoryBreakdownShare": {"placeholders": {"percent": {"type": "int"}}},
@@ -1082,6 +1085,17 @@
     }
   },
   "mpesaDriftReconcile": "Reconcile",
+  "airtelDriftTitle": "Airtel Money balance drift detected",
+  "airtelDriftBody": "Latest Airtel Money SMS says {smsBalance}, app says {appBalance} (difference: {diff}).",
+  "@airtelDriftBody": {
+    "placeholders": {
+      "smsBalance": {"type": "String"},
+      "appBalance": {"type": "String"},
+      "diff": {"type": "String"}
+    }
+  },
+  "providerMpesa": "M-Pesa",
+  "providerAirtelMoney": "Airtel Money",
   "insightsFeeDragTitle": "M-Pesa & Fuliza Fees",
   "insightsMpesaTariffs": "Tariffs",
   "insightsFulizaFees": "Fuliza",
@@ -1193,5 +1207,142 @@
   "budgetEndBeforeStartError": "End date cannot be before start date",
   "budgetExceededByLabel": "Exceeded by {amount}",
   "@budgetExceededByLabel": {"placeholders": {"amount": {"type": "String"}}},
-  "budgetOverallTag": "Overall"
+  "budgetOverallTag": "Overall",
+  "insightsCoachTitle": "Spending Coach",
+  "insightsSavedRateBadge": "Saved {pct}%",
+  "@insightsSavedRateBadge": {"placeholders": {"pct": {"type": "int"}}},
+  "insightsShowMoreSuggestions": "Show {count} more",
+  "@insightsShowMoreSuggestions": {"placeholders": {"count": {"type": "int"}}},
+  "insightsShowFewerSuggestions": "Show fewer",
+  "insightsActionStartSaving": "Start saving",
+  "insightsActionAddSavings": "Add savings",
+  "insightsActionReviewBudget": "Review budget",
+  "insightsActionSetBudget": "Set budget",
+  "insightsActionViewFuliza": "View Fuliza",
+  "insightsActionReviewTxns": "Review entries",
+  "insightsCoachDeficitTitle": "Spending exceeds income",
+  "insightsCoachDeficitBody": "You've spent {amount} more than you earned ({pct}% of income). Review non-essential spending to protect your balance.",
+  "@insightsCoachDeficitBody": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "pct": {"type": "int"}
+    }
+  },
+  "insightsCoachOverBudgetTitle": "{name} is over budget",
+  "@insightsCoachOverBudgetTitle": {"placeholders": {"name": {"type": "String"}}},
+  "insightsCoachOverBudgetBody": "You exceeded this budget by {amount} ({pct}% used). Trim spending or adjust the limit.",
+  "@insightsCoachOverBudgetBody": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "pct": {"type": "int"}
+    }
+  },
+  "insightsCoachOverBudgetMultiBody": "You exceeded this budget by {amount} ({pct}% used). {count} budgets are currently over limit.",
+  "@insightsCoachOverBudgetMultiBody": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "pct": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "insightsCoachOverCapTitle": "{name} cap exceeded",
+  "@insightsCoachOverCapTitle": {"placeholders": {"name": {"type": "String"}}},
+  "insightsCoachOverCapBody": "You are {amount} over your category cap. Watch remaining spend in this budget.",
+  "@insightsCoachOverCapBody": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachFulizaTitle": "Active Fuliza balance",
+  "insightsCoachFulizaBody": "You owe {amount} on Fuliza. Repaying early cuts daily maintenance fees.",
+  "@insightsCoachFulizaBody": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachCatSpikeTitle": "{name} is up {pct}%",
+  "@insightsCoachCatSpikeTitle": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "pct": {"type": "int"}
+    }
+  },
+  "insightsCoachCatSpikeBody": "You spent {amount} more on {name} than last period ({total} total). Check if this is a one-off or a habit.",
+  "@insightsCoachCatSpikeBody": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "name": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "insightsCoachConcentrationTitle": "{name} takes {pct}% of spend",
+  "@insightsCoachConcentrationTitle": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "pct": {"type": "int"}
+    }
+  },
+  "insightsCoachConcentrationBody": "{amount} went to {name}. Setting a dedicated cap here can keep your month balanced.",
+  "@insightsCoachConcentrationBody": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "name": {"type": "String"}
+    }
+  },
+  "insightsCoachNoSavingsSurplusTitle": "No savings set aside yet",
+  "insightsCoachNoSavingsSurplusBody": "You have a {surplus} surplus this period with no savings goal. Try putting aside {suggested} (up to 20% of income).",
+  "@insightsCoachNoSavingsSurplusBody": {
+    "placeholders": {
+      "surplus": {"type": "String"},
+      "suggested": {"type": "String"}
+    }
+  },
+  "insightsCoachNoGoalsTitle": "Start your first savings goal",
+  "insightsCoachNoGoalsBody": "You don't have any savings recorded yet. Even a small emergency fund helps avoid Fuliza and loans.",
+  "insightsCoachNoPeriodSavingsSurplusTitle": "Put your surplus to work",
+  "insightsCoachNoPeriodSavingsSurplusBody": "You have {surplus} left over this period, but nothing added to savings yet. Consider topping up your goals.",
+  "@insightsCoachNoPeriodSavingsSurplusBody": {"placeholders": {"surplus": {"type": "String"}}},
+  "insightsCoachNoPeriodSavingsSurplusGoalBody": "You have {surplus} left over this period. Consider putting some toward {name}.",
+  "@insightsCoachNoPeriodSavingsSurplusGoalBody": {
+    "placeholders": {
+      "surplus": {"type": "String"},
+      "name": {"type": "String"}
+    }
+  },
+  "insightsCoachNoPeriodSavingsTitle": "No savings recorded yet",
+  "insightsCoachNoPeriodSavingsBody": "Even small, consistent deposits keep your savings goals moving forward.",
+  "insightsCoachNoPeriodSavingsGoalBody": "Even a small deposit helps keep {name} moving forward.",
+  "@insightsCoachNoPeriodSavingsGoalBody": {"placeholders": {"name": {"type": "String"}}},
+  "insightsCoachLowSavingsTitle": "Savings rate is {pct}%",
+  "@insightsCoachLowSavingsTitle": {"placeholders": {"pct": {"type": "int"}}},
+  "insightsCoachLowSavingsBody": "You saved {amount} this period. Aiming for 10–20% of income builds a stronger safety net.",
+  "@insightsCoachLowSavingsBody": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachFeeDragTitle": "Fees cost you {amount}",
+  "@insightsCoachFeeDragTitle": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachFeeDragBody": "M-Pesa and Fuliza fees made up {pct}% of spending across {count} transactions. Batching transfers can cut costs.",
+  "@insightsCoachFeeDragBody": {
+    "placeholders": {
+      "pct": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "insightsCoachFeeDragSimpleBody": "M-Pesa and Fuliza fees are reducing your cashflow. Batching transfers and clearing Fuliza early can cut costs.",
+  "insightsCoachSpendSpikeTitle": "Total spending is up {pct}%",
+  "@insightsCoachSpendSpikeTitle": {"placeholders": {"pct": {"type": "int"}}},
+  "insightsCoachSpendSpikeBody": "You spent {amount} more than the previous period. Check your top categories to spot the increase.",
+  "@insightsCoachSpendSpikeBody": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachUncatTitle": "{count} uncategorized entries",
+  "@insightsCoachUncatTitle": {"placeholders": {"count": {"type": "int"}}},
+  "insightsCoachUncatBody": "{amount} ({pct}% of spend) isn't categorized yet. Tagging entries gives you sharper insights.",
+  "@insightsCoachUncatBody": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "pct": {"type": "int"}
+    }
+  },
+  "insightsCoachNoBudgetsTitle": "Track spending with a budget",
+  "insightsCoachNoBudgetsBody": "You spent {amount} without an active budget. Set a monthly limit to stay ahead of overspending.",
+  "@insightsCoachNoBudgetsBody": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachStrongSavingsTitle": "Great job saving {pct}%!",
+  "@insightsCoachStrongSavingsTitle": {"placeholders": {"pct": {"type": "int"}}},
+  "insightsCoachStrongSavingsBody": "You set aside {amount} this period while staying cashflow positive. Keep the momentum going.",
+  "@insightsCoachStrongSavingsBody": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachSpendDownTitle": "Spending is down {pct}%",
+  "@insightsCoachSpendDownTitle": {"placeholders": {"pct": {"type": "int"}}},
+  "insightsCoachSpendDownBody": "You spent {amount} less than the previous period. Consider moving that difference into savings.",
+  "@insightsCoachSpendDownBody": {"placeholders": {"amount": {"type": "String"}}},
+  "insightsCoachHealthyTitle": "Your spending looks healthy",
+  "insightsCoachHealthyBody": "No overspending alerts right now. Keep logging transactions to stay on top of your goals."
 }

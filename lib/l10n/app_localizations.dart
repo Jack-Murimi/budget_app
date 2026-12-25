@@ -821,7 +821,7 @@ abstract class AppLocalizations {
   /// No description provided for @pasteMpesaSmsTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Paste M-Pesa SMS'**
+  /// **'Paste M-Pesa / Airtel SMS'**
   String get pasteMpesaSmsTooltip;
 
   /// No description provided for @addManuallyTooltip.
@@ -881,19 +881,19 @@ abstract class AppLocalizations {
   /// No description provided for @pasteMpesaSmsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Paste M-Pesa SMS'**
+  /// **'Paste M-Pesa / Airtel SMS'**
   String get pasteMpesaSmsTitle;
 
   /// No description provided for @pasteMpesaHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste your M-Pesa message here...'**
+  /// **'Paste your M-Pesa or Airtel Money message here...'**
   String get pasteMpesaHint;
 
   /// No description provided for @pasteMpesaFirstError.
   ///
   /// In en, this message translates to:
-  /// **'Paste an M-Pesa message first.'**
+  /// **'Paste an M-Pesa or Airtel Money message first.'**
   String get pasteMpesaFirstError;
 
   /// No description provided for @couldNotParseError.
@@ -1227,6 +1227,18 @@ abstract class AppLocalizations {
   /// **'Auto-filled from M-Pesa · {ref}'**
   String autoFilledMpesaRef(String ref);
 
+  /// No description provided for @autoFilledAirtel.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-filled from Airtel Money'**
+  String get autoFilledAirtel;
+
+  /// No description provided for @autoFilledAirtelRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-filled from Airtel Money · {ref}'**
+  String autoFilledAirtelRef(String ref);
+
   /// No description provided for @fulizaUsedBanner.
   ///
   /// In en, this message translates to:
@@ -1290,7 +1302,7 @@ abstract class AppLocalizations {
   /// No description provided for @alreadySavedMpesa.
   ///
   /// In en, this message translates to:
-  /// **'Already saved — this M-Pesa transaction was recorded before.'**
+  /// **'Already saved — this mobile money transaction was recorded before.'**
   String get alreadySavedMpesa;
 
   /// No description provided for @couldNotUpdateTransaction.
@@ -3684,7 +3696,7 @@ abstract class AppLocalizations {
   /// No description provided for @pasteMpesaSmsAction.
   ///
   /// In en, this message translates to:
-  /// **'Paste M-Pesa SMS'**
+  /// **'Paste M-Pesa / Airtel SMS'**
   String get pasteMpesaSmsAction;
 
   /// No description provided for @addBankQuick.
@@ -3714,13 +3726,13 @@ abstract class AppLocalizations {
   /// No description provided for @batchPasteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Batch Import M-Pesa'**
+  /// **'Batch Import M-Pesa & Airtel'**
   String get batchPasteTitle;
 
   /// No description provided for @batchPasteHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste one or more M-Pesa SMS messages here...'**
+  /// **'Paste one or more M-Pesa or Airtel Money SMS messages here...'**
   String get batchPasteHint;
 
   /// No description provided for @pasteFromClipboard.
@@ -3792,7 +3804,7 @@ abstract class AppLocalizations {
   /// No description provided for @sharedTextNotMpesa.
   ///
   /// In en, this message translates to:
-  /// **'Shared text is not a recognized M-Pesa SMS'**
+  /// **'Shared text is not a recognized M-Pesa or Airtel Money SMS'**
   String get sharedTextNotMpesa;
 
   /// No description provided for @categoryBreakdownTitle.
@@ -5031,6 +5043,30 @@ abstract class AppLocalizations {
   /// **'Reconcile'**
   String get mpesaDriftReconcile;
 
+  /// No description provided for @airtelDriftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Airtel Money balance drift detected'**
+  String get airtelDriftTitle;
+
+  /// No description provided for @airtelDriftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest Airtel Money SMS says {smsBalance}, app says {appBalance} (difference: {diff}).'**
+  String airtelDriftBody(String smsBalance, String appBalance, String diff);
+
+  /// No description provided for @providerMpesa.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa'**
+  String get providerMpesa;
+
+  /// No description provided for @providerAirtelMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Airtel Money'**
+  String get providerAirtelMoney;
+
   /// No description provided for @insightsFeeDragTitle.
   ///
   /// In en, this message translates to:
@@ -5462,6 +5498,307 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overall'**
   String get budgetOverallTag;
+
+  /// No description provided for @insightsCoachTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending Coach'**
+  String get insightsCoachTitle;
+
+  /// No description provided for @insightsSavedRateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {pct}%'**
+  String insightsSavedRateBadge(int pct);
+
+  /// No description provided for @insightsShowMoreSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String insightsShowMoreSuggestions(int count);
+
+  /// No description provided for @insightsShowFewerSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get insightsShowFewerSuggestions;
+
+  /// No description provided for @insightsActionStartSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Start saving'**
+  String get insightsActionStartSaving;
+
+  /// No description provided for @insightsActionAddSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Add savings'**
+  String get insightsActionAddSavings;
+
+  /// No description provided for @insightsActionReviewBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Review budget'**
+  String get insightsActionReviewBudget;
+
+  /// No description provided for @insightsActionSetBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Set budget'**
+  String get insightsActionSetBudget;
+
+  /// No description provided for @insightsActionViewFuliza.
+  ///
+  /// In en, this message translates to:
+  /// **'View Fuliza'**
+  String get insightsActionViewFuliza;
+
+  /// No description provided for @insightsActionReviewTxns.
+  ///
+  /// In en, this message translates to:
+  /// **'Review entries'**
+  String get insightsActionReviewTxns;
+
+  /// No description provided for @insightsCoachDeficitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending exceeds income'**
+  String get insightsCoachDeficitTitle;
+
+  /// No description provided for @insightsCoachDeficitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve spent {amount} more than you earned ({pct}% of income). Review non-essential spending to protect your balance.'**
+  String insightsCoachDeficitBody(String amount, int pct);
+
+  /// No description provided for @insightsCoachOverBudgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is over budget'**
+  String insightsCoachOverBudgetTitle(String name);
+
+  /// No description provided for @insightsCoachOverBudgetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You exceeded this budget by {amount} ({pct}% used). Trim spending or adjust the limit.'**
+  String insightsCoachOverBudgetBody(String amount, int pct);
+
+  /// No description provided for @insightsCoachOverBudgetMultiBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You exceeded this budget by {amount} ({pct}% used). {count} budgets are currently over limit.'**
+  String insightsCoachOverBudgetMultiBody(String amount, int pct, int count);
+
+  /// No description provided for @insightsCoachOverCapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cap exceeded'**
+  String insightsCoachOverCapTitle(String name);
+
+  /// No description provided for @insightsCoachOverCapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {amount} over your category cap. Watch remaining spend in this budget.'**
+  String insightsCoachOverCapBody(String amount);
+
+  /// No description provided for @insightsCoachFulizaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Fuliza balance'**
+  String get insightsCoachFulizaTitle;
+
+  /// No description provided for @insightsCoachFulizaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe {amount} on Fuliza. Repaying early cuts daily maintenance fees.'**
+  String insightsCoachFulizaBody(String amount);
+
+  /// No description provided for @insightsCoachCatSpikeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is up {pct}%'**
+  String insightsCoachCatSpikeTitle(String name, int pct);
+
+  /// No description provided for @insightsCoachCatSpikeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent {amount} more on {name} than last period ({total} total). Check if this is a one-off or a habit.'**
+  String insightsCoachCatSpikeBody(String amount, String name, String total);
+
+  /// No description provided for @insightsCoachConcentrationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} takes {pct}% of spend'**
+  String insightsCoachConcentrationTitle(String name, int pct);
+
+  /// No description provided for @insightsCoachConcentrationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} went to {name}. Setting a dedicated cap here can keep your month balanced.'**
+  String insightsCoachConcentrationBody(String amount, String name);
+
+  /// No description provided for @insightsCoachNoSavingsSurplusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No savings set aside yet'**
+  String get insightsCoachNoSavingsSurplusTitle;
+
+  /// No description provided for @insightsCoachNoSavingsSurplusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a {surplus} surplus this period with no savings goal. Try putting aside {suggested} (up to 20% of income).'**
+  String insightsCoachNoSavingsSurplusBody(String surplus, String suggested);
+
+  /// No description provided for @insightsCoachNoGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your first savings goal'**
+  String get insightsCoachNoGoalsTitle;
+
+  /// No description provided for @insightsCoachNoGoalsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have any savings recorded yet. Even a small emergency fund helps avoid Fuliza and loans.'**
+  String get insightsCoachNoGoalsBody;
+
+  /// No description provided for @insightsCoachNoPeriodSavingsSurplusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Put your surplus to work'**
+  String get insightsCoachNoPeriodSavingsSurplusTitle;
+
+  /// No description provided for @insightsCoachNoPeriodSavingsSurplusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {surplus} left over this period, but nothing added to savings yet. Consider topping up your goals.'**
+  String insightsCoachNoPeriodSavingsSurplusBody(String surplus);
+
+  /// No description provided for @insightsCoachNoPeriodSavingsSurplusGoalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {surplus} left over this period. Consider putting some toward {name}.'**
+  String insightsCoachNoPeriodSavingsSurplusGoalBody(
+      String surplus, String name);
+
+  /// No description provided for @insightsCoachNoPeriodSavingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No savings recorded yet'**
+  String get insightsCoachNoPeriodSavingsTitle;
+
+  /// No description provided for @insightsCoachNoPeriodSavingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Even small, consistent deposits keep your savings goals moving forward.'**
+  String get insightsCoachNoPeriodSavingsBody;
+
+  /// No description provided for @insightsCoachNoPeriodSavingsGoalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Even a small deposit helps keep {name} moving forward.'**
+  String insightsCoachNoPeriodSavingsGoalBody(String name);
+
+  /// No description provided for @insightsCoachLowSavingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings rate is {pct}%'**
+  String insightsCoachLowSavingsTitle(int pct);
+
+  /// No description provided for @insightsCoachLowSavingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You saved {amount} this period. Aiming for 10–20% of income builds a stronger safety net.'**
+  String insightsCoachLowSavingsBody(String amount);
+
+  /// No description provided for @insightsCoachFeeDragTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees cost you {amount}'**
+  String insightsCoachFeeDragTitle(String amount);
+
+  /// No description provided for @insightsCoachFeeDragBody.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa and Fuliza fees made up {pct}% of spending across {count} transactions. Batching transfers can cut costs.'**
+  String insightsCoachFeeDragBody(int pct, int count);
+
+  /// No description provided for @insightsCoachFeeDragSimpleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa and Fuliza fees are reducing your cashflow. Batching transfers and clearing Fuliza early can cut costs.'**
+  String get insightsCoachFeeDragSimpleBody;
+
+  /// No description provided for @insightsCoachSpendSpikeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Total spending is up {pct}%'**
+  String insightsCoachSpendSpikeTitle(int pct);
+
+  /// No description provided for @insightsCoachSpendSpikeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent {amount} more than the previous period. Check your top categories to spot the increase.'**
+  String insightsCoachSpendSpikeBody(String amount);
+
+  /// No description provided for @insightsCoachUncatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} uncategorized entries'**
+  String insightsCoachUncatTitle(int count);
+
+  /// No description provided for @insightsCoachUncatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} ({pct}% of spend) isn\'t categorized yet. Tagging entries gives you sharper insights.'**
+  String insightsCoachUncatBody(String amount, int pct);
+
+  /// No description provided for @insightsCoachNoBudgetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track spending with a budget'**
+  String get insightsCoachNoBudgetsTitle;
+
+  /// No description provided for @insightsCoachNoBudgetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent {amount} without an active budget. Set a monthly limit to stay ahead of overspending.'**
+  String insightsCoachNoBudgetsBody(String amount);
+
+  /// No description provided for @insightsCoachStrongSavingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Great job saving {pct}%!'**
+  String insightsCoachStrongSavingsTitle(int pct);
+
+  /// No description provided for @insightsCoachStrongSavingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You set aside {amount} this period while staying cashflow positive. Keep the momentum going.'**
+  String insightsCoachStrongSavingsBody(String amount);
+
+  /// No description provided for @insightsCoachSpendDownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending is down {pct}%'**
+  String insightsCoachSpendDownTitle(int pct);
+
+  /// No description provided for @insightsCoachSpendDownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You spent {amount} less than the previous period. Consider moving that difference into savings.'**
+  String insightsCoachSpendDownBody(String amount);
+
+  /// No description provided for @insightsCoachHealthyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your spending looks healthy'**
+  String get insightsCoachHealthyTitle;
+
+  /// No description provided for @insightsCoachHealthyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No overspending alerts right now. Keep logging transactions to stay on top of your goals.'**
+  String get insightsCoachHealthyBody;
 }
 
 class _AppLocalizationsDelegate

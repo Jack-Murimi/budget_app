@@ -3,6 +3,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/converters/cents_converter.dart';
 import '../../../shared/utils/currency_converter.dart';
 import '../models/account_model.dart';
+import '../models/payment_provider.dart';
 
 class AccountRepository {
   final AppDatabase db;
@@ -145,6 +146,31 @@ class AccountRepository {
   Future<Account?> getDefaultAccount() {
     return (db.select(db.accounts)..where((a) => a.isDefault.equals(true)))
       .getSingleOrNull();
+  }
+
+  /// Finds an active (non-archived) account matching [providerType]
+  /// (`'mpesa'` or `'airtel'`), preferring the default account if multiple match.
+  Future<Account?> findActiveAccountByProvider(String providerType) async {
+    final normalized = providerType.toLowerCase();
+    final targetProviderId = switch (normalized) {
+      'airtel' => PaymentProviders.airtel.id,
+      'mpesa' => PaymentProviders.mpesa.id,
+      _ => null,
+    };
+    final active = await getAll(includeArchived: false);
+    final matches = active.where((a) {
+      if (a.type.toLowerCase() == normalized) return true;
+      if (targetProviderId != null) {
+        final resolved = PaymentProviders.resolve(
+          icon: a.icon,
+          name: a.name,
+          type: a.type,
+        );
+        if (resolved?.id == targetProviderId) return true;
+      }
+      return false;
+    }).toList();
+    return matches.where((a) => a.isDefault).firstOrNull ?? matches.firstOrNull;
   }
 
   Future<int> insertAccount(AccountsCompanion account) {

@@ -13,6 +13,7 @@ Use this checklist when preparing **Budget KE** (`com.budgetke.app`) for review 
 - [x] **Internet Permission:** `<uses-permission android:name="android.permission.INTERNET"/>` declared in `android/app/src/main/AndroidManifest.xml` for optional Google Sign-In / Drive `appDataFolder` backup.
 - [x] **ProGuard / R8:** Release shrinking enabled with `android/app/proguard-rules.pro`.
 - [x] **In-App Legal & Data Deletion:** Privacy Policy, Terms & Conditions, MIT/OSS Licenses, **Delete all local data**, and **Delete cloud backup** are accessible inside the app.
+- [x] **Play Protect Sideloading Scan Note:** Sideloaded APKs downloaded from GitHub Releases still trigger Google Play Protect's **"App scan recommended"** prompt on first install of each new release build. This is **not** a malware flag or permission issue — Play Protect checks every APK's SHA-256 hash and signing certificate reputation outside Google Play. To clear it: (1) tap **Scan app** once per release so Google indexes the build hash, (2) always sign releases with the same release keystore so certificate reputation carries over, and (3) publish the signed `.aab` via Google Play Console for zero-prompt installs.
 
 ---
 

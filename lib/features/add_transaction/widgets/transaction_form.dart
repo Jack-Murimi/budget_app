@@ -71,6 +71,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   bool _saving = false;
   bool _showFee = false;
   bool _dirty = false;
+  bool _userChangedAccount = false;
   bool _isSplitMode = false;
   final List<SplitDraftRow> _splitRows = [];
 
@@ -140,6 +141,9 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
           account: p.counterpartyAccount,
         );
       }
+      if (p != null) {
+        _loadProviderAccount(p.provider);
+      }
     }
     _actualCreditedCtrl = TextEditingController();
     _descCtrl.addListener(_onDescChanged);
@@ -151,6 +155,19 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
         if (mounted) _headerFocusNode.requestFocus();
       });
     }
+  }
+
+  Future<void> _loadProviderAccount(MobileMoneyProvider provider) async {
+    final matched = await ref
+        .read(accountRepositoryProvider)
+        .findActiveAccountByProvider(provider.accountType);
+    if (!mounted ||
+        matched == null ||
+        _userChangedAccount ||
+        _selectedAccountId != null) {
+      return;
+    }
+    setState(() => _selectedAccountId = matched.id);
   }
 
   @override
@@ -721,11 +738,14 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
           );
     }
     if (parsed != null && parsed.newBalance > 0) {
-      await ref.read(mpesaBalanceSyncProvider.notifier).recordParsedBalance(
-            balance: parsed.newBalance,
-            at: parsed.transactionDate,
-            refCode: parsed.mpesaRef,
-          );
+      final notifier = parsed.provider == MobileMoneyProvider.airtel
+          ? ref.read(airtelBalanceSyncProvider.notifier)
+          : ref.read(mpesaBalanceSyncProvider.notifier);
+      await notifier.recordParsedBalance(
+        balance: parsed.newBalance,
+        at: parsed.transactionDate,
+        refCode: parsed.mpesaRef,
+      );
     }
 
     if (!_isSplitMode) {
@@ -871,6 +891,14 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
   Widget _buildSourceChip(ThemeData theme, AppLocalizations l10n) {
     final p = widget.parseResult;
     if (p == null) return const SizedBox.shrink();
+    final isAirtel = p.provider == MobileMoneyProvider.airtel;
+    final label = isAirtel
+        ? (p.mpesaRef.isEmpty
+            ? l10n.autoFilledAirtel
+            : l10n.autoFilledAirtelRef(p.mpesaRef))
+        : (p.mpesaRef.isEmpty
+            ? l10n.autoFilledMpesa
+            : l10n.autoFilledMpesaRef(p.mpesaRef));
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Align(
@@ -883,9 +911,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
             color: theme.colorScheme.primary,
           ),
           label: Text(
-            p.mpesaRef.isEmpty
-                ? l10n.autoFilledMpesa
-                : l10n.autoFilledMpesaRef(p.mpesaRef),
+            label,
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -1154,6 +1180,7 @@ class _TransactionFormState extends ConsumerState<TransactionForm> {
               selectedAccountId: _selectedAccountId,
               selectedToAccountId: _selectedToAccountId,
               onFromChanged: (v) => _edit(() {
+                _userChangedAccount = true;
                 _selectedAccountId = v;
                 if (_selectedToAccountId == v) _selectedToAccountId = null;
               }),

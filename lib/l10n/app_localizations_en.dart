@@ -393,7 +393,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pasteMpesaSmsTooltip => 'Paste M-Pesa SMS';
+  String get pasteMpesaSmsTooltip => 'Paste M-Pesa / Airtel SMS';
 
   @override
   String get addManuallyTooltip => 'Add Manually';
@@ -431,13 +431,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pasteMpesaSmsTitle => 'Paste M-Pesa SMS';
+  String get pasteMpesaSmsTitle => 'Paste M-Pesa / Airtel SMS';
 
   @override
-  String get pasteMpesaHint => 'Paste your M-Pesa message here...';
+  String get pasteMpesaHint =>
+      'Paste your M-Pesa or Airtel Money message here...';
 
   @override
-  String get pasteMpesaFirstError => 'Paste an M-Pesa message first.';
+  String get pasteMpesaFirstError =>
+      'Paste an M-Pesa or Airtel Money message first.';
 
   @override
   String couldNotParseError(String error) {
@@ -629,6 +631,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get autoFilledAirtel => 'Auto-filled from Airtel Money';
+
+  @override
+  String autoFilledAirtelRef(String ref) {
+    return 'Auto-filled from Airtel Money · $ref';
+  }
+
+  @override
   String fulizaUsedBanner(String amount, String fee) {
     return 'Fuliza used: $amount (fee: $fee)';
   }
@@ -663,7 +673,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alreadySavedMpesa =>
-      'Already saved — this M-Pesa transaction was recorded before.';
+      'Already saved — this mobile money transaction was recorded before.';
 
   @override
   String get couldNotUpdateTransaction =>
@@ -2083,7 +2093,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeBrand => 'Change Bank / Brand';
 
   @override
-  String get pasteMpesaSmsAction => 'Paste M-Pesa SMS';
+  String get pasteMpesaSmsAction => 'Paste M-Pesa / Airtel SMS';
 
   @override
   String get addBankQuick => 'Add Bank';
@@ -2098,10 +2108,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brandPreview => 'Card Preview';
 
   @override
-  String get batchPasteTitle => 'Batch Import M-Pesa';
+  String get batchPasteTitle => 'Batch Import M-Pesa & Airtel';
 
   @override
-  String get batchPasteHint => 'Paste one or more M-Pesa SMS messages here...';
+  String get batchPasteHint =>
+      'Paste one or more M-Pesa or Airtel Money SMS messages here...';
 
   @override
   String get pasteFromClipboard => 'Paste';
@@ -2149,7 +2160,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batchImportAction => 'Batch Import';
 
   @override
-  String get sharedTextNotMpesa => 'Shared text is not a recognized M-Pesa SMS';
+  String get sharedTextNotMpesa =>
+      'Shared text is not a recognized M-Pesa or Airtel Money SMS';
 
   @override
   String get categoryBreakdownTitle => 'Category Breakdown';
@@ -2926,6 +2938,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mpesaDriftReconcile => 'Reconcile';
 
   @override
+  String get airtelDriftTitle => 'Airtel Money balance drift detected';
+
+  @override
+  String airtelDriftBody(String smsBalance, String appBalance, String diff) {
+    return 'Latest Airtel Money SMS says $smsBalance, app says $appBalance (difference: $diff).';
+  }
+
+  @override
+  String get providerMpesa => 'M-Pesa';
+
+  @override
+  String get providerAirtelMoney => 'Airtel Money';
+
+  @override
   String get insightsFeeDragTitle => 'M-Pesa & Fuliza Fees';
 
   @override
@@ -3198,4 +3224,220 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetOverallTag => 'Overall';
+
+  @override
+  String get insightsCoachTitle => 'Spending Coach';
+
+  @override
+  String insightsSavedRateBadge(int pct) {
+    return 'Saved $pct%';
+  }
+
+  @override
+  String insightsShowMoreSuggestions(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get insightsShowFewerSuggestions => 'Show fewer';
+
+  @override
+  String get insightsActionStartSaving => 'Start saving';
+
+  @override
+  String get insightsActionAddSavings => 'Add savings';
+
+  @override
+  String get insightsActionReviewBudget => 'Review budget';
+
+  @override
+  String get insightsActionSetBudget => 'Set budget';
+
+  @override
+  String get insightsActionViewFuliza => 'View Fuliza';
+
+  @override
+  String get insightsActionReviewTxns => 'Review entries';
+
+  @override
+  String get insightsCoachDeficitTitle => 'Spending exceeds income';
+
+  @override
+  String insightsCoachDeficitBody(String amount, int pct) {
+    return 'You\'ve spent $amount more than you earned ($pct% of income). Review non-essential spending to protect your balance.';
+  }
+
+  @override
+  String insightsCoachOverBudgetTitle(String name) {
+    return '$name is over budget';
+  }
+
+  @override
+  String insightsCoachOverBudgetBody(String amount, int pct) {
+    return 'You exceeded this budget by $amount ($pct% used). Trim spending or adjust the limit.';
+  }
+
+  @override
+  String insightsCoachOverBudgetMultiBody(String amount, int pct, int count) {
+    return 'You exceeded this budget by $amount ($pct% used). $count budgets are currently over limit.';
+  }
+
+  @override
+  String insightsCoachOverCapTitle(String name) {
+    return '$name cap exceeded';
+  }
+
+  @override
+  String insightsCoachOverCapBody(String amount) {
+    return 'You are $amount over your category cap. Watch remaining spend in this budget.';
+  }
+
+  @override
+  String get insightsCoachFulizaTitle => 'Active Fuliza balance';
+
+  @override
+  String insightsCoachFulizaBody(String amount) {
+    return 'You owe $amount on Fuliza. Repaying early cuts daily maintenance fees.';
+  }
+
+  @override
+  String insightsCoachCatSpikeTitle(String name, int pct) {
+    return '$name is up $pct%';
+  }
+
+  @override
+  String insightsCoachCatSpikeBody(String amount, String name, String total) {
+    return 'You spent $amount more on $name than last period ($total total). Check if this is a one-off or a habit.';
+  }
+
+  @override
+  String insightsCoachConcentrationTitle(String name, int pct) {
+    return '$name takes $pct% of spend';
+  }
+
+  @override
+  String insightsCoachConcentrationBody(String amount, String name) {
+    return '$amount went to $name. Setting a dedicated cap here can keep your month balanced.';
+  }
+
+  @override
+  String get insightsCoachNoSavingsSurplusTitle => 'No savings set aside yet';
+
+  @override
+  String insightsCoachNoSavingsSurplusBody(String surplus, String suggested) {
+    return 'You have a $surplus surplus this period with no savings goal. Try putting aside $suggested (up to 20% of income).';
+  }
+
+  @override
+  String get insightsCoachNoGoalsTitle => 'Start your first savings goal';
+
+  @override
+  String get insightsCoachNoGoalsBody =>
+      'You don\'t have any savings recorded yet. Even a small emergency fund helps avoid Fuliza and loans.';
+
+  @override
+  String get insightsCoachNoPeriodSavingsSurplusTitle =>
+      'Put your surplus to work';
+
+  @override
+  String insightsCoachNoPeriodSavingsSurplusBody(String surplus) {
+    return 'You have $surplus left over this period, but nothing added to savings yet. Consider topping up your goals.';
+  }
+
+  @override
+  String insightsCoachNoPeriodSavingsSurplusGoalBody(
+      String surplus, String name) {
+    return 'You have $surplus left over this period. Consider putting some toward $name.';
+  }
+
+  @override
+  String get insightsCoachNoPeriodSavingsTitle => 'No savings recorded yet';
+
+  @override
+  String get insightsCoachNoPeriodSavingsBody =>
+      'Even small, consistent deposits keep your savings goals moving forward.';
+
+  @override
+  String insightsCoachNoPeriodSavingsGoalBody(String name) {
+    return 'Even a small deposit helps keep $name moving forward.';
+  }
+
+  @override
+  String insightsCoachLowSavingsTitle(int pct) {
+    return 'Savings rate is $pct%';
+  }
+
+  @override
+  String insightsCoachLowSavingsBody(String amount) {
+    return 'You saved $amount this period. Aiming for 10–20% of income builds a stronger safety net.';
+  }
+
+  @override
+  String insightsCoachFeeDragTitle(String amount) {
+    return 'Fees cost you $amount';
+  }
+
+  @override
+  String insightsCoachFeeDragBody(int pct, int count) {
+    return 'M-Pesa and Fuliza fees made up $pct% of spending across $count transactions. Batching transfers can cut costs.';
+  }
+
+  @override
+  String get insightsCoachFeeDragSimpleBody =>
+      'M-Pesa and Fuliza fees are reducing your cashflow. Batching transfers and clearing Fuliza early can cut costs.';
+
+  @override
+  String insightsCoachSpendSpikeTitle(int pct) {
+    return 'Total spending is up $pct%';
+  }
+
+  @override
+  String insightsCoachSpendSpikeBody(String amount) {
+    return 'You spent $amount more than the previous period. Check your top categories to spot the increase.';
+  }
+
+  @override
+  String insightsCoachUncatTitle(int count) {
+    return '$count uncategorized entries';
+  }
+
+  @override
+  String insightsCoachUncatBody(String amount, int pct) {
+    return '$amount ($pct% of spend) isn\'t categorized yet. Tagging entries gives you sharper insights.';
+  }
+
+  @override
+  String get insightsCoachNoBudgetsTitle => 'Track spending with a budget';
+
+  @override
+  String insightsCoachNoBudgetsBody(String amount) {
+    return 'You spent $amount without an active budget. Set a monthly limit to stay ahead of overspending.';
+  }
+
+  @override
+  String insightsCoachStrongSavingsTitle(int pct) {
+    return 'Great job saving $pct%!';
+  }
+
+  @override
+  String insightsCoachStrongSavingsBody(String amount) {
+    return 'You set aside $amount this period while staying cashflow positive. Keep the momentum going.';
+  }
+
+  @override
+  String insightsCoachSpendDownTitle(int pct) {
+    return 'Spending is down $pct%';
+  }
+
+  @override
+  String insightsCoachSpendDownBody(String amount) {
+    return 'You spent $amount less than the previous period. Consider moving that difference into savings.';
+  }
+
+  @override
+  String get insightsCoachHealthyTitle => 'Your spending looks healthy';
+
+  @override
+  String get insightsCoachHealthyBody =>
+      'No overspending alerts right now. Keep logging transactions to stay on top of your goals.';
 }

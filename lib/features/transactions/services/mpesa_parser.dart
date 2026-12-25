@@ -11,41 +11,63 @@ class MpesaBatchSplit {
   });
 }
 
-/// Parses M-Pesa SMS messages into structured data.
+/// Parses M-Pesa and Airtel Money SMS messages into structured data.
 /// Auto-fills: ref, amount, cost, date/time, counterparty, type, balance.
 /// Never fills: header, category — user must set those.
 class MpesaParser {
-  // Ref: 8-12 alphanumeric chars at message start (before first space)
+  // Ref: 8-14 alphanumeric chars at message start (before "Confirmed")
   static final _refRe = RegExp(
-    r'^([A-Z0-9]{8,12})\s+(?:[Cc]onfirmed|CONFIRMED)\b',
+    r'^([A-Z0-9]{8,14})\s+(?:[Cc]onfirmed|CONFIRMED)\b',
     multiLine: false,
+  );
+
+  // Leading Airtel Money TID ref (e.g. "TID:P3U8LGIH9EW.")
+  static final _leadingTidRe = RegExp(
+    r'^(?:[Tt][Ii][Dd])\s*:\s*([A-Z0-9]{8,14})\b\.?',
+  );
+  static final _senderTidClauseRe = RegExp(
+    r'\bSender[\s\n]+(?:[Tt][Ii][Dd])\s*:\s*[A-Z0-9]{8,14}\b\.?',
+    caseSensitive: false,
+  );
+  static final _anyTidRe = RegExp(
+    r'\b(?:[Tt][Ii][Dd])\s*:\s*([A-Z0-9]{8,14})\b',
   );
 
   // Confirmed keyword check (case-insensitive, word-bounded so "Unconfirmed" fails)
   static final _confirmedRe = RegExp(r'\bconfirmed\b', caseSensitive: false);
 
-  // Batch anchor: transaction reference followed by "Confirmed" / "confirmed"
-  static final _batchAnchorRe = RegExp(
-    r'(?:^|[\s\n])([A-Z0-9]{8,12}\s+(?:[Cc]onfirmed|CONFIRMED)\b)',
-    multiLine: true,
+  // Failure keyword guard for non-"Confirmed" (TID-only) messages
+  static final _failedRe = RegExp(
+    r'\b(?:unconfirmed|failed|unsuccessful|declined|cancelled|insufficient\s+(?:funds|balance))\b',
+    caseSensitive: false,
   );
 
-  // Pure sender/timestamp prefix lines like "[12/11, 14:30] MPESA:" or "M-PESA:"
+  // Batch anchor: transaction reference followed by "Confirmed" OR Airtel "TID:<ref>"
+  static final _batchAnchorRe = RegExp(
+    r'(?:^|[\s\n])((?:[A-Z0-9]{8,14}\s+(?:[Cc]onfirmed|CONFIRMED)\b|(?:[Tt][Ii][Dd])\s*:\s*[A-Z0-9]{8,14}\b\.?))',
+    multiLine: true,
+  );
+  static final _senderTidPrefixRe = RegExp(
+    r'\bSender\s*$',
+    caseSensitive: false,
+  );
+
+  // Pure sender/timestamp prefix lines like "[12/11, 14:30] MPESA:" or "Airtel Money:"
   static final _senderPrefixLineRe = RegExp(
-    r'^\s*(?:\[?\d{1,2}/\d{1,2}(?:/\d{2,4})?(?:[,\s]+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)?\]?\s*)?M-?PESA\s*:?\s*$',
+    r'^\s*(?:\[?\d{1,2}/\d{1,2}(?:/\d{2,4})?(?:[,\s]+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)?\]?\s*)?(?:M-?PESA|Airtel(?:\s*Money)?)\s*:?\s*$',
     caseSensitive: false,
   );
   static final _trailingSenderPrefixRe = RegExp(
-    r'(?:^|\n)\s*(?:\[?\d{1,2}/\d{1,2}(?:/\d{2,4})?(?:[,\s]+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)?\]?\s*)?M-?PESA\s*:?\s*$',
+    r'(?:^|\n)\s*(?:\[?\d{1,2}/\d{1,2}(?:/\d{2,4})?(?:[,\s]+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)?\]?\s*)?(?:M-?PESA|Airtel(?:\s*Money)?)\s*:?\s*$',
     caseSensitive: false,
   );
   static final _inlineSenderPrefixRe = RegExp(
-    r'^\s*(?:\[?\d{1,2}/\d{1,2}(?:/\d{2,4})?(?:[,\s]+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)?\]?\s*)?M-?PESA\s*:?\s*$',
+    r'^\s*(?:\[?\d{1,2}/\d{1,2}(?:/\d{2,4})?(?:[,\s]+\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)?\]?\s*)?(?:M-?PESA|Airtel(?:\s*Money)?)\s*:?\s*$',
     caseSensitive: false,
   );
 
-  // Amount: "Ksh 70.00" or "Ksh1000" or "KSH100.00"
-  static final _amountRe = RegExp(r'[Kk][Ss][Hh]\s*([\d,]+\.?\d*)');
+  // Amount: "Ksh 70.00" or "Ksh1000" or "KSH100.00" (never swallows trailing sentence dot)
+  static final _amountRe = RegExp(r'[Kk][Ss][Hh]\s*([\d,]+(?:\.\d+)?)');
 
   // Date: d/m/yy or d/m/yyyy
   static final _dateRe = RegExp(r'\b(\d{1,2})/(\d{1,2})/(\d{2,4})\b');
@@ -54,13 +76,25 @@ class MpesaParser {
   static final _timeRe =
       RegExp(r'(\d{1,2}):(\d{2})\s*(AM|PM)', caseSensitive: false);
 
-  // Transaction cost
+  // Transaction cost (M-Pesa)
   static final _costRe =
-      RegExp(r'[Tt]ransaction cost,\s*[Kk][Ss][Hh]\s*([\d,]+\.?\d*)');
+      RegExp(r'[Tt]ransaction cost,\s*[Kk][Ss][Hh]\s*([\d,]+(?:\.\d+)?)');
+
+  // Transaction fee (Airtel Money — requires colon so Fuliza "Access Fee charged" never matches)
+  static final _airtelFeeRe = RegExp(
+    r'\b(?:Transaction\s+)?(?:Fee|Charge|Charges)\s*:\s*(?:[Kk][Ss][Hh]\s*)?([\d,]+(?:\.\d+)?)',
+    caseSensitive: false,
+  );
 
   // New balance — handles "New M-PESA balance is Ksh...", "New MPESA balance is...", "M-PESA balance is..."
   static final _balRe = RegExp(
-    r'(?:New\s+)?M-?PESA\s+balance\s+is\s+(?:[Kk][Ss][Hh]\s*)?([\d,]+\.?\d*)',
+    r'(?:New\s+)?M-?PESA\s+balance\s+is\s+(?:[Kk][Ss][Hh]\s*)?([\d,]+(?:\.\d+)?)',
+    caseSensitive: false,
+  );
+
+  // Airtel Money balance — requires colon on Bal:/Balance: so M-Shwari balance never falsely matches
+  static final _airtelBalRe = RegExp(
+    r'(?:(?:New\s+)?Airtel\s*Money\s+balance\s+is|\b(?:New\s+)?Bal(?:ance)?\s*:)\s*(?:[Kk][Ss][Hh]\s*)?([\d,]+(?:\.\d+)?)',
     caseSensitive: false,
   );
 
@@ -88,8 +122,8 @@ class MpesaParser {
   static const _nameChars = r"[A-Za-z0-9][A-Za-z0-9\s\-'.&/]+?";
   static const _phoneChars = r'\+?[\d*]{10,13}';
 
-  /// Splits a clipboard/shared text block containing one or more M-Pesa SMS
-  /// messages and parses each segment individually.
+  /// Splits a clipboard/shared text block containing one or more M-Pesa or
+  /// Airtel Money SMS messages and parses each segment individually.
   static MpesaBatchSplit parseBatch(String rawBlock, {DateTime? fallbackDate}) {
     final normalized = rawBlock.replaceAll('\r\n', '\n').trim();
     if (normalized.isEmpty) {
@@ -99,7 +133,27 @@ class MpesaParser {
     final valid = <MpesaParseResult>[];
     final unparsed = <String>[];
 
-    final matches = _batchAnchorRe.allMatches(normalized).toList();
+    int group1Start(RegExpMatch m) {
+      final full = m.group(0)!;
+      final g1 = m.group(1)!;
+      return m.start + full.indexOf(g1);
+    }
+
+    final matches = <RegExpMatch>[];
+    for (final m in _batchAnchorRe.allMatches(normalized)) {
+      final g1 = m.group(1)!;
+      if (g1.toUpperCase().startsWith('TID')) {
+        final start = group1Start(m);
+        final before = normalized.substring(0, start).trimRight();
+        if (_senderTidPrefixRe.hasMatch(before)) {
+          // Skip "Sender TID:..." and "Sender \nTID:..." so cross-network
+          // Airtel receipts stay intact.
+          continue;
+        }
+      }
+      matches.add(m);
+    }
+
     if (matches.isEmpty) {
       final chunks = normalized
           .split(RegExp(r'\n\s*\n+'))
@@ -114,12 +168,6 @@ class MpesaParser {
         }
       }
       return MpesaBatchSplit(valid: valid, unparsedSegments: unparsed);
-    }
-
-    int group1Start(RegExpMatch m) {
-      final full = m.group(0)!;
-      final g1 = m.group(1)!;
-      return m.start + full.indexOf(g1);
     }
 
     final firstStart = group1Start(matches.first);
@@ -158,26 +206,68 @@ class MpesaParser {
     return MpesaBatchSplit(valid: valid, unparsedSegments: unparsed);
   }
 
+  static MobileMoneyProvider _detectProvider(
+    String msg, {
+    required bool hasLeadingTid,
+  }) {
+    if (hasLeadingTid) return MobileMoneyProvider.airtel;
+    final lower = msg.toLowerCase();
+    final hasExplicitMpesa = lower.contains('m-pesa') ||
+        lower.contains('mpesa') ||
+        lower.contains('fuliza') ||
+        lower.contains('m-shwari') ||
+        lower.contains('pochi la biashara') ||
+        lower.contains('safaricom');
+    if (hasExplicitMpesa) return MobileMoneyProvider.mpesa;
+    if (lower.contains('airtel networks') ||
+        lower.contains('airtel money') ||
+        lower.contains('airtelmoney') ||
+        _airtelBalRe.hasMatch(msg) ||
+        _airtelFeeRe.hasMatch(msg)) {
+      return MobileMoneyProvider.airtel;
+    }
+    return MobileMoneyProvider.mpesa;
+  }
+
   static MpesaParseResult parse(String message, {DateTime? fallbackDate}) {
     final msg = message.trim();
     if (msg.isEmpty) return MpesaParseResult.invalid('Empty message');
 
-    // Must contain "Confirmed" (case-insensitive) — reject Failed/other messages
-    if (!_confirmedRe.hasMatch(msg)) {
+    // Must contain "Confirmed" (case-insensitive) OR start with an Airtel "TID:<ref>"
+    final hasConfirmed = _confirmedRe.hasMatch(msg);
+    final leadingTidMatch = _leadingTidRe.firstMatch(msg);
+    if (!hasConfirmed && leadingTidMatch == null) {
+      return MpesaParseResult.invalid('Not a confirmed transaction');
+    }
+    if (!hasConfirmed && _failedRe.hasMatch(msg)) {
       return MpesaParseResult.invalid('Not a confirmed transaction');
     }
 
     final refMatch = _refRe.firstMatch(msg);
-    final ref = refMatch?.group(1) ?? '';
+    String ref = refMatch?.group(1) ?? leadingTidMatch?.group(1) ?? '';
+    if (ref.isEmpty) {
+      final withoutSenderTid = msg.replaceAll(_senderTidClauseRe, '');
+      ref = _anyTidRe.firstMatch(withoutSenderTid)?.group(1) ?? '';
+    }
 
-    final type = _detectType(msg);
+    final provider = _detectProvider(
+      msg,
+      hasLeadingTid: leadingTidMatch != null,
+    );
+    final coreBody = _transactionBody(msg);
+    final type = _detectType(coreBody, fullMsg: msg);
 
     if (type == MpesaTransactionType.fulizaDrawdown) {
       return _parseFulizaDrawdown(msg, ref, fallbackDate: fallbackDate);
     }
 
     if (type == MpesaTransactionType.reversal) {
-      return _parseReversal(msg, ref, fallbackDate: fallbackDate);
+      return _parseReversal(
+        msg,
+        ref,
+        provider: provider,
+        fallbackDate: fallbackDate,
+      );
     }
 
     final allAmounts = _amountRe
@@ -198,13 +288,13 @@ class MpesaParser {
       }
     }
 
-    // Extract balance strictly from explicit M-Pesa balance text (never guess allAmounts.last,
+    // Extract balance strictly from explicit balance text (never guess allAmounts.last,
     // which could capture daily transaction limits like Ksh499,500.00).
-    final balMatch = _balRe.firstMatch(msg);
+    final balMatch = _balRe.firstMatch(msg) ?? _airtelBalRe.firstMatch(msg);
     final balance =
         balMatch != null ? _parseAmount(balMatch.group(1) ?? '0') : 0.0;
 
-    final costMatch = _costRe.firstMatch(msg);
+    final costMatch = _costRe.firstMatch(msg) ?? _airtelFeeRe.firstMatch(msg);
     final cost = costMatch != null ? _parseAmount(costMatch.group(1)!) : 0.0;
 
     final dateMatch = _dateRe.firstMatch(msg);
@@ -213,9 +303,9 @@ class MpesaParser {
         _buildDateTime(dateMatch, timeMatch, fallbackDate: fallbackDate);
 
     final (counterpartyName, counterpartyAccount) =
-        _extractCounterparty(msg, type);
+        _extractCounterparty(msg, type, provider);
 
-    final typeOverride = _resolveDirectionOverride(msg, type);
+    final typeOverride = _resolveDirectionOverride(coreBody, type);
 
     var isFullFulizaRepay = false;
     var hasExplicitOutstanding = false;
@@ -250,6 +340,7 @@ class MpesaParser {
       counterpartyName: counterpartyName,
       counterpartyAccount: counterpartyAccount,
       type: type,
+      provider: provider,
       transactionTypeOverride: typeOverride,
       newBalance: balance,
       isValid: true,
@@ -261,8 +352,22 @@ class MpesaParser {
     );
   }
 
-  static MpesaTransactionType _detectType(String msg) {
-    final lower = msg.toLowerCase();
+  /// Returns the core transaction clause before balance/fee/promo trailers so
+  /// appended marketing footers (e.g. "Invest & earn daily interest with ZIIDI...")
+  /// cannot trigger false transaction-type or direction matches.
+  static String _transactionBody(String msg) {
+    var cut = msg.length;
+    for (final re in [_balRe, _airtelBalRe, _costRe, _airtelFeeRe]) {
+      final m = re.firstMatch(msg);
+      if (m != null && m.start < cut) {
+        cut = m.start;
+      }
+    }
+    return msg.substring(0, cut).trim();
+  }
+
+  static MpesaTransactionType _detectType(String body, {String? fullMsg}) {
+    final lower = body.toLowerCase();
 
     // Most specific first
     if (lower.contains('fuliza m-pesa amount is')) {
@@ -305,17 +410,33 @@ class MpesaParser {
     // Combined Receive Money + Fuliza auto-deduction must classify as receiveMoney
     // so the incoming amount is not lost; standalone Fuliza repayment follows below.
     if (lower.contains('you have received') ||
-        lower.contains('confirmed.you have received')) {
+        lower.contains('confirmed.you have received') ||
+        (!lower.contains('m-shwari') &&
+            RegExp(r'\breceived\s+[Kk][Ss][Hh]\b', caseSensitive: false)
+                .hasMatch(body))) {
       return MpesaTransactionType.receiveMoney;
     }
 
-    if (_fulizaRepayRe.hasMatch(msg)) {
+    if (_fulizaRepayRe.hasMatch(fullMsg ?? body)) {
       return MpesaTransactionType.fulizaRepayment;
     }
-    if (lower.contains('airtime purchase')) {
+    if (RegExp(
+      r'\b(?:bundle\s+purchase|purchased\s+(?:a\s+)?bundle|bought\s+(?:a\s+)?bundle|data\s+bundle|voice\s+bundle)\b',
+      caseSensitive: false,
+    ).hasMatch(body)) {
+      return MpesaTransactionType.bundle;
+    }
+    if (lower.contains('airtime purchase') ||
+        RegExp(
+          r'\b(?:purchased|bought)\s+(?:[Kk][Ss][Hh]\s*[\d,]+(?:\.\d+)?\s+(?:of\s+)?)?airtime\b|\bairtime\s+of\s+[Kk][Ss][Hh]\b',
+          caseSensitive: false,
+        ).hasMatch(body)) {
       return MpesaTransactionType.airtime;
     }
-    if (lower.contains('withdrawn from agent')) {
+    if (lower.contains('withdrawn from agent') ||
+        (!lower.contains('m-shwari') &&
+            RegExp(r'\bwithdrawn\s+[Kk][Ss][Hh]\b', caseSensitive: false)
+                .hasMatch(body))) {
       return MpesaTransactionType.withdraw;
     }
     if (lower.contains('give') && lower.contains('cash to')) {
@@ -338,17 +459,36 @@ class MpesaParser {
       return MpesaTransactionType.mShwariSavings;
     }
 
+    // Airtel cash deposit (after M-Shwari/KCB/Ziidi)
+    if (lower.contains('cash deposit') ||
+        RegExp(r'\bdeposited\s+[Kk][Ss][Hh]\b', caseSensitive: false)
+            .hasMatch(body)) {
+      return MpesaTransactionType.receiveMoney;
+    }
+
+    final hasAccountRef = lower.contains('for account') ||
+        RegExp(
+          r'\b(?:account|acc|ref)\s*:?\s*[A-Za-z0-9\-/]+\s+on\b',
+          caseSensitive: false,
+        ).hasMatch(body);
+    final isPaidTo = lower.contains('paid to') ||
+        RegExp(
+          r'\b(?:paid|payment\s+of)\s+[Kk][Ss][Hh]\s*[\d,]+(?:\.\d+)?\s+to\b',
+          caseSensitive: false,
+        ).hasMatch(body);
+
     // Buy Goods (Till) — "paid to <MERCHANT>" without an account reference
-    if (lower.contains('paid to') && !lower.contains('for account')) {
+    if (isPaidTo && !hasAccountRef) {
       return MpesaTransactionType.buyGoods;
     }
 
-    if (lower.contains('for account')) return MpesaTransactionType.paybill;
+    if (hasAccountRef) return MpesaTransactionType.paybill;
     if (lower.contains('sent to') ||
-        (lower.contains('sent ') && lower.contains(' to '))) {
+        (lower.contains('sent ') && lower.contains(' to ')) ||
+        (lower.contains('transfer of') && lower.contains(' to '))) {
       return MpesaTransactionType.sendMoney;
     }
-    if (lower.contains('paid to')) return MpesaTransactionType.paybill;
+    if (isPaidTo) return MpesaTransactionType.paybill;
 
     return MpesaTransactionType.unknown;
   }
@@ -391,7 +531,7 @@ class MpesaParser {
   }
 
   static (String name, String account) _extractCounterparty(
-      String msg, MpesaTransactionType type) {
+      String msg, MpesaTransactionType type, MobileMoneyProvider provider) {
     switch (type) {
       case MpesaTransactionType.sendMoney:
         var m = RegExp(
@@ -403,11 +543,16 @@ class MpesaParser {
           'sent\\s+(?:[Kk][Ss][Hh]\\s*[\\d,]+\\.?\\d*\\s+)?to\\s+($_nameChars)(?:\\s*\\.\\s*|\\s+)on\\s+\\d',
           caseSensitive: false,
         ).firstMatch(msg);
-        return (_cleanName(m?.group(1) ?? ''), '');
+        if (m != null) return (_cleanName(m.group(1)!), '');
+        final transfer = RegExp(
+          'transfer\\s+of\\s+[Kk][Ss][Hh]\\s*[\\d,]+(?:\\.\\d+)?\\s+to\\s+($_nameChars)(?:\\s+($_phoneChars))?(?:\\s*\\.\\s*|\\s+)on\\s+\\d',
+          caseSensitive: false,
+        ).firstMatch(msg);
+        return (_cleanName(transfer?.group(1) ?? ''), transfer?.group(2) ?? '');
 
       case MpesaTransactionType.paybill:
         var m2 = RegExp(
-          'sent\\s+to\\s+($_nameChars)\\s+for account\\s+([^\\s]+)\\s+on',
+          '(?:sent|paid|payment\\s+of)\\s+(?:[Kk][Ss][Hh]\\s*[\\d,]+(?:\\.\\d+)?\\s+)?to\\s+($_nameChars)\\s+(?:for\\s+account|account|acc|ref)\\s*:?\\s*([^\\s.]+)\\s+on',
           caseSensitive: false,
         ).firstMatch(msg);
         if (m2 != null) return (_cleanName(m2.group(1)!), m2.group(2) ?? '');
@@ -419,7 +564,7 @@ class MpesaParser {
 
       case MpesaTransactionType.buyGoods:
         final mg = RegExp(
-          'paid\\s+to\\s+($_nameChars)(?:\\s*\\.\\s*|\\s+)on\\s',
+          '(?:paid|payment\\s+of)\\s+(?:[Kk][Ss][Hh]\\s*[\\d,]+(?:\\.\\d+)?\\s+)?to\\s+($_nameChars)(?:\\s+[Tt]ill\\s+\\d+)?(?:\\s*\\.\\s*|\\s+)on\\s',
           caseSensitive: false,
         ).firstMatch(msg);
         final till = RegExp(r'[Tt]ill\s+(\d+)').firstMatch(msg);
@@ -448,7 +593,12 @@ class MpesaParser {
           'from\\s+($_nameChars)(?:\\s*\\.\\s*|\\s+)on\\s+\\d',
           caseSensitive: false,
         ).firstMatch(msg);
-        return (_cleanName(m4?.group(1) ?? ''), '');
+        if (m4 != null) return (_cleanName(m4.group(1)!), '');
+        final dep = RegExp(
+          '(?:at|from)\\s+($_nameChars)(?:\\s*\\.\\s*|\\s+)on\\s+\\d',
+          caseSensitive: false,
+        ).firstMatch(msg);
+        return (_cleanName(dep?.group(1) ?? ''), '');
 
       case MpesaTransactionType.agentCashout:
         final m5 = RegExp(
@@ -463,10 +613,25 @@ class MpesaParser {
           'agent\\s+(\\d+)\\s+($_nameChars)(?:\\s+on\\s|\\s+\\d)',
           caseSensitive: false,
         ).firstMatch(msg);
-        return (_cleanName(m6?.group(2) ?? ''), m6?.group(1) ?? '');
+        if (m6 != null) return (_cleanName(m6.group(2)!), m6.group(1)!);
+        final w1 = RegExp(
+          'from\\s+(?:agent\\s+)?(\\d+)\\s*(?:-\\s*)?($_nameChars)(?:\\s+on\\s|\\s+\\d)',
+          caseSensitive: false,
+        ).firstMatch(msg);
+        if (w1 != null) return (_cleanName(w1.group(2)!), w1.group(1)!);
+        final w2 = RegExp(
+          'from\\s+($_nameChars)\\s+(\\d{4,8})\\s+on\\s',
+          caseSensitive: false,
+        ).firstMatch(msg);
+        if (w2 != null) return (_cleanName(w2.group(1)!), w2.group(2)!);
+        final w3 = RegExp(
+          'from\\s+($_nameChars)(?:\\s*\\.\\s*|\\s+)on\\s+\\d',
+          caseSensitive: false,
+        ).firstMatch(msg);
+        return (_cleanName(w3?.group(1) ?? ''), '');
 
       case MpesaTransactionType.pochiLaBiashara:
-        final dir = _resolveDirectionOverride(msg, type);
+        final dir = _resolveDirectionOverride(_transactionBody(msg), type);
         if (dir == 'income') {
           final inflow = RegExp(
             'received\\s+[Kk][Ss][Hh]\\s*[\\d,]+\\.?\\d*\\s+from\\s+($_nameChars)(?:\\s+($_phoneChars))?(?:\\s+via|\\s+on\\s|\\.)',
@@ -492,7 +657,7 @@ class MpesaParser {
         return ('M-Shwari Repayment', '');
 
       case MpesaTransactionType.mShwariSavings:
-        final dir = _resolveDirectionOverride(msg, type);
+        final dir = _resolveDirectionOverride(_transactionBody(msg), type);
         return (
           dir == 'income'
               ? 'M-Shwari Savings Withdrawal'
@@ -507,21 +672,22 @@ class MpesaParser {
         return ('Hustler Fund Repayment', 'Hustler Fund');
 
       case MpesaTransactionType.kcbMpesa:
-        final lower = msg.toLowerCase();
+        final coreBody = _transactionBody(msg);
+        final lower = coreBody.toLowerCase();
         if (lower.contains('repay') || lower.contains('repayment')) {
           return ('KCB M-PESA Repayment', '522522');
         }
         if (lower.contains('loan') || lower.contains('disbursed')) {
           return ('KCB M-PESA Loan', '522522');
         }
-        final dir = _resolveDirectionOverride(msg, type);
+        final dir = _resolveDirectionOverride(coreBody, type);
         return (
           dir == 'income' ? 'KCB M-PESA Withdrawal' : 'KCB M-PESA Deposit',
           '522522',
         );
 
       case MpesaTransactionType.ziidiMmf:
-        final dir = _resolveDirectionOverride(msg, type);
+        final dir = _resolveDirectionOverride(_transactionBody(msg), type);
         return (
           dir == 'income' ? 'Ziidi Withdrawal' : 'Ziidi Deposit',
           'Ziidi',
@@ -535,7 +701,23 @@ class MpesaParser {
         return ('Fuliza M-PESA Repayment', '');
 
       case MpesaTransactionType.airtime:
-        return ('Safaricom Airtime', '');
+        return provider == MobileMoneyProvider.airtel
+            ? ('Airtel Airtime', '')
+            : ('Safaricom Airtime', '');
+
+      case MpesaTransactionType.bundle:
+        if (provider == MobileMoneyProvider.airtel) {
+          final viaMatch = RegExp(
+            'via\\s+($_nameChars)(?:\\s*\\.\\s*|\\s+)on\\s+\\d',
+            caseSensitive: false,
+          ).firstMatch(msg);
+          final vendor = _cleanName(viaMatch?.group(1) ?? '');
+          if (vendor.isNotEmpty && !vendor.toLowerCase().contains('airtel')) {
+            return (vendor, '');
+          }
+          return ('Airtel Bundles', '');
+        }
+        return ('Safaricom Bundles', '');
 
       default:
         return ('', '');
@@ -641,10 +823,10 @@ class MpesaParser {
 
   static String _extractReversalOriginalRef(String msg) {
     final patterns = [
-      RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,12})\s+of\b'),
-      RegExp(r'[Rr]eversal\s+of\s+[Tt]ransaction\s+([A-Z0-9]{8,12})\b'),
-      RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,12})\s+has\s+been\s+reversed\b'),
-      RegExp(r'[Rr]eversal\s+of\s+([A-Z0-9]{8,12})\b'),
+      RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,14})\s+of\b'),
+      RegExp(r'[Rr]eversal\s+of\s+[Tt]ransaction\s+([A-Z0-9]{8,14})\b'),
+      RegExp(r'[Tt]ransaction\s+([A-Z0-9]{8,14})\s+has\s+been\s+reversed\b'),
+      RegExp(r'[Rr]eversal\s+of\s+([A-Z0-9]{8,14})\b'),
     ];
     for (final re in patterns) {
       final m = re.firstMatch(msg);
@@ -656,6 +838,7 @@ class MpesaParser {
   static MpesaParseResult _parseReversal(
     String msg,
     String ref, {
+    MobileMoneyProvider provider = MobileMoneyProvider.mpesa,
     DateTime? fallbackDate,
   }) {
     final allAmounts = _amountRe
@@ -667,7 +850,7 @@ class MpesaParser {
     final dateMatch = _dateRe.firstMatch(msg);
     final timeMatch = _timeRe.firstMatch(msg);
     final origRef = _extractReversalOriginalRef(msg);
-    final balMatch = _balRe.firstMatch(msg);
+    final balMatch = _balRe.firstMatch(msg) ?? _airtelBalRe.firstMatch(msg);
     final balance =
         balMatch != null ? _parseAmount(balMatch.group(1) ?? '0') : 0.0;
 
@@ -680,6 +863,7 @@ class MpesaParser {
       counterpartyName: 'Reversal',
       counterpartyAccount: origRef,
       type: MpesaTransactionType.reversal,
+      provider: provider,
       newBalance: balance,
       isValid: true,
     );

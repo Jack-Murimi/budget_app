@@ -1,4 +1,19 @@
-/// Result of parsing an M-Pesa SMS message.
+enum MobileMoneyProvider {
+  mpesa,
+  airtel;
+
+  String get displayName => switch (this) {
+        MobileMoneyProvider.mpesa => 'M-Pesa',
+        MobileMoneyProvider.airtel => 'Airtel Money',
+      };
+
+  String get accountType => switch (this) {
+        MobileMoneyProvider.mpesa => 'mpesa',
+        MobileMoneyProvider.airtel => 'airtel',
+      };
+}
+
+/// Result of parsing an M-Pesa or Airtel Money SMS message.
 /// Fields that MUST be manually set by user: header, categoryId.
 /// Fields auto-filled: transactionDate, amount, transactionCost,
 ///                     counterpartyName, counterpartyAccount, mpesaRef, type.
@@ -10,6 +25,7 @@ class MpesaParseResult {
   final String counterpartyName;
   final String counterpartyAccount;
   final MpesaTransactionType type;
+  final MobileMoneyProvider provider;
   final String? transactionTypeOverride;
   final double newBalance;
   final bool isValid;
@@ -32,6 +48,7 @@ class MpesaParseResult {
     required this.counterpartyName,
     required this.counterpartyAccount,
     required this.type,
+    this.provider = MobileMoneyProvider.mpesa,
     this.transactionTypeOverride,
     required this.newBalance,
     required this.isValid,
@@ -54,6 +71,7 @@ class MpesaParseResult {
 
   MpesaParseResult copyWith({
     DateTime? transactionDate,
+    MobileMoneyProvider? provider,
     double? fulizaAmount,
     double? fulizaAccessFee,
     double? fulizaRepaymentAmount,
@@ -69,6 +87,7 @@ class MpesaParseResult {
         counterpartyName: counterpartyName,
         counterpartyAccount: counterpartyAccount,
         type: type,
+        provider: provider ?? this.provider,
         transactionTypeOverride:
             transactionTypeOverride ?? this.transactionTypeOverride,
         newBalance: newBalance,
@@ -87,8 +106,14 @@ class MpesaParseResult {
       );
 
   /// Auto-generated description from counterparty name.
-  String get autoDescription =>
-      counterpartyName.isNotEmpty ? counterpartyName : type.defaultDescription;
+  String get autoDescription {
+    if (counterpartyName.isNotEmpty) return counterpartyName;
+    if (type == MpesaTransactionType.unknown &&
+        provider == MobileMoneyProvider.airtel) {
+      return 'Airtel Money Transaction';
+    }
+    return type.defaultDescription;
+  }
 
   static MpesaParseResult invalid(String error) => MpesaParseResult(
         mpesaRef: '',
@@ -114,6 +139,7 @@ enum MpesaTransactionType {
   fulizaDrawdown, // Fuliza credit — paired with send, skip saving
   fulizaRepayment, // Paying back Fuliza
   airtime,
+  bundle, // Data / voice bundle purchase
   pochiLaBiashara, // Pochi la Biashara inflow/outflow
   mShwariLoan, // M-Shwari loan disbursement
   mShwariRepayment, // M-Shwari loan repayment
@@ -122,7 +148,7 @@ enum MpesaTransactionType {
   hustlerFundRepayment, // Hustler Fund loan repayment
   kcbMpesa, // KCB M-PESA deposit/withdraw/loan
   ziidiMmf, // Safaricom Ziidi MMF transfer/withdrawal
-  reversal, // Safaricom transaction reversal
+  reversal, // Safaricom / Airtel transaction reversal
   unknown;
 
   String get defaultDescription => switch (this) {
@@ -135,6 +161,7 @@ enum MpesaTransactionType {
         MpesaTransactionType.fulizaDrawdown => 'Fuliza Drawdown',
         MpesaTransactionType.fulizaRepayment => 'Fuliza Repayment',
         MpesaTransactionType.airtime => 'Airtime',
+        MpesaTransactionType.bundle => 'Data / Voice Bundle',
         MpesaTransactionType.pochiLaBiashara => 'Pochi la Biashara',
         MpesaTransactionType.mShwariLoan => 'M-Shwari Loan',
         MpesaTransactionType.mShwariRepayment => 'M-Shwari Repayment',

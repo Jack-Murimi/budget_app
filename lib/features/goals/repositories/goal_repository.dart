@@ -29,6 +29,14 @@ class GoalRepository {
             ]))
           .watch();
 
+  Stream<List<GoalContribution>> watchAllContributions() =>
+      (_db.select(_db.goalContributions)
+            ..orderBy([
+              (row) => OrderingTerm.desc(row.contributionDate),
+              (row) => OrderingTerm.desc(row.id),
+            ]))
+          .watch();
+
   Future<int> create({
     required String name,
     required double targetAmount,

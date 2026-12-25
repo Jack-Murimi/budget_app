@@ -16,3 +16,7 @@ final goalContributionsProvider =
     StreamProvider.autoDispose.family<List<GoalContribution>, int>(
   (ref, goalId) => ref.watch(goalRepositoryProvider).watchContributions(goalId),
 );
+
+final allGoalContributionsProvider = StreamProvider<List<GoalContribution>>(
+  (ref) => ref.watch(goalRepositoryProvider).watchAllContributions(),
+);

@@ -1,6 +1,9 @@
 import 'package:budget_app/core/database/app_database.dart';
+import 'package:budget_app/features/accounts/providers/mpesa_balance_sync_provider.dart';
 import 'package:budget_app/features/accounts/repositories/account_repository.dart';
+import 'package:budget_app/features/add_transaction/widgets/transaction_form.dart';
 import 'package:budget_app/features/fuliza/repositories/fuliza_repository.dart';
+import 'package:budget_app/features/transactions/models/mpesa_parse_result.dart';
 import 'package:budget_app/features/transactions/repositories/payee_category_repository.dart';
 import 'package:budget_app/features/transactions/repositories/transaction_repository.dart';
 import 'package:budget_app/features/transactions/services/mpesa_parser.dart';
@@ -8,12 +11,14 @@ import 'package:budget_app/features/transactions/services/mpesa_result_handler.d
 import 'package:budget_app/features/transactions/widgets/batch_mpesa_paste_sheet.dart';
 import 'package:budget_app/l10n/app_localizations.dart';
 import 'package:budget_app/main.dart';
+import 'package:budget_app/shared/providers/theme_provider.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
 
@@ -162,7 +167,7 @@ VK4QX22V99 Confirmed. Ksh500.00 paid to KPLC PREPAID. on 15/10/26 at 8:00 PM. Ne
     await tester.tap(find.text('Open Batch'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Batch Import M-Pesa'), findsOneWidget);
+    expect(find.text('Batch Import M-Pesa & Airtel'), findsOneWidget);
     expect(find.text('1 ready'), findsOneWidget);
     expect(find.text('1 duplicate'), findsOneWidget);
     expect(find.text('Duplicate'), findsOneWidget);
@@ -176,5 +181,182 @@ VK4QX22V99 Confirmed. Ksh500.00 paid to KPLC PREPAID. on 15/10/26 at 8:00 PM. Ne
     final imported = await txnRepo.getByRef('VK4QX22V99');
     expect(imported, isNotNull);
     expect(imported!.amount, 500.0);
+  });
+
+  test('bulkImportWithOverrides routes Airtel txns to Airtel account and falls back when absent',
+      () async {
+    final defaultAcc = await accountRepo.getDefaultAccount();
+    expect(defaultAcc, isNotNull);
+
+    const airtelOnlyBlock = '''
+83V47Y1A1SF Confirmed. Bundle purchase successful of Ksh 250 via Airtel Networks Kenya Ltd on 22/12/26 at 04:51 PM. Bal: Ksh 11.0.
+''';
+    final fallbackSplit = MpesaParser.parseBatch(airtelOnlyBlock);
+    await handler.bulkImportWithOverrides([
+      (result: fallbackSplit.valid.single, categoryId: null),
+    ]);
+    final fallbackSaved = await txnRepo.getByRef('83V47Y1A1SF');
+    expect(fallbackSaved, isNotNull);
+    expect(fallbackSaved!.accountId, defaultAcc!.id);
+
+    final airtelId = await accountRepo.insertAccount(
+      AccountsCompanion.insert(
+        name: 'Airtel Money',
+        type: const Value('airtel'),
+        icon: const Value('brand_airtel'),
+      ),
+    );
+    const mixedBlock = '''
+UK3QX11U87 Confirmed. Ksh70.00 sent to JOHN DOE 0712345678 on 3/12/26 at 10:41 PM. New M-PESA balance is Ksh500.00. Transaction cost, Ksh0.00
+TID:P3U8LGIH9EW. Received Ksh 100 from VIRGINIA WAITHIRA KUNGU 254725723230 on 30/11/26 10:32 AM. Bal:Ksh 261.0 Sender TID:UKUGV3J47Q.
+''';
+    final mixedSplit = MpesaParser.parseBatch(mixedBlock);
+    await handler.bulkImportWithOverrides([
+      for (final r in mixedSplit.valid) (result: r, categoryId: null),
+    ]);
+    final mpesaSaved = await txnRepo.getByRef('UK3QX11U87');
+    final airtelSaved = await txnRepo.getByRef('P3U8LGIH9EW');
+    expect(mpesaSaved, isNotNull);
+    expect(airtelSaved, isNotNull);
+    expect(mpesaSaved!.accountId, defaultAcc.id);
+    expect(airtelSaved!.accountId, airtelId);
+  });
+
+  testWidgets('BatchMpesaPasteSheet shows provider labels and isolates M-Pesa vs Airtel balance sync',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await accountRepo.insertAccount(
+      AccountsCompanion.insert(
+        name: 'Airtel Money',
+        type: const Value('airtel'),
+        icon: const Value('brand_airtel'),
+      ),
+    );
+
+    const mixedBlock = '''
+UK3QX11U87 Confirmed. Ksh70.00 sent to JOHN DOE 0712345678 on 3/12/26 at 10:41 PM. New M-PESA balance is Ksh500.00. Transaction cost, Ksh0.00
+TID:P3U8LGIH9EW. Received Ksh 100 from VIRGINIA WAITHIRA KUNGU 254725723230 on 30/11/26 10:32 AM. Bal:Ksh 261.0 Sender TID:UKUGV3J47Q.
+''';
+
+    final container = ProviderContainer(
+      overrides: [
+        dbProvider.overrideWithValue(db),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showBatchMpesaPasteSheet(
+                    ctx,
+                    initialText: mixedBlock,
+                  ),
+                  child: const Text('Open Mixed'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Mixed'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('M-Pesa · UK3QX11U87'), findsOneWidget);
+    final listScrollable = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.textContaining('Airtel Money · P3U8LGIH9EW'),
+      120,
+      scrollable: listScrollable,
+    );
+    expect(find.textContaining('Airtel Money · P3U8LGIH9EW'), findsOneWidget);
+
+    await tester.tap(find.text('Import 2'));
+    await tester.pumpAndSettle();
+
+    final mpesaSync = container.read(mpesaBalanceSyncProvider);
+    final airtelSync = container.read(airtelBalanceSyncProvider);
+    expect(mpesaSync.parsedBalance, 500.0);
+    expect(mpesaSync.mpesaRef, 'UK3QX11U87');
+    expect(airtelSync.parsedBalance, 261.0);
+    expect(airtelSync.mpesaRef, 'P3U8LGIH9EW');
+  });
+
+  testWidgets('TransactionForm shows Airtel chip and preselects Airtel Money account',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    final airtelId = await accountRepo.insertAccount(
+      AccountsCompanion.insert(
+        name: 'Airtel Money',
+        type: const Value('airtel'),
+        icon: const Value('brand_airtel'),
+      ),
+    );
+
+    final parsed = MpesaParser.parse(
+      '83V47Y1A1SF Confirmed. Bundle purchase successful of Ksh 250 via Airtel Networks Kenya Ltd on 22/12/26 at 04:51 PM. Bal: Ksh 11.0.',
+    );
+    expect(parsed.provider, MobileMoneyProvider.airtel);
+
+    final container = ProviderContainer(
+      overrides: [
+        dbProvider.overrideWithValue(db),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TransactionForm(parseResult: parsed),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Auto-filled from Airtel Money · 83V47Y1A1SF'),
+      findsOneWidget,
+    );
+    final accountDropdown = tester.widget<DropdownButtonFormField<int>>(
+      find.byKey(ValueKey('acct_$airtelId')),
+    );
+    expect(accountDropdown.initialValue, airtelId);
   });
 }

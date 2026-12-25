@@ -8,6 +8,11 @@ const kLastParsedMpesaBalanceAtKey = 'last_parsed_mpesa_balance_at';
 const kLastParsedMpesaBalanceRefKey = 'last_parsed_mpesa_balance_ref';
 const kMpesaBalanceDriftDismissedRefKey = 'mpesa_balance_drift_dismissed_ref';
 
+const kLastParsedAirtelBalanceCentsKey = 'last_parsed_airtel_balance_cents';
+const kLastParsedAirtelBalanceAtKey = 'last_parsed_airtel_balance_at';
+const kLastParsedAirtelBalanceRefKey = 'last_parsed_airtel_balance_ref';
+const kAirtelBalanceDriftDismissedRefKey = 'airtel_balance_drift_dismissed_ref';
+
 class MpesaBalanceSyncState {
   final int? parsedBalanceCents;
   final DateTime? recordedAt;
@@ -37,19 +42,25 @@ class MpesaBalanceSyncState {
   }
 }
 
-class MpesaBalanceSyncNotifier extends Notifier<MpesaBalanceSyncState> {
+abstract class MobileMoneyBalanceSyncNotifier
+    extends Notifier<MpesaBalanceSyncState> {
+  String get balanceCentsKey;
+  String get balanceAtKey;
+  String get balanceRefKey;
+  String get dismissedRefKey;
+
   @override
   MpesaBalanceSyncState build() {
     final prefs = ref.watch(sharedPreferencesProvider);
     return _readFromPrefs(prefs);
   }
 
-  static MpesaBalanceSyncState _readFromPrefs(SharedPreferences? prefs) {
+  MpesaBalanceSyncState _readFromPrefs(SharedPreferences? prefs) {
     if (prefs == null) return const MpesaBalanceSyncState();
-    final cents = prefs.getInt(kLastParsedMpesaBalanceCentsKey);
-    final atIso = prefs.getString(kLastParsedMpesaBalanceAtKey);
-    final ref = prefs.getString(kLastParsedMpesaBalanceRefKey);
-    final dismissed = prefs.getString(kMpesaBalanceDriftDismissedRefKey);
+    final cents = prefs.getInt(balanceCentsKey);
+    final atIso = prefs.getString(balanceAtKey);
+    final ref = prefs.getString(balanceRefKey);
+    final dismissed = prefs.getString(dismissedRefKey);
     return MpesaBalanceSyncState(
       parsedBalanceCents: cents,
       recordedAt: atIso != null ? DateTime.tryParse(atIso) : null,
@@ -75,12 +86,12 @@ class MpesaBalanceSyncNotifier extends Notifier<MpesaBalanceSyncState> {
         : refCode.trim();
     final prefs = ref.read(sharedPreferencesProvider);
     if (prefs != null) {
-      await prefs.setInt(kLastParsedMpesaBalanceCentsKey, cents);
+      await prefs.setInt(balanceCentsKey, cents);
       await prefs.setString(
-        kLastParsedMpesaBalanceAtKey,
+        balanceAtKey,
         incomingTime.toIso8601String(),
       );
-      await prefs.setString(kLastParsedMpesaBalanceRefKey, normalizedRef);
+      await prefs.setString(balanceRefKey, normalizedRef);
     }
     state = MpesaBalanceSyncState(
       parsedBalanceCents: cents,
@@ -95,7 +106,7 @@ class MpesaBalanceSyncNotifier extends Notifier<MpesaBalanceSyncState> {
     if (currentRef == null || currentRef.isEmpty) return;
     final prefs = ref.read(sharedPreferencesProvider);
     if (prefs != null) {
-      await prefs.setString(kMpesaBalanceDriftDismissedRefKey, currentRef);
+      await prefs.setString(dismissedRefKey, currentRef);
     }
     state = MpesaBalanceSyncState(
       parsedBalanceCents: state.parsedBalanceCents,
@@ -106,7 +117,40 @@ class MpesaBalanceSyncNotifier extends Notifier<MpesaBalanceSyncState> {
   }
 }
 
+class MpesaBalanceSyncNotifier extends MobileMoneyBalanceSyncNotifier {
+  @override
+  String get balanceCentsKey => kLastParsedMpesaBalanceCentsKey;
+
+  @override
+  String get balanceAtKey => kLastParsedMpesaBalanceAtKey;
+
+  @override
+  String get balanceRefKey => kLastParsedMpesaBalanceRefKey;
+
+  @override
+  String get dismissedRefKey => kMpesaBalanceDriftDismissedRefKey;
+}
+
+class AirtelBalanceSyncNotifier extends MobileMoneyBalanceSyncNotifier {
+  @override
+  String get balanceCentsKey => kLastParsedAirtelBalanceCentsKey;
+
+  @override
+  String get balanceAtKey => kLastParsedAirtelBalanceAtKey;
+
+  @override
+  String get balanceRefKey => kLastParsedAirtelBalanceRefKey;
+
+  @override
+  String get dismissedRefKey => kAirtelBalanceDriftDismissedRefKey;
+}
+
 final mpesaBalanceSyncProvider =
     NotifierProvider<MpesaBalanceSyncNotifier, MpesaBalanceSyncState>(
   MpesaBalanceSyncNotifier.new,
+);
+
+final airtelBalanceSyncProvider =
+    NotifierProvider<AirtelBalanceSyncNotifier, MpesaBalanceSyncState>(
+  AirtelBalanceSyncNotifier.new,
 );

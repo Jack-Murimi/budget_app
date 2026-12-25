@@ -203,7 +203,8 @@ class MpesaResultHandler {
   ) async {
     return fulizaRepo.db.transaction(() async {
       final defaultAcc = await accountRepo.getDefaultAccount();
-      final accountId = defaultAcc?.id;
+      final mpesaAcc = await accountRepo.findActiveAccountByProvider('mpesa');
+      final airtelAcc = await accountRepo.findActiveAccountByProvider('airtel');
 
       final pairedDatesByRef = <String, DateTime>{
         for (final i in items)
@@ -257,6 +258,9 @@ class MpesaResultHandler {
           continue;
         }
         final enriched = prep.enriched!;
+        final accountId = enriched.provider == MobileMoneyProvider.airtel
+            ? (airtelAcc?.id ?? defaultAcc?.id)
+            : (mpesaAcc?.id ?? defaultAcc?.id);
         final payee = enriched.counterpartyName.trim();
         final suggestedCatId = payee.isNotEmpty
             ? await payeeRepo.suggest(

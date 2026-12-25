@@ -12,11 +12,15 @@ import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../accounts/providers/account_providers.dart';
+import '../../budgets/providers/budget_providers.dart';
 import '../../categories/providers/category_providers.dart';
+import '../../fuliza/providers/fuliza_providers.dart';
+import '../../goals/providers/goal_providers.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../../transactions/models/transaction_split_allocator.dart';
 import '../../transactions/providers/transaction_providers.dart';
 import '../providers/insights_providers.dart';
+import '../widgets/spending_coach_card.dart';
 
 class CashflowBucket {
   final String label;
@@ -129,6 +133,7 @@ class InsightsScreen extends ConsumerWidget {
     final categories = ref.watch(categoriesStreamProvider);
     final netWorthTrend = ref.watch(netWorthTrendProvider);
     final feeDrag = ref.watch(feeDragSummaryProvider);
+    final coachReport = ref.watch(spendingCoachProvider);
     final discreet = ref.watch(discreetModeProvider);
     final accountCurrencies = ref.watch(accountCurrencyMapProvider);
     final exchangeRates = ref.watch(exchangeRateMapProvider);
@@ -142,6 +147,11 @@ class InsightsScreen extends ConsumerWidget {
           ref.invalidate(accountsWithBalanceProvider);
           ref.invalidate(allAccountsWithBalanceProvider);
           ref.invalidate(exchangeRatesProvider);
+          ref.invalidate(budgetsDashboardProvider);
+          ref.invalidate(savingsGoalsProvider);
+          ref.invalidate(allGoalContributionsProvider);
+          ref.invalidate(fulizaRecordsProvider);
+          ref.invalidate(latestFulizaProvider);
         },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -191,6 +201,17 @@ class InsightsScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  if (coachReport.valueOrNull != null &&
+                      !coachReport.valueOrNull!.isEmpty) ...[
+                    FadeSlideIn(
+                      index: 1,
+                      child: SpendingCoachCard(
+                        report: coachReport.valueOrNull!,
+                        hiddenBalances: discreet,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   if (feeDrag.valueOrNull != null &&
                       feeDrag.valueOrNull!.totalFees > 0) ...[
                     FadeSlideIn(

@@ -8,7 +8,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeCloudBackend implements CloudBackupBackend {
@@ -453,4 +453,254 @@ void main() {
 
     expect(backend.restoreSessionCalls, 0);
   });
+
+  test('GoogleDriveCloudBackend restores persisted account silently without attemptLightweightAuthentication',
+      () async {
+    final originalPlatform = GoogleSignInPlatform.instance;
+    final fakePlatform = _FakeGoogleSignInPlatform();
+    GoogleSignInPlatform.instance = fakePlatform;
+    GoogleDriveCloudBackend.resetSingletonForTesting();
+    addTearDown(() {
+      GoogleSignInPlatform.instance = originalPlatform;
+      GoogleDriveCloudBackend.resetSingletonForTesting();
+    });
+
+    SharedPreferences.setMockInitialValues({
+      kGoogleDriveConnectedKey: true,
+      kGoogleDriveAccountEmailKey: 'saved@example.com',
+      kGoogleDriveAccountIdKey: 'gid-123',
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    final authCalls = <({String? email, String? userId, bool prompt})>[];
+    final backend = GoogleDriveCloudBackend(
+      prefs: prefs,
+      authorizeForScopes: ({
+        required scopes,
+        required email,
+        required userId,
+        required promptIfUnauthorized,
+      }) async {
+        authCalls.add((
+          email: email,
+          userId: userId,
+          prompt: promptIfUnauthorized,
+        ));
+        return 'silent-access-token';
+      },
+    );
+
+    expect(backend.currentUserEmail, 'saved@example.com');
+    final restored = await backend.restoreSession();
+    expect(restored, 'saved@example.com');
+    expect(fakePlatform.attemptLightweightCalls, 0);
+    expect(authCalls, hasLength(1));
+    expect(authCalls.first.email, 'saved@example.com');
+    expect(authCalls.first.userId, 'gid-123');
+    expect(authCalls.first.prompt, isFalse);
+  });
+
+  test('GoogleDriveCloudBackend returns null silently when persisted Drive grant is revoked',
+      () async {
+    final originalPlatform = GoogleSignInPlatform.instance;
+    final fakePlatform = _FakeGoogleSignInPlatform();
+    GoogleSignInPlatform.instance = fakePlatform;
+    GoogleDriveCloudBackend.resetSingletonForTesting();
+    addTearDown(() {
+      GoogleSignInPlatform.instance = originalPlatform;
+      GoogleDriveCloudBackend.resetSingletonForTesting();
+    });
+
+    SharedPreferences.setMockInitialValues({
+      kGoogleDriveConnectedKey: true,
+      kGoogleDriveAccountEmailKey: 'revoked@example.com',
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    var promptCalled = false;
+    final backend = GoogleDriveCloudBackend(
+      prefs: prefs,
+      authorizeForScopes: ({
+        required scopes,
+        required email,
+        required userId,
+        required promptIfUnauthorized,
+      }) async {
+        if (promptIfUnauthorized) promptCalled = true;
+        return null;
+      },
+    );
+
+    expect(await backend.restoreSession(), isNull);
+    expect(promptCalled, isFalse);
+    expect(fakePlatform.attemptLightweightCalls, 0);
+  });
+
+  test('GoogleDriveCloudBackend migrates legacy v1.0.9 connected flag silently via Drive About',
+      () async {
+    final originalPlatform = GoogleSignInPlatform.instance;
+    final fakePlatform = _FakeGoogleSignInPlatform();
+    GoogleSignInPlatform.instance = fakePlatform;
+    GoogleDriveCloudBackend.resetSingletonForTesting();
+    addTearDown(() {
+      GoogleSignInPlatform.instance = originalPlatform;
+      GoogleDriveCloudBackend.resetSingletonForTesting();
+    });
+
+    SharedPreferences.setMockInitialValues({
+      kGoogleDriveConnectedKey: true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    final backend = GoogleDriveCloudBackend(
+      prefs: prefs,
+      authorizeForScopes: ({
+        required scopes,
+        required email,
+        required userId,
+        required promptIfUnauthorized,
+      }) async {
+        expect(email, isNull);
+        expect(userId, isNull);
+        expect(promptIfUnauthorized, isFalse);
+        return 'legacy-token';
+      },
+      fetchDriveUserEmail: (headers) async {
+        expect(headers['Authorization'], 'Bearer legacy-token');
+        return 'legacy@example.com';
+      },
+    );
+
+    final email = await backend.restoreSession();
+    expect(email, 'legacy@example.com');
+    expect(backend.currentUserEmail, 'legacy@example.com');
+    expect(prefs.getString(kGoogleDriveAccountEmailKey), 'legacy@example.com');
+    expect(fakePlatform.attemptLightweightCalls, 0);
+  });
+
+  test('GoogleDriveCloudBackend.signOut clears persisted account identity',
+      () async {
+    final originalPlatform = GoogleSignInPlatform.instance;
+    final fakePlatform = _FakeGoogleSignInPlatform();
+    GoogleSignInPlatform.instance = fakePlatform;
+    GoogleDriveCloudBackend.resetSingletonForTesting();
+    addTearDown(() {
+      GoogleSignInPlatform.instance = originalPlatform;
+      GoogleDriveCloudBackend.resetSingletonForTesting();
+    });
+
+    SharedPreferences.setMockInitialValues({
+      kGoogleDriveConnectedKey: true,
+      kGoogleDriveAccountEmailKey: 'saved@example.com',
+      kGoogleDriveAccountIdKey: 'gid-123',
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    final backend = GoogleDriveCloudBackend(prefs: prefs);
+    expect(backend.currentUserEmail, 'saved@example.com');
+
+    await backend.signOut();
+    expect(fakePlatform.signOutCalls, 1);
+    expect(backend.currentUserEmail, isNull);
+    expect(prefs.getBool(kGoogleDriveConnectedKey), isFalse);
+    expect(prefs.getString(kGoogleDriveAccountEmailKey), isNull);
+    expect(prefs.getString(kGoogleDriveAccountIdKey), isNull);
+  });
+
+  testWidgets('DataPortabilityScreen shows persisted Google account immediately without prompting',
+      (tester) async {
+    final originalPlatform = GoogleSignInPlatform.instance;
+    final fakePlatform = _FakeGoogleSignInPlatform();
+    GoogleSignInPlatform.instance = fakePlatform;
+    GoogleDriveCloudBackend.resetSingletonForTesting();
+    addTearDown(() {
+      GoogleSignInPlatform.instance = originalPlatform;
+      GoogleDriveCloudBackend.resetSingletonForTesting();
+    });
+
+    SharedPreferences.setMockInitialValues({
+      kGoogleDriveConnectedKey: true,
+      kGoogleDriveAccountEmailKey: 'saved@example.com',
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DataPortabilityScreen(db: db),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Connected: saved@example.com'),
+      200,
+    );
+    expect(find.text('Connected: saved@example.com'), findsOneWidget);
+    expect(find.text('Connect Google Account'), findsNothing);
+    expect(fakePlatform.attemptLightweightCalls, 0);
+  });
+}
+
+class _FakeGoogleSignInPlatform extends GoogleSignInPlatform {
+  int initCalls = 0;
+  int attemptLightweightCalls = 0;
+  int signOutCalls = 0;
+
+  @override
+  Future<void> init(InitParameters params) async {
+    initCalls++;
+  }
+
+  @override
+  Future<AuthenticationResults?>? attemptLightweightAuthentication(
+    AttemptLightweightAuthenticationParameters params,
+  ) {
+    attemptLightweightCalls++;
+    return Future<AuthenticationResults?>.value(null);
+  }
+
+  @override
+  bool supportsAuthenticate() => true;
+
+  @override
+  Future<AuthenticationResults> authenticate(
+    AuthenticateParameters params,
+  ) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  bool authorizationRequiresUserInteraction() => false;
+
+  @override
+  Future<ClientAuthorizationTokenData?> clientAuthorizationTokensForScopes(
+    ClientAuthorizationTokensForScopesParameters params,
+  ) async =>
+      null;
+
+  @override
+  Future<ServerAuthorizationTokenData?> serverAuthorizationTokensForScopes(
+    ServerAuthorizationTokensForScopesParameters params,
+  ) async =>
+      null;
+
+  @override
+  Future<void> clearAuthorizationToken(
+    ClearAuthorizationTokenParams params,
+  ) async {}
+
+  @override
+  Future<void> signOut(SignOutParams params) async {
+    signOutCalls++;
+  }
+
+  @override
+  Future<void> disconnect(DisconnectParams params) async {}
 }

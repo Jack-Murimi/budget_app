@@ -3,15 +3,19 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/database/app_database.dart';
 import 'database_backup_service.dart';
 import 'encrypted_backup_service.dart';
 
-/// SharedPreferences flag tracking whether the user explicitly connected Drive.
+/// SharedPreferences keys tracking the user's connected Google Drive account.
 const kGoogleDriveConnectedKey = 'google_drive_connected';
+const kGoogleDriveAccountEmailKey = 'google_drive_account_email';
+const kGoogleDriveAccountIdKey = 'google_drive_account_id';
 
 /// Metadata for an encrypted backup file stored in Google Drive.
 class CloudBackupFileInfo {
@@ -71,8 +75,34 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
   GoogleDriveCloudBackend({
     GoogleSignIn? googleSignIn,
     String? serverClientId,
+    SharedPreferences? prefs,
+    bool allowInteractiveAuth = true,
+    Future<String?> Function({
+      required List<String> scopes,
+      required String? email,
+      required String? userId,
+      required bool promptIfUnauthorized,
+    })? authorizeForScopes,
+    Future<void> Function(String accessToken)? clearAuthToken,
+    Future<String?> Function(Map<String, String> headers)? fetchDriveUserEmail,
   })  : _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
-        _serverClientId = serverClientId ?? _defaultServerClientId;
+        _serverClientId = serverClientId ?? _defaultServerClientId,
+        _prefs = prefs,
+        _allowInteractiveAuth = allowInteractiveAuth,
+        _authorizeForScopes = authorizeForScopes,
+        _clearAuthToken = clearAuthToken,
+        _fetchDriveUserEmail = fetchDriveUserEmail {
+    final persistedEmail = _readPersistedEmail();
+    final persistedUserId = _readPersistedUserId();
+    _savedEmail = persistedEmail;
+    _savedUserId = persistedUserId;
+    if (_usesDefaultInstance &&
+        _singletonSavedEmail == null &&
+        persistedEmail != null) {
+      _singletonSavedEmail = persistedEmail;
+      _singletonSavedUserId = persistedUserId;
+    }
+  }
 
   static const String _scope = drive.DriveApi.driveAppdataScope;
   static const String _defaultServerClientId = String.fromEnvironment(
@@ -83,11 +113,15 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
 
   static Future<void>? _singletonInitFuture;
   static GoogleSignInAccount? _singletonAccount;
+  static String? _singletonSavedEmail;
+  static String? _singletonSavedUserId;
 
   @visibleForTesting
   static void resetSingletonForTesting() {
     _singletonInitFuture = null;
     _singletonAccount = null;
+    _singletonSavedEmail = null;
+    _singletonSavedUserId = null;
   }
 
   /// Credential Manager on Android maps some configuration/reauth failures
@@ -122,14 +156,46 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
 
   final GoogleSignIn _googleSignIn;
   final String _serverClientId;
+  final SharedPreferences? _prefs;
+  final bool _allowInteractiveAuth;
+  final Future<String?> Function({
+    required List<String> scopes,
+    required String? email,
+    required String? userId,
+    required bool promptIfUnauthorized,
+  })? _authorizeForScopes;
+  final Future<void> Function(String accessToken)? _clearAuthToken;
+  final Future<String?> Function(Map<String, String> headers)?
+      _fetchDriveUserEmail;
+
   Future<void>? _initFuture;
   GoogleSignInAccount? _account;
+  String? _savedEmail;
+  String? _savedUserId;
 
   bool get _usesDefaultInstance =>
       identical(_googleSignIn, GoogleSignIn.instance);
 
   GoogleSignInAccount? get _currentAccount =>
       _usesDefaultInstance ? _singletonAccount : _account;
+
+  String? _readPersistedEmail() {
+    final value = _prefs?.getString(kGoogleDriveAccountEmailKey)?.trim();
+    return (value == null || value.isEmpty) ? null : value;
+  }
+
+  String? _readPersistedUserId() {
+    final value = _prefs?.getString(kGoogleDriveAccountIdKey)?.trim();
+    return (value == null || value.isEmpty) ? null : value;
+  }
+
+  String? get _currentSavedEmail => _usesDefaultInstance
+      ? (_singletonSavedEmail ?? _readPersistedEmail())
+      : (_savedEmail ?? _readPersistedEmail());
+
+  String? get _currentSavedUserId => _usesDefaultInstance
+      ? (_singletonSavedUserId ?? _readPersistedUserId())
+      : (_savedUserId ?? _readPersistedUserId());
 
   void _setAccount(GoogleSignInAccount? account) {
     if (_usesDefaultInstance) {
@@ -139,8 +205,53 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
     }
   }
 
+  Future<void> _persistAccountIdentity({
+    required String email,
+    String? userId,
+  }) async {
+    final trimmedEmail = email.trim();
+    final trimmedId = userId?.trim();
+    final normalizedId =
+        (trimmedId == null || trimmedId.isEmpty) ? null : trimmedId;
+    if (_usesDefaultInstance) {
+      _singletonSavedEmail = trimmedEmail;
+      _singletonSavedUserId = normalizedId;
+    } else {
+      _savedEmail = trimmedEmail;
+      _savedUserId = normalizedId;
+    }
+    final prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setBool(kGoogleDriveConnectedKey, true);
+      await prefs.setString(kGoogleDriveAccountEmailKey, trimmedEmail);
+      if (normalizedId != null) {
+        await prefs.setString(kGoogleDriveAccountIdKey, normalizedId);
+      } else {
+        await prefs.remove(kGoogleDriveAccountIdKey);
+      }
+    }
+  }
+
+  Future<void> _clearAccountIdentity() async {
+    _setAccount(null);
+    if (_usesDefaultInstance) {
+      _singletonSavedEmail = null;
+      _singletonSavedUserId = null;
+    } else {
+      _savedEmail = null;
+      _savedUserId = null;
+    }
+    final prefs = _prefs;
+    if (prefs != null) {
+      await prefs.setBool(kGoogleDriveConnectedKey, false);
+      await prefs.remove(kGoogleDriveAccountEmailKey);
+      await prefs.remove(kGoogleDriveAccountIdKey);
+    }
+  }
+
   @override
-  String? get currentUserEmail => _currentAccount?.email;
+  String? get currentUserEmail =>
+      _currentAccount?.email ?? _currentSavedEmail;
 
   Future<void> _ensureInitialized() {
     if (_usesDefaultInstance) {
@@ -159,18 +270,113 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
     });
   }
 
+  Future<String?> _authorizeToken({
+    required List<String> scopes,
+    required String? email,
+    required String? userId,
+    required bool promptIfUnauthorized,
+  }) async {
+    final override = _authorizeForScopes;
+    if (override != null) {
+      return override(
+        scopes: scopes,
+        email: email,
+        userId: userId,
+        promptIfUnauthorized: promptIfUnauthorized,
+      );
+    }
+    final tokens = await GoogleSignInPlatform.instance
+        .clientAuthorizationTokensForScopes(
+      ClientAuthorizationTokensForScopesParameters(
+        request: AuthorizationRequestDetails(
+          scopes: scopes,
+          userId: userId,
+          email: email,
+          promptIfUnauthorized: promptIfUnauthorized,
+        ),
+      ),
+    );
+    return tokens?.accessToken;
+  }
+
+  Future<void> _clearToken(String token) async {
+    final override = _clearAuthToken;
+    if (override != null) {
+      await override(token);
+      return;
+    }
+    await GoogleSignInPlatform.instance.clearAuthorizationToken(
+      ClearAuthorizationTokenParams(accessToken: token),
+    );
+  }
+
+  Future<String?> _discoverEmailFromDrive(Map<String, String> headers) async {
+    final override = _fetchDriveUserEmail;
+    if (override != null) {
+      return override(headers);
+    }
+    final client = _GoogleAuthClient(headers);
+    try {
+      final about =
+          await drive.DriveApi(client).about.get($fields: 'user(emailAddress)');
+      final email = about.user?.emailAddress?.trim();
+      return (email == null || email.isEmpty) ? null : email;
+    } finally {
+      client.close();
+    }
+  }
+
   @override
   Future<String?> restoreSession() async {
     await _ensureInitialized();
     final existing = _currentAccount;
-    if (existing != null) return existing.email;
-    final attempt = _googleSignIn.attemptLightweightAuthentication();
-    if (attempt == null) return _currentAccount?.email;
-    final account = await attempt;
-    if (account != null) {
-      _setAccount(account);
+    if (existing != null) {
+      await _persistAccountIdentity(email: existing.email, userId: existing.id);
+      return existing.email;
     }
-    return _currentAccount?.email;
+
+    // 1. Preferred path: ask Google Play Services AuthorizationClient silently
+    // for a fresh Drive token pinned to the previously selected account.
+    // This never triggers Credential Manager's One-Tap / account picker UI.
+    final savedEmail = _currentSavedEmail;
+    if (savedEmail != null) {
+      final token = await _authorizeToken(
+        scopes: const [_scope],
+        email: savedEmail,
+        userId: _currentSavedUserId,
+        promptIfUnauthorized: false,
+      );
+      if (token != null && token.isNotEmpty) {
+        return savedEmail;
+      }
+      return null;
+    }
+
+    // 2. Legacy upgrade path (v1.0.9 connected Drive before email was saved):
+    // ask AuthorizationClient silently with Play Services' remembered default
+    // account, then discover & persist the email via Drive About.
+    final defaultToken = await _authorizeToken(
+      scopes: const [_scope],
+      email: null,
+      userId: null,
+      promptIfUnauthorized: false,
+    );
+    if (defaultToken == null || defaultToken.isEmpty) {
+      return null;
+    }
+    try {
+      final discovered = await _discoverEmailFromDrive({
+        'Authorization': 'Bearer $defaultToken',
+        'X-Goog-AuthUser': '0',
+      });
+      if (discovered != null && discovered.isNotEmpty) {
+        await _persistAccountIdentity(email: discovered);
+        return discovered;
+      }
+    } catch (_) {
+      // Offline or transient Drive error — skip silently without prompting.
+    }
+    return null;
   }
 
   @override
@@ -204,34 +410,99 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
       throw StateError('Google Drive permission was not granted.');
     }
     _setAccount(account);
+    await _persistAccountIdentity(email: account.email, userId: account.id);
     return account.email;
   }
 
   @override
   Future<void> signOut() async {
     await _ensureInitialized();
-    await _googleSignIn.signOut();
-    _setAccount(null);
+    try {
+      await _googleSignIn.signOut();
+    } finally {
+      await _clearAccountIdentity();
+    }
   }
 
-  Future<T> _withDriveApi<T>(Future<T> Function(drive.DriveApi api) fn) async {
-    final account = _currentAccount;
-    if (account == null) {
+  Future<T> _withDriveApi<T>(
+    Future<T> Function(drive.DriveApi api) fn, {
+    bool allowPrompt = true,
+  }) async {
+    await _ensureInitialized();
+    final effectivePrompt = allowPrompt && _allowInteractiveAuth;
+
+    Future<(Map<String, String>, String?)> acquireHeaders() async {
+      final account = _currentAccount;
+      if (account != null) {
+        final authz = await account.authorizationClient
+                .authorizationForScopes(const [_scope]) ??
+            (effectivePrompt
+                ? await account.authorizationClient
+                    .authorizeScopes(const [_scope])
+                : null);
+        if (authz == null) {
+          throw StateError('Google Drive permission was not granted');
+        }
+        return (
+          <String, String>{
+            'Authorization': 'Bearer ${authz.accessToken}',
+            'X-Goog-AuthUser': '0',
+          },
+          authz.accessToken,
+        );
+      }
+
+      final savedEmail = _currentSavedEmail;
+      if (savedEmail != null) {
+        var token = await _authorizeToken(
+          scopes: const [_scope],
+          email: savedEmail,
+          userId: _currentSavedUserId,
+          promptIfUnauthorized: false,
+        );
+        if ((token == null || token.isEmpty) && effectivePrompt) {
+          token = await _authorizeToken(
+            scopes: const [_scope],
+            email: savedEmail,
+            userId: _currentSavedUserId,
+            promptIfUnauthorized: true,
+          );
+        }
+        if (token == null || token.isEmpty) {
+          throw StateError('Google Drive permission was not granted');
+        }
+        return (
+          <String, String>{
+            'Authorization': 'Bearer $token',
+            'X-Goog-AuthUser': '0',
+          },
+          token,
+        );
+      }
+
       throw StateError('Google account is not connected');
     }
-    final headers = await account.authorizationClient.authorizationHeaders(
-      const [_scope],
-      promptIfNecessary: true,
-    );
-    if (headers == null) {
-      throw StateError('Google Drive permission was not granted');
+
+    Future<T> runOnce(Map<String, String> headers) async {
+      final client = _GoogleAuthClient(headers);
+      try {
+        final api = drive.DriveApi(client);
+        return await fn(api);
+      } finally {
+        client.close();
+      }
     }
-    final client = _GoogleAuthClient(headers);
+
+    final (headers, token) = await acquireHeaders();
     try {
-      final api = drive.DriveApi(client);
-      return await fn(api);
-    } finally {
-      client.close();
+      return await runOnce(headers);
+    } on drive.DetailedApiRequestError catch (e) {
+      if (e.status != 401 || token == null || token.isEmpty) rethrow;
+      try {
+        await _clearToken(token);
+      } catch (_) {}
+      final (freshHeaders, _) = await acquireHeaders();
+      return runOnce(freshHeaders);
     }
   }
 
@@ -263,10 +534,13 @@ class GoogleDriveCloudBackend implements CloudBackupBackend {
 
   @override
   Future<CloudBackupFileInfo?> getLatestBackupInfo(String fileName) {
-    return _withDriveApi((api) async {
-      final file = await _findLatestFile(api, fileName);
-      return file == null ? null : _toInfo(file);
-    });
+    return _withDriveApi(
+      (api) async {
+        final file = await _findLatestFile(api, fileName);
+        return file == null ? null : _toInfo(file);
+      },
+      allowPrompt: false,
+    );
   }
 
   @override
@@ -346,7 +620,13 @@ class GoogleDriveBackupService {
   GoogleDriveBackupService({
     CloudBackupBackend? backend,
     EncryptedBackupService? crypto,
-  })  : _backend = backend ?? GoogleDriveCloudBackend(),
+    SharedPreferences? prefs,
+    bool allowInteractiveAuth = true,
+  })  : _backend = backend ??
+            GoogleDriveCloudBackend(
+              prefs: prefs,
+              allowInteractiveAuth: allowInteractiveAuth,
+            ),
         _crypto = crypto ?? EncryptedBackupService();
 
   static const String defaultBackupFileName = 'budget-ke-backup.json';

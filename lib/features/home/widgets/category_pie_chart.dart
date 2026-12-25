@@ -27,8 +27,13 @@ class _Slice {
 
 class CategoryPieChartSection extends ConsumerStatefulWidget {
   final List<TransactionModel> transactions;
+  final VoidCallback? onViewInsights;
 
-  const CategoryPieChartSection({super.key, required this.transactions});
+  const CategoryPieChartSection({
+    super.key,
+    required this.transactions,
+    this.onViewInsights,
+  });
 
   @override
   ConsumerState<CategoryPieChartSection> createState() =>
@@ -163,7 +168,35 @@ class _CategoryPieChartSectionState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.spendingBreakdown, style: theme.textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.spendingBreakdown,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                if (widget.onViewInsights != null)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      widget.onViewInsights!();
+                    },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.insightsTitle),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.chevron_right_rounded, size: 18),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             SegmentedButton<bool>(
               showSelectedIcon: false,

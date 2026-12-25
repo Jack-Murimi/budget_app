@@ -396,7 +396,7 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
-  String get pasteMpesaSmsTooltip => 'Bandika SMS ya M-Pesa';
+  String get pasteMpesaSmsTooltip => 'Bandika SMS ya M-Pesa / Airtel';
 
   @override
   String get addManuallyTooltip => 'Ongeza kwa Mkono';
@@ -435,13 +435,15 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
-  String get pasteMpesaSmsTitle => 'Bandika SMS ya M-Pesa';
+  String get pasteMpesaSmsTitle => 'Bandika SMS ya M-Pesa / Airtel';
 
   @override
-  String get pasteMpesaHint => 'Bandika ujumbe wako wa M-Pesa hapa...';
+  String get pasteMpesaHint =>
+      'Bandika ujumbe wako wa M-Pesa au Airtel Money hapa...';
 
   @override
-  String get pasteMpesaFirstError => 'Bandika ujumbe wa M-Pesa kwanza.';
+  String get pasteMpesaFirstError =>
+      'Bandika ujumbe wa M-Pesa au Airtel Money kwanza.';
 
   @override
   String couldNotParseError(String error) {
@@ -633,6 +635,14 @@ class AppLocalizationsSw extends AppLocalizations {
   }
 
   @override
+  String get autoFilledAirtel => 'Imejaza kiotomatiki kutoka Airtel Money';
+
+  @override
+  String autoFilledAirtelRef(String ref) {
+    return 'Kutoka Airtel Money · $ref';
+  }
+
+  @override
   String fulizaUsedBanner(String amount, String fee) {
     return 'Fuliza iliyotumika: $amount (ada: $fee)';
   }
@@ -667,7 +677,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get alreadySavedMpesa =>
-      'Tayari imehifadhiwa — muamala huu wa M-Pesa ulirekodiwa awali.';
+      'Tayari imehifadhiwa — muamala huu ulirekodiwa awali.';
 
   @override
   String get couldNotUpdateTransaction =>
@@ -2095,7 +2105,7 @@ class AppLocalizationsSw extends AppLocalizations {
   String get changeBrand => 'Badilisha Benki / Chapa';
 
   @override
-  String get pasteMpesaSmsAction => 'Bandika SMS ya M-Pesa';
+  String get pasteMpesaSmsAction => 'Bandika SMS ya M-Pesa / Airtel';
 
   @override
   String get addBankQuick => 'Ongeza Benki';
@@ -2110,11 +2120,11 @@ class AppLocalizationsSw extends AppLocalizations {
   String get brandPreview => 'Hakikisho la Kadi';
 
   @override
-  String get batchPasteTitle => 'Ingiza SMS Nyingi za M-Pesa';
+  String get batchPasteTitle => 'Ingiza SMS za M-Pesa na Airtel';
 
   @override
   String get batchPasteHint =>
-      'Bandika ujumbe mmoja au zaidi wa M-Pesa hapa...';
+      'Bandika ujumbe mmoja au zaidi wa M-Pesa au Airtel Money hapa...';
 
   @override
   String get pasteFromClipboard => 'Bandika';
@@ -2162,7 +2172,8 @@ class AppLocalizationsSw extends AppLocalizations {
   String get batchImportAction => 'Ingiza Nyingi';
 
   @override
-  String get sharedTextNotMpesa => 'Maandishi yaliyoshirikiwa si SMS ya M-Pesa';
+  String get sharedTextNotMpesa =>
+      'Maandishi yaliyoshirikiwa si SMS ya M-Pesa au Airtel Money';
 
   @override
   String get categoryBreakdownTitle => 'Mgawanyo wa Kategoria';
@@ -2942,6 +2953,21 @@ class AppLocalizationsSw extends AppLocalizations {
   String get mpesaDriftReconcile => 'Sawazisha';
 
   @override
+  String get airtelDriftTitle =>
+      'Tofauti ya salio la Airtel Money imegunduliwa';
+
+  @override
+  String airtelDriftBody(String smsBalance, String appBalance, String diff) {
+    return 'SMS ya Airtel Money inaonyesha $smsBalance, programu inaonyesha $appBalance (tofauti: $diff).';
+  }
+
+  @override
+  String get providerMpesa => 'M-Pesa';
+
+  @override
+  String get providerAirtelMoney => 'Airtel Money';
+
+  @override
   String get insightsFeeDragTitle => 'Ada za M-Pesa & Fuliza';
 
   @override
@@ -3215,4 +3241,220 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get budgetOverallTag => 'Jumla';
+
+  @override
+  String get insightsCoachTitle => 'Mshauri wa Matumizi';
+
+  @override
+  String insightsSavedRateBadge(int pct) {
+    return 'Akiba $pct%';
+  }
+
+  @override
+  String insightsShowMoreSuggestions(int count) {
+    return 'Onyesha $count zaidi';
+  }
+
+  @override
+  String get insightsShowFewerSuggestions => 'Onyesha chache';
+
+  @override
+  String get insightsActionStartSaving => 'Anza kuweka akiba';
+
+  @override
+  String get insightsActionAddSavings => 'Ongeza akiba';
+
+  @override
+  String get insightsActionReviewBudget => 'Kagua bajeti';
+
+  @override
+  String get insightsActionSetBudget => 'Weka bajeti';
+
+  @override
+  String get insightsActionViewFuliza => 'Angalia Fuliza';
+
+  @override
+  String get insightsActionReviewTxns => 'Kagua miamala';
+
+  @override
+  String get insightsCoachDeficitTitle => 'Matumizi yamezidi mapato';
+
+  @override
+  String insightsCoachDeficitBody(String amount, int pct) {
+    return 'Umetumia $amount zaidi ya mapato yako ($pct% ya mapato). Kagua matumizi yasiyo ya lazima ili kulinda salio lako.';
+  }
+
+  @override
+  String insightsCoachOverBudgetTitle(String name) {
+    return '$name imezidi bajeti';
+  }
+
+  @override
+  String insightsCoachOverBudgetBody(String amount, int pct) {
+    return 'Umezidi bajeti hii kwa $amount ($pct% imetumika). Punguza matumizi au rekebisha kikomo.';
+  }
+
+  @override
+  String insightsCoachOverBudgetMultiBody(String amount, int pct, int count) {
+    return 'Umezidi bajeti hii kwa $amount ($pct% imetumika). Bajeti $count zimezidi kikomo.';
+  }
+
+  @override
+  String insightsCoachOverCapTitle(String name) {
+    return 'Kikomo cha $name kimezidi';
+  }
+
+  @override
+  String insightsCoachOverCapBody(String amount) {
+    return 'Umezidi kikomo cha kategoria hii kwa $amount. Fuatilia matumizi yaliyobaki katika bajeti hii.';
+  }
+
+  @override
+  String get insightsCoachFulizaTitle => 'Salio la Fuliza linalodaiwa';
+
+  @override
+  String insightsCoachFulizaBody(String amount) {
+    return 'Unadaiwa $amount kwenye Fuliza. Kuilipa mapema kunapunguza ada za kila siku.';
+  }
+
+  @override
+  String insightsCoachCatSpikeTitle(String name, int pct) {
+    return '$name imeongezeka kwa $pct%';
+  }
+
+  @override
+  String insightsCoachCatSpikeBody(String amount, String name, String total) {
+    return 'Umetumia $amount zaidi kwa $name kuliko kipindi kilichopita (jumla $total). Angalia kama ni tukio la mara moja au mazoea.';
+  }
+
+  @override
+  String insightsCoachConcentrationTitle(String name, int pct) {
+    return '$name ni $pct% ya matumizi';
+  }
+
+  @override
+  String insightsCoachConcentrationBody(String amount, String name) {
+    return '$amount ilitumika kwa $name. Kuweka kikomo maalum hapa kunaweza kusawazisha mwezi wako.';
+  }
+
+  @override
+  String get insightsCoachNoSavingsSurplusTitle => 'Bado hujaweka akiba yoyote';
+
+  @override
+  String insightsCoachNoSavingsSurplusBody(String surplus, String suggested) {
+    return 'Una ziada ya $surplus kipindi hiki bila lengo la akiba. Jaribu kuweka kando $suggested (hadi 20% ya mapato).';
+  }
+
+  @override
+  String get insightsCoachNoGoalsTitle => 'Anza lengo lako la kwanza la akiba';
+
+  @override
+  String get insightsCoachNoGoalsBody =>
+      'Hujarekodi akiba yoyote bado. Hata mfuko mdogo wa dharura hukusaidia kuepuka Fuliza na mikopo.';
+
+  @override
+  String get insightsCoachNoPeriodSavingsSurplusTitle =>
+      'Tumia ziada yako kuweka akiba';
+
+  @override
+  String insightsCoachNoPeriodSavingsSurplusBody(String surplus) {
+    return 'Una $surplus zimebaki kipindi hiki, lakini hujaweka akiba bado. Fikiria kuongeza kwenye malengo yako.';
+  }
+
+  @override
+  String insightsCoachNoPeriodSavingsSurplusGoalBody(
+      String surplus, String name) {
+    return 'Una $surplus zimebaki kipindi hiki. Fikiria kuweka sehemu kwenye $name.';
+  }
+
+  @override
+  String get insightsCoachNoPeriodSavingsTitle => 'Bado hujarekodi akiba';
+
+  @override
+  String get insightsCoachNoPeriodSavingsBody =>
+      'Hata akiba ndogo ya mara kwa mara inaendeleza malengo yako ya kifedha.';
+
+  @override
+  String insightsCoachNoPeriodSavingsGoalBody(String name) {
+    return 'Hata akiba ndogo inasaidia kuendeleza $name.';
+  }
+
+  @override
+  String insightsCoachLowSavingsTitle(int pct) {
+    return 'Kiwango cha akiba ni $pct%';
+  }
+
+  @override
+  String insightsCoachLowSavingsBody(String amount) {
+    return 'Umeweka akiba ya $amount kipindi hiki. Kulenga 10–20% ya mapato kunajenga usalama imara zaidi.';
+  }
+
+  @override
+  String insightsCoachFeeDragTitle(String amount) {
+    return 'Ada zimekugarimu $amount';
+  }
+
+  @override
+  String insightsCoachFeeDragBody(int pct, int count) {
+    return 'Ada za M-Pesa na Fuliza zilikuwa $pct% ya matumizi katika miamala $count. Kupunguza miamala midogo kutapunguza ada.';
+  }
+
+  @override
+  String get insightsCoachFeeDragSimpleBody =>
+      'Ada za M-Pesa na Fuliza zinapunguza mtiririko wako wa fedha. Kulipa Fuliza mapema kunapunguza gharama.';
+
+  @override
+  String insightsCoachSpendSpikeTitle(int pct) {
+    return 'Jumla ya matumizi imeongezeka $pct%';
+  }
+
+  @override
+  String insightsCoachSpendSpikeBody(String amount) {
+    return 'Umetumia $amount zaidi kuliko kipindi kilichopita. Kagua kategoria zako kuu kuona ongezeko.';
+  }
+
+  @override
+  String insightsCoachUncatTitle(int count) {
+    return 'Miamala $count bila kategoria';
+  }
+
+  @override
+  String insightsCoachUncatBody(String amount, int pct) {
+    return '$amount ($pct% ya matumizi) haina kategoria bado. Kuweka kategoria kunakupa uchambuzi bora zaidi.';
+  }
+
+  @override
+  String get insightsCoachNoBudgetsTitle => 'Fuatilia matumizi kwa bajeti';
+
+  @override
+  String insightsCoachNoBudgetsBody(String amount) {
+    return 'Umetumia $amount bila bajeti inayotumika. Weka kikomo cha mwezi ili kudhibiti matumizi.';
+  }
+
+  @override
+  String insightsCoachStrongSavingsTitle(int pct) {
+    return 'Hongera! Umeweka akiba $pct%';
+  }
+
+  @override
+  String insightsCoachStrongSavingsBody(String amount) {
+    return 'Umeweka kando $amount kipindi hiki huku mtiririko wako ukiwa chanya. Endelea na kasi hii.';
+  }
+
+  @override
+  String insightsCoachSpendDownTitle(int pct) {
+    return 'Matumizi yameshuka $pct%';
+  }
+
+  @override
+  String insightsCoachSpendDownBody(String amount) {
+    return 'Umetumia $amount chini kuliko kipindi kilichopita. Fikiria kuweka tofauti hiyo kwenye akiba.';
+  }
+
+  @override
+  String get insightsCoachHealthyTitle => 'Matumizi yako yako sawa';
+
+  @override
+  String get insightsCoachHealthyBody =>
+      'Hakuna tahadhari za kuzidi matumizi sasa. Endelea kurekodi miamala ili uendelee kufikia malengo yako.';
 }

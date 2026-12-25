@@ -144,13 +144,19 @@ class AccountDetailScreen extends ConsumerWidget {
         allAccounts.where((a) => a.id == account.id).firstOrNull ?? account;
     final txnsAsync = ref.watch(accountTransactionsProvider(currentAccount.id));
     final discreet = ref.watch(discreetModeProvider);
-    final syncState = ref.watch(mpesaBalanceSyncProvider);
     final gradientColors = accountCardGradientColors(currentAccount);
     final provider = PaymentProviders.resolve(
       icon: currentAccount.icon,
       name: currentAccount.name,
       type: currentAccount.type,
     );
+    final isMpesaAccount = provider?.id == PaymentProviders.mpesa.id ||
+        currentAccount.type == 'mpesa';
+    final isAirtelAccount = provider?.id == PaymentProviders.airtel.id ||
+        currentAccount.type == 'airtel';
+    final syncState = isAirtelAccount
+        ? ref.watch(airtelBalanceSyncProvider)
+        : (isMpesaAccount ? ref.watch(mpesaBalanceSyncProvider) : null);
     final subtitle = provider?.subtitle ?? currentAccount.type.toUpperCase();
 
     return Scaffold(
@@ -425,7 +431,7 @@ class AccountDetailScreen extends ConsumerWidget {
                 ),
               ),
 
-              if (currentAccount.type == 'mpesa' &&
+              if (syncState != null &&
                   syncState.driftCentsFor(balance) != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -445,7 +451,9 @@ class AccountDetailScreen extends ConsumerWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  l10n.mpesaDriftTitle,
+                                  isAirtelAccount
+                                      ? l10n.airtelDriftTitle
+                                      : l10n.mpesaDriftTitle,
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     color:
                                         theme.colorScheme.onTertiaryContainer,
@@ -457,22 +465,39 @@ class AccountDetailScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            l10n.mpesaDriftBody(
-                              CurrencyFormatter.formatAmount(
-                                syncState.parsedBalance!,
-                                hidden: discreet,
-                              ),
-                              CurrencyFormatter.formatAmount(
-                                balance,
-                                hidden: discreet,
-                              ),
-                              CurrencyFormatter.formatAmount(
-                                CentsConverter.fromCents(
-                                  syncState.driftCentsFor(balance)!.abs(),
-                                ),
-                                hidden: discreet,
-                              ),
-                            ),
+                            isAirtelAccount
+                                ? l10n.airtelDriftBody(
+                                    CurrencyFormatter.formatAmount(
+                                      syncState.parsedBalance!,
+                                      hidden: discreet,
+                                    ),
+                                    CurrencyFormatter.formatAmount(
+                                      balance,
+                                      hidden: discreet,
+                                    ),
+                                    CurrencyFormatter.formatAmount(
+                                      CentsConverter.fromCents(
+                                        syncState.driftCentsFor(balance)!.abs(),
+                                      ),
+                                      hidden: discreet,
+                                    ),
+                                  )
+                                : l10n.mpesaDriftBody(
+                                    CurrencyFormatter.formatAmount(
+                                      syncState.parsedBalance!,
+                                      hidden: discreet,
+                                    ),
+                                    CurrencyFormatter.formatAmount(
+                                      balance,
+                                      hidden: discreet,
+                                    ),
+                                    CurrencyFormatter.formatAmount(
+                                      CentsConverter.fromCents(
+                                        syncState.driftCentsFor(balance)!.abs(),
+                                      ),
+                                      hidden: discreet,
+                                    ),
+                                  ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onTertiaryContainer,
                             ),
@@ -482,8 +507,13 @@ class AccountDetailScreen extends ConsumerWidget {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               TextButton(
-                                onPressed: () => ref
-                                    .read(mpesaBalanceSyncProvider.notifier)
+                                onPressed: () => (isAirtelAccount
+                                        ? ref.read(
+                                            airtelBalanceSyncProvider.notifier,
+                                          )
+                                        : ref.read(
+                                            mpesaBalanceSyncProvider.notifier,
+                                          ))
                                     .dismissCurrentDrift(),
                                 child: Text(l10n.dismiss),
                               ),

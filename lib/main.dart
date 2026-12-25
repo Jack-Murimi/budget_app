@@ -104,6 +104,7 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
   StreamSubscription<String>? _deepLinkSub;
   Timer? _autoRecordTimer;
   String? _pendingDeepLink;
+  bool _pendingAutoDriveBackup = false;
 
   @override
   void initState() {
@@ -168,13 +169,25 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
       await syncDailyReminderNow(ref, l10n);
     } catch (_) {}
     if (!mounted) return;
+    if (ref.read(appLockedProvider)) {
+      _pendingAutoDriveBackup = true;
+    } else {
+      await _runAutoDriveBackup();
+    }
+  }
+
+  Future<void> _runAutoDriveBackup() async {
     try {
       final autoSettings = ref.read(autoBackupProvider);
       final lastBackupAt = ref.read(backupReminderProvider).lastBackupAt;
+      final prefs = ref.read(sharedPreferencesProvider);
       await AutoDriveBackupCoordinator.runIfDue(
         db: ref.read(dbProvider),
         settings: autoSettings,
-        driveService: GoogleDriveBackupService(),
+        driveService: GoogleDriveBackupService(
+          prefs: prefs,
+          allowInteractiveAuth: false,
+        ),
         passphraseStore: const FlutterSecurePassphraseStore(),
         lastBackupAt: lastBackupAt,
         onBackedUp: (when) =>
@@ -229,12 +242,20 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
     final useDynamic = ref.watch(dynamicColorProvider);
 
     ref.listen<bool>(appLockedProvider, (prev, locked) {
-      if (prev == true && !locked && _pendingDeepLink != null) {
-        final link = _pendingDeepLink!;
-        _pendingDeepLink = null;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _dispatchDeepLink(link);
-        });
+      if (prev == true && !locked) {
+        if (_pendingDeepLink != null) {
+          final link = _pendingDeepLink!;
+          _pendingDeepLink = null;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _dispatchDeepLink(link);
+          });
+        }
+        if (_pendingAutoDriveBackup) {
+          _pendingAutoDriveBackup = false;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_runAutoDriveBackup());
+          });
+        }
       }
     });
 

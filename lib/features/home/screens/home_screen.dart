@@ -26,6 +26,7 @@ import '../../debts/providers/debt_providers.dart';
 import '../../debts/screens/debts_screen.dart';
 import '../../fuliza/providers/fuliza_providers.dart';
 import '../../fuliza/screens/fuliza_screen.dart';
+import '../../insights/screens/insights_screen.dart';
 import '../../portability/providers/backup_reminder_provider.dart';
 import '../../portability/screens/data_portability_screen.dart';
 import '../../recurring/providers/recurring_providers.dart';
@@ -901,7 +902,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   monthTxnsAsync.when(
                     data: (txns) => FadeSlideIn(
                       index: 3,
-                      child: CategoryPieChartSection(transactions: txns),
+                      child: CategoryPieChartSection(
+                        transactions: txns,
+                        onViewInsights: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const InsightsScreen(),
+                          ),
+                        ),
+                      ),
                     ),
                     loading: () => const SizedBox.shrink(),
                     error: (_, __) => const SizedBox.shrink(),

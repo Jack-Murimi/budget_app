@@ -555,4 +555,364 @@ UK3QX11U87 Confirmed. Ksh70.00 sent to JOHN DOE 0712345678 on 3/12/26 at 10:41 P
     });
   });
 
+  group('Airtel Money', () {
+    test('parses all 9 real user-provided Airtel Money messages individually', () {
+      const m1 =
+          '83V47Y1A1SF Confirmed. Bundle purchase successful of Ksh 250 via Airtel Networks Kenya Ltd on 22/12/26 at 04:51 PM. Bal: Ksh 11.0.';
+      final r1 = MpesaParser.parse(m1);
+      expect(r1.isValid, isTrue);
+      expect(r1.provider, MobileMoneyProvider.airtel);
+      expect(r1.mpesaRef, '83V47Y1A1SF');
+      expect(r1.type, MpesaTransactionType.bundle);
+      expect(r1.resolvedTransactionType, 'expense');
+      expect(r1.amount, 250.0);
+      expect(r1.transactionCost, 0.0);
+      expect(r1.newBalance, 11.0);
+      expect(r1.counterpartyName, 'Airtel Bundles');
+      expect(r1.transactionDate, DateTime(2026, 12, 22, 16, 51));
+
+      const m2 =
+          'TID:P3U8LGIH9EW. Received Ksh 100 from VIRGINIA WAITHIRA KUNGU 254725723230 on 30/11/26 10:32 AM. Bal:Ksh 261.0 Sender TID:UKUGV3J47Q.';
+      final r2 = MpesaParser.parse(m2);
+      expect(r2.isValid, isTrue);
+      expect(r2.provider, MobileMoneyProvider.airtel);
+      expect(r2.mpesaRef, 'P3U8LGIH9EW');
+      expect(r2.type, MpesaTransactionType.receiveMoney);
+      expect(r2.resolvedTransactionType, 'income');
+      expect(r2.amount, 100.0);
+      expect(r2.newBalance, 261.0);
+      expect(r2.counterpartyName, 'VIRGINIA WAITHIRA KUNGU');
+      expect(r2.counterpartyAccount, '254725723230');
+      expect(r2.transactionDate, DateTime(2026, 11, 30, 10, 32));
+
+      const m3 =
+          'TID:A3TSZMH62KS. Received Ksh 150 from VIRGINIA WAITHIRA KUNGU 254725723230 on 19/11/26 07:48 PM. Bal:Ksh 161.0 Sender TID:UKJGV27I97.';
+      final r3 = MpesaParser.parse(m3);
+      expect(r3.isValid, isTrue);
+      expect(r3.provider, MobileMoneyProvider.airtel);
+      expect(r3.mpesaRef, 'A3TSZMH62KS');
+      expect(r3.type, MpesaTransactionType.receiveMoney);
+      expect(r3.amount, 150.0);
+      expect(r3.newBalance, 161.0);
+      expect(r3.counterpartyName, 'VIRGINIA WAITHIRA KUNGU');
+      expect(r3.counterpartyAccount, '254725723230');
+      expect(r3.transactionDate, DateTime(2026, 11, 19, 19, 48));
+
+      const m4 =
+          'W3ITTXZUPH1 Confirmed. You have successfully purchased a bundle of Ksh 250 via Airtel Networks Kenya Ltd on 13/02/26 at 10:58 AM. Fee: Ksh 0. Bal: Ksh 11.0.';
+      final r4 = MpesaParser.parse(m4);
+      expect(r4.isValid, isTrue);
+      expect(r4.provider, MobileMoneyProvider.airtel);
+      expect(r4.mpesaRef, 'W3ITTXZUPH1');
+      expect(r4.type, MpesaTransactionType.bundle);
+      expect(r4.amount, 250.0);
+      expect(r4.transactionCost, 0.0);
+      expect(r4.newBalance, 11.0);
+      expect(r4.counterpartyName, 'Airtel Bundles');
+      expect(r4.transactionDate, DateTime(2026, 2, 13, 10, 58));
+
+      const m5 =
+          'TID:N3ITTLMZ9EK. Received Ksh 50 from Jack Murimi Kavita 254715485059 on 13/02/26 10:47 AM. Bal:Ksh 261.0 Sender TID:UBDQX6NACV.';
+      final r5 = MpesaParser.parse(m5);
+      expect(r5.isValid, isTrue);
+      expect(r5.provider, MobileMoneyProvider.airtel);
+      expect(r5.mpesaRef, 'N3ITTLMZ9EK');
+      expect(r5.type, MpesaTransactionType.receiveMoney);
+      expect(r5.amount, 50.0);
+      expect(r5.newBalance, 261.0);
+      expect(r5.counterpartyName, 'Jack Murimi Kavita');
+      expect(r5.counterpartyAccount, '254715485059');
+      expect(r5.transactionDate, DateTime(2026, 2, 13, 10, 47));
+
+      const m6 =
+          'TID:23ITTKHQE26. Received Ksh 100 from Jack Murimi Kavita 254715485059 on 13/02/26 10:46 AM. Bal:Ksh 211.0 Sender TID:UBDQX6N55G.';
+      final r6 = MpesaParser.parse(m6);
+      expect(r6.isValid, isTrue);
+      expect(r6.provider, MobileMoneyProvider.airtel);
+      expect(r6.mpesaRef, '23ITTKHQE26');
+      expect(r6.type, MpesaTransactionType.receiveMoney);
+      expect(r6.amount, 100.0);
+      expect(r6.newBalance, 211.0);
+      expect(r6.counterpartyName, 'Jack Murimi Kavita');
+      expect(r6.counterpartyAccount, '254715485059');
+      expect(r6.transactionDate, DateTime(2026, 2, 13, 10, 46));
+
+      const m7 =
+          'TID:E3ITT9WSGH3. Received Ksh 100 from Jack Murimi Kavita 254715485059 on 13/02/26 10:37 AM. Bal:Ksh 111.0 Sender \nTID:UBDQX6N3JN.';
+      final r7 = MpesaParser.parse(m7);
+      expect(r7.isValid, isTrue);
+      expect(r7.provider, MobileMoneyProvider.airtel);
+      expect(r7.mpesaRef, 'E3ITT9WSGH3');
+      expect(r7.type, MpesaTransactionType.receiveMoney);
+      expect(r7.amount, 100.0);
+      expect(r7.newBalance, 111.0);
+      expect(r7.counterpartyName, 'Jack Murimi Kavita');
+      expect(r7.counterpartyAccount, '254715485059');
+      expect(r7.transactionDate, DateTime(2026, 2, 13, 10, 37));
+
+      const m8 =
+          '54334142659 Confirmed. You have successfully purchased a bundle of Ksh 50 via Airtel Networks Kenya Ltd on 05/02/26 at 02:11 PM. Fee: Ksh 0. Bal: Ksh 11.0.';
+      final r8 = MpesaParser.parse(m8);
+      expect(r8.isValid, isTrue);
+      expect(r8.provider, MobileMoneyProvider.airtel);
+      expect(r8.mpesaRef, '54334142659');
+      expect(r8.type, MpesaTransactionType.bundle);
+      expect(r8.amount, 50.0);
+      expect(r8.transactionCost, 0.0);
+      expect(r8.newBalance, 11.0);
+      expect(r8.counterpartyName, 'Airtel Bundles');
+      expect(r8.transactionDate, DateTime(2026, 2, 5, 14, 11));
+
+      const m9 =
+          'TID:D3IJ1CXP5B9. Received Ksh 60 from Jack Murimi Kavita 254715485059 on 05/02/26 02:10 PM. Bal:Ksh 61.0 Sender TID:UB5QX5VYBL.';
+      final r9 = MpesaParser.parse(m9);
+      expect(r9.isValid, isTrue);
+      expect(r9.provider, MobileMoneyProvider.airtel);
+      expect(r9.mpesaRef, 'D3IJ1CXP5B9');
+      expect(r9.type, MpesaTransactionType.receiveMoney);
+      expect(r9.amount, 60.0);
+      expect(r9.newBalance, 61.0);
+      expect(r9.counterpartyName, 'Jack Murimi Kavita');
+      expect(r9.counterpartyAccount, '254715485059');
+      expect(r9.transactionDate, DateTime(2026, 2, 5, 14, 10));
+    });
+
+    test('parseBatch keeps all 9 real Airtel messages intact including Sender newline TID', () {
+      const block = '''
+83V47Y1A1SF Confirmed. Bundle purchase successful of Ksh 250 via Airtel Networks Kenya Ltd on 22/12/26 at 04:51 PM. Bal: Ksh 11.0.
+
+TID:P3U8LGIH9EW. Received Ksh 100 from VIRGINIA WAITHIRA KUNGU 254725723230 on 30/11/26 10:32 AM. Bal:Ksh 261.0 Sender TID:UKUGV3J47Q.
+
+TID:A3TSZMH62KS. Received Ksh 150 from VIRGINIA WAITHIRA KUNGU 254725723230 on 19/11/26 07:48 PM. Bal:Ksh 161.0 Sender TID:UKJGV27I97.
+
+W3ITTXZUPH1 Confirmed. You have successfully purchased a bundle of Ksh 250 via Airtel Networks Kenya Ltd on 13/02/26 at 10:58 AM. Fee: Ksh 0. Bal: Ksh 11.0. 
+TID:N3ITTLMZ9EK. Received Ksh 50 from Jack Murimi Kavita 254715485059 on 13/02/26 10:47 AM. Bal:Ksh 261.0 Sender TID:UBDQX6NACV.
+
+TID:23ITTKHQE26. Received Ksh 100 from Jack Murimi Kavita 254715485059 on 13/02/26 10:46 AM. Bal:Ksh 211.0 Sender TID:UBDQX6N55G.
+
+TID:E3ITT9WSGH3. Received Ksh 100 from Jack Murimi Kavita 254715485059 on 13/02/26 10:37 AM. Bal:Ksh 111.0 Sender 
+TID:UBDQX6N3JN.
+
+54334142659 Confirmed. You have successfully purchased a bundle of Ksh 50 via Airtel Networks Kenya Ltd on 05/02/26 at 02:11 PM. Fee: Ksh 0. Bal: Ksh 11.0. 
+
+TID:D3IJ1CXP5B9. Received Ksh 60 from Jack Murimi Kavita 254715485059 on 05/02/26 02:10 PM. Bal:Ksh 61.0 Sender TID:UB5QX5VYBL.
+''';
+      final split = MpesaParser.parseBatch(block);
+      expect(split.valid, hasLength(9));
+      expect(split.unparsedSegments, isEmpty);
+      expect(
+        split.valid.map((r) => r.mpesaRef).toList(),
+        [
+          '83V47Y1A1SF',
+          'P3U8LGIH9EW',
+          'A3TSZMH62KS',
+          'W3ITTXZUPH1',
+          'N3ITTLMZ9EK',
+          '23ITTKHQE26',
+          'E3ITT9WSGH3',
+          '54334142659',
+          'D3IJ1CXP5B9',
+        ],
+      );
+      expect(
+        split.valid.every((r) => r.provider == MobileMoneyProvider.airtel),
+        isTrue,
+      );
+      expect(
+        split.valid.map((r) => r.amount).toList(),
+        [250.0, 100.0, 150.0, 250.0, 50.0, 100.0, 100.0, 50.0, 60.0],
+      );
+      expect(
+        split.valid.map((r) => r.newBalance).toList(),
+        [11.0, 261.0, 161.0, 11.0, 261.0, 211.0, 111.0, 11.0, 61.0],
+      );
+    });
+
+    test('parses Airtel send money, paybill, buy goods, airtime, withdraw, deposit, and reversal', () {
+      final send = MpesaParser.parse(
+        'TID:S3ABC123456. You have sent Ksh 500 to JOHN KAMAU 254733111222 on 10/12/26 at 09:15 AM. Fee: Ksh 15.0. Bal: Ksh 1,485.0.',
+      );
+      expect(send.isValid, isTrue);
+      expect(send.provider, MobileMoneyProvider.airtel);
+      expect(send.mpesaRef, 'S3ABC123456');
+      expect(send.type, MpesaTransactionType.sendMoney);
+      expect(send.amount, 500.0);
+      expect(send.transactionCost, 15.0);
+      expect(send.newBalance, 1485.0);
+      expect(send.counterpartyName, 'JOHN KAMAU');
+      expect(send.counterpartyAccount, '254733111222');
+
+      final paybill = MpesaParser.parse(
+        'A9PAY123456 Confirmed. Paid Ksh 1,200 to KPLC PREPAID for account 14289900112 on 12/12/26 at 06:30 PM. Fee: Ksh 0. Bal: Ksh 285.0.',
+      );
+      expect(paybill.isValid, isTrue);
+      expect(paybill.provider, MobileMoneyProvider.airtel);
+      expect(paybill.type, MpesaTransactionType.paybill);
+      expect(paybill.amount, 1200.0);
+      expect(paybill.counterpartyName, 'KPLC PREPAID');
+      expect(paybill.counterpartyAccount, '14289900112');
+      expect(paybill.newBalance, 285.0);
+
+      final buyGoods = MpesaParser.parse(
+        'TID:B9TILL12345. Paid Ksh 350 to NAIVAS SUPERMARKET on 14/12/26 01:20 PM. Fee: Ksh 0. Bal: Ksh 935.0.',
+      );
+      expect(buyGoods.isValid, isTrue);
+      expect(buyGoods.provider, MobileMoneyProvider.airtel);
+      expect(buyGoods.type, MpesaTransactionType.buyGoods);
+      expect(buyGoods.amount, 350.0);
+      expect(buyGoods.counterpartyName, 'NAIVAS SUPERMARKET');
+      expect(buyGoods.newBalance, 935.0);
+
+      final airtime = MpesaParser.parse(
+        'A9AIR123456 Confirmed. You have purchased Ksh 100 airtime via Airtel Money on 15/12/26 at 08:00 AM. Fee: Ksh 0. Bal: Ksh 835.0.',
+      );
+      expect(airtime.isValid, isTrue);
+      expect(airtime.provider, MobileMoneyProvider.airtel);
+      expect(airtime.type, MpesaTransactionType.airtime);
+      expect(airtime.amount, 100.0);
+      expect(airtime.counterpartyName, 'Airtel Airtime');
+      expect(airtime.newBalance, 835.0);
+
+      final withdraw = MpesaParser.parse(
+        'TID:W9AGT123456. You have withdrawn Ksh 2,000 from 543210 - MARY WANJIKU on 16/12/26 at 03:45 PM. Fee: Ksh 29.0. Bal: Ksh 1,000.0.',
+      );
+      expect(withdraw.isValid, isTrue);
+      expect(withdraw.provider, MobileMoneyProvider.airtel);
+      expect(withdraw.type, MpesaTransactionType.withdraw);
+      expect(withdraw.amount, 2000.0);
+      expect(withdraw.transactionCost, 29.0);
+      expect(withdraw.counterpartyName, 'MARY WANJIKU');
+      expect(withdraw.counterpartyAccount, '543210');
+      expect(withdraw.newBalance, 1000.0);
+
+      final deposit = MpesaParser.parse(
+        'TID:D9CSH123456. Deposited Ksh 3,000 at SUNRISE AGENT on 17/12/26 at 10:00 AM. Bal: Ksh 4,000.0.',
+      );
+      expect(deposit.isValid, isTrue);
+      expect(deposit.provider, MobileMoneyProvider.airtel);
+      expect(deposit.type, MpesaTransactionType.receiveMoney);
+      expect(deposit.resolvedTransactionType, 'income');
+      expect(deposit.amount, 3000.0);
+      expect(deposit.counterpartyName, 'SUNRISE AGENT');
+      expect(deposit.newBalance, 4000.0);
+
+      final reversal = MpesaParser.parse(
+        'TID:R9REV123456. Transaction S3ABC123456 has been reversed for Ksh 500 on 18/12/26 at 11:00 AM. Bal: Ksh 4,500.0.',
+      );
+      expect(reversal.isValid, isTrue);
+      expect(reversal.provider, MobileMoneyProvider.airtel);
+      expect(reversal.type, MpesaTransactionType.reversal);
+      expect(reversal.resolvedTransactionType, 'income');
+      expect(reversal.amount, 500.0);
+      expect(reversal.counterpartyAccount, 'S3ABC123456');
+      expect(reversal.newBalance, 4500.0);
+    });
+
+    test('strips Airtel Money sender headers and rejects failed TID messages', () {
+      const block = '''
+[22/12, 16:51] Airtel Money:
+83V47Y1A1SF Confirmed. Bundle purchase successful of Ksh 250 via Airtel Networks Kenya Ltd on 22/12/26 at 04:51 PM. Bal: Ksh 11.0.
+AirtelMoney:
+TID:P3U8LGIH9EW. Received Ksh 100 from VIRGINIA WAITHIRA KUNGU 254725723230 on 30/11/26 10:32 AM. Bal:Ksh 261.0 Sender TID:UKUGV3J47Q.
+''';
+      final split = MpesaParser.parseBatch(block);
+      expect(split.valid, hasLength(2));
+      expect(split.unparsedSegments, isEmpty);
+
+      final failed = MpesaParser.parse(
+        'TID:F9BAD123456. Transaction failed due to insufficient funds for Ksh 500 on 22/12/26 04:51 PM.',
+      );
+      expect(failed.isValid, isFalse);
+      expect(failed.errorMessage, 'Not a confirmed transaction');
+    });
+
+    test('keeps M-Pesa paybill sent to AIRTEL MONEY tagged as M-Pesa', () {
+      const msg =
+          'UK9MP12345 Confirmed. Ksh500.00 sent to AIRTEL MONEY for account 0733123456 on 22/12/26 at 04:50 PM. New M-PESA balance is Ksh1,500.00. Transaction cost, Ksh0.00';
+      final result = MpesaParser.parse(msg);
+      expect(result.isValid, isTrue);
+      expect(result.provider, MobileMoneyProvider.mpesa);
+      expect(result.type, MpesaTransactionType.paybill);
+      expect(result.counterpartyName, 'AIRTEL MONEY');
+      expect(result.counterpartyAccount, '0733123456');
+      expect(result.newBalance, 1500.0);
+    });
+
+    test('splits mixed M-Pesa and Airtel Money batch paste accurately', () {
+      const block = '''
+UK3QX11U87 Confirmed. Ksh70.00 sent to JOHN DOE 0712345678 on 3/12/26 at 10:41 PM. New M-PESA balance is Ksh500.00. Transaction cost, Ksh0.00
+TID:P3U8LGIH9EW. Received Ksh 100 from VIRGINIA WAITHIRA KUNGU 254725723230 on 30/11/26 10:32 AM. Bal:Ksh 261.0 Sender TID:UKUGV3J47Q.
+54334142659 Confirmed. You have successfully purchased a bundle of Ksh 50 via Airtel Networks Kenya Ltd on 05/02/26 at 02:11 PM. Fee: Ksh 0. Bal: Ksh 11.0.
+''';
+      final split = MpesaParser.parseBatch(block);
+      expect(split.valid, hasLength(3));
+      expect(split.unparsedSegments, isEmpty);
+      expect(split.valid[0].provider, MobileMoneyProvider.mpesa);
+      expect(split.valid[1].provider, MobileMoneyProvider.airtel);
+      expect(split.valid[2].provider, MobileMoneyProvider.airtel);
+    });
+  });
+
+  group('trailing promotional footers', () {
+    test('parses user receiveMoney receipt with trailing ZIIDI promo footer as receiveMoney', () {
+      const msg =
+          'ULP8J7IJ1B Confirmed.You have received Ksh1,000.00 from FRANKLIN  MACHARIA 0119***364 on 25/12/26 at 1:22 PM  New M-PESA balance is Ksh5,820.09. Invest & earn daily interest with ZIIDI on https://saf.cx/cF6ir';
+      final result = MpesaParser.parse(msg);
+
+      expect(result.isValid, isTrue);
+      expect(result.provider, MobileMoneyProvider.mpesa);
+      expect(result.mpesaRef, 'ULP8J7IJ1B');
+      expect(result.type, MpesaTransactionType.receiveMoney);
+      expect(result.resolvedTransactionType, 'income');
+      expect(result.amount, 1000.0);
+      expect(result.newBalance, 5820.09);
+      expect(result.counterpartyName, 'FRANKLIN MACHARIA');
+      expect(result.counterpartyAccount, '0119***364');
+      expect(result.transactionDate, DateTime(2026, 12, 25, 13, 22));
+    });
+
+    test('ignores Pochi, KCB M-PESA, and M-Shwari promo footers after balance', () {
+      final pochiPromo = MpesaParser.parse(
+        'UK9PR11111 Confirmed. You have received Ksh500.00 from JANE DOE 0712345678 on 25/12/26 at 2:00 PM. New M-PESA balance is Ksh1,500.00. Separate business money with Pochi la Biashara today.',
+      );
+      expect(pochiPromo.type, MpesaTransactionType.receiveMoney);
+      expect(pochiPromo.resolvedTransactionType, 'income');
+      expect(pochiPromo.counterpartyName, 'JANE DOE');
+      expect(pochiPromo.newBalance, 1500.0);
+
+      final kcbPromo = MpesaParser.parse(
+        'UK9PR22222 Confirmed. Ksh250.00 sent to JOHN SMITH 0722111222 on 25/12/26 at 2:10 PM. New M-PESA balance is Ksh1,250.00. Transaction cost, Ksh0.00. Save easily on KCB M-PESA.',
+      );
+      expect(kcbPromo.type, MpesaTransactionType.sendMoney);
+      expect(kcbPromo.resolvedTransactionType, 'expense');
+      expect(kcbPromo.counterpartyName, 'JOHN SMITH');
+      expect(kcbPromo.newBalance, 1250.0);
+
+      final mshwariPromo = MpesaParser.parse(
+        'UK9PR33333 Confirmed. Ksh400.00 sent to ALICE KAMAU 0733111222 on 25/12/26 at 2:20 PM. New M-PESA balance is Ksh850.00. Grow savings with M-Shwari Lock Savings.',
+      );
+      expect(mshwariPromo.type, MpesaTransactionType.sendMoney);
+      expect(mshwariPromo.resolvedTransactionType, 'expense');
+      expect(mshwariPromo.counterpartyName, 'ALICE KAMAU');
+      expect(mshwariPromo.newBalance, 850.0);
+    });
+
+    test('keeps genuine Ziidi deposit as transfer even with withdraw promo and Ziidi withdrawal as income', () {
+      final deposit = MpesaParser.parse(
+        'UK9ZD11111 Confirmed. Ksh2,000.00 transferred to ZIIDI MMF on 25/12/26 at 3:00 PM. New M-PESA balance is Ksh3,820.09. Withdraw anytime via *334#.',
+      );
+      expect(deposit.type, MpesaTransactionType.ziidiMmf);
+      expect(deposit.resolvedTransactionType, 'transfer');
+      expect(deposit.counterpartyName, 'Ziidi Deposit');
+      expect(deposit.newBalance, 3820.09);
+
+      final withdraw = MpesaParser.parse(
+        'UK9ZD22222 Confirmed. Ksh1,200.00 withdrawn from ZIIDI MMF on 25/12/26 at 3:30 PM. New M-PESA balance is Ksh5,020.09.',
+      );
+      expect(withdraw.type, MpesaTransactionType.ziidiMmf);
+      expect(withdraw.resolvedTransactionType, 'income');
+      expect(withdraw.counterpartyName, 'Ziidi Withdrawal');
+      expect(withdraw.newBalance, 5020.09);
+    });
+  });
 }

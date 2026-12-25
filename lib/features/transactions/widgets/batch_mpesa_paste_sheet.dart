@@ -148,20 +148,22 @@ class _BatchMpesaPasteSheetState extends ConsumerState<BatchMpesaPasteSheet> {
           .read(mpesaResultHandlerProvider)
           .bulkImportWithOverrides(toImport);
       if (summary.importedTransactions > 0) {
-        final withBalance = toImport
-            .map((e) => e.result)
-            .where((r) => r.newBalance > 0)
-            .toList()
-          ..sort((a, b) => a.transactionDate.compareTo(b.transactionDate));
-        if (withBalance.isNotEmpty) {
+        for (final provider in MobileMoneyProvider.values) {
+          final withBalance = toImport
+              .map((e) => e.result)
+              .where((r) => r.provider == provider && r.newBalance > 0)
+              .toList()
+            ..sort((a, b) => a.transactionDate.compareTo(b.transactionDate));
+          if (withBalance.isEmpty) continue;
           final latest = withBalance.last;
-          await ref
-              .read(mpesaBalanceSyncProvider.notifier)
-              .recordParsedBalance(
-                balance: latest.newBalance,
-                at: latest.transactionDate,
-                refCode: latest.mpesaRef,
-              );
+          final notifier = provider == MobileMoneyProvider.airtel
+              ? ref.read(airtelBalanceSyncProvider.notifier)
+              : ref.read(mpesaBalanceSyncProvider.notifier);
+          await notifier.recordParsedBalance(
+            balance: latest.newBalance,
+            at: latest.transactionDate,
+            refCode: latest.mpesaRef,
+          );
         }
       }
       if (!mounted) return;
@@ -366,6 +368,9 @@ class _BatchMpesaPasteSheetState extends ConsumerState<BatchMpesaPasteSheet> {
                                 : l10n.uncategorized;
 
                             final metaParts = <String>[
+                              r.provider == MobileMoneyProvider.airtel
+                                  ? l10n.providerAirtelMoney
+                                  : l10n.providerMpesa,
                               if (r.mpesaRef.isNotEmpty) r.mpesaRef,
                               DateFormatter.formatDate(r.transactionDate),
                               if (r.transactionCost > 0)

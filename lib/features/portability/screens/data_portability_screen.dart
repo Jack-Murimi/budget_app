@@ -47,8 +47,7 @@ class DataPortabilityScreen extends StatefulWidget {
 }
 
 class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
-  late final GoogleDriveBackupService _driveService =
-      widget.driveBackupService ?? GoogleDriveBackupService();
+  late final GoogleDriveBackupService _driveService;
   bool _busy = false;
   String? _statusMessage;
   String? _driveEmail;
@@ -68,13 +67,15 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
   @override
   void initState() {
     super.initState();
+    final prefs = _maybePrefs();
+    _driveService =
+        widget.driveBackupService ?? GoogleDriveBackupService(prefs: prefs);
     final cached = _driveService.currentUserEmail;
     if (cached != null) {
       _driveEmail = cached;
       _refreshDriveBackupInfo();
       return;
     }
-    final prefs = _maybePrefs();
     final shouldRestore = widget.driveBackupService != null
         ? (prefs == null || prefs.getBool(kGoogleDriveConnectedKey) == true)
         : (prefs?.getBool(kGoogleDriveConnectedKey) == true);
@@ -641,7 +642,9 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
           _message(l10n.googleSignInCancelled);
           return;
         }
-        await _maybePrefs()?.setBool(kGoogleDriveConnectedKey, true);
+        final prefs = _maybePrefs();
+        await prefs?.setBool(kGoogleDriveConnectedKey, true);
+        await prefs?.setString(kGoogleDriveAccountEmailKey, email);
         if (!mounted) return;
         setState(() => _driveEmail = email);
         await _refreshDriveBackupInfo(reportErrors: true);
@@ -661,7 +664,10 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
       try {
         await _driveService.signOut();
       } catch (_) {}
-      await _maybePrefs()?.setBool(kGoogleDriveConnectedKey, false);
+      final prefs = _maybePrefs();
+      await prefs?.setBool(kGoogleDriveConnectedKey, false);
+      await prefs?.remove(kGoogleDriveAccountEmailKey);
+      await prefs?.remove(kGoogleDriveAccountIdKey);
       final container = _maybeContainer();
       if (container != null) {
         await container.read(autoBackupProvider.notifier).disable();
