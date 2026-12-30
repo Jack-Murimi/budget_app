@@ -915,4 +915,169 @@ TID:P3U8LGIH9EW. Received Ksh 100 from VIRGINIA WAITHIRA KUNGU 254725723230 on 3
       expect(withdraw.newBalance, 5020.09);
     });
   });
+
+  group('short / My OneApp format', () {
+    const shortMsg =
+        'ULUQX8CTVG Confirmed. Ksh 250.00 sent to Brian Mbogo, 079***950 via My OneApp on 30th Dec 2026 at 4:09 am.';
+    const fullMsg =
+        'ULUQX8CTVG Confirmed. Ksh250.00 sent to BRIAN  MBOGO 0794664950 on 30/12/26 at 4:09 AM. New M-PESA balance is Ksh16,216.28. Transaction cost, Ksh7.00.  Amount you can transact within the day is 499,750.00. See all your balances now https://saf.cx/iqIzU';
+    final fallback = DateTime(2025, 6, 15, 12, 0);
+
+    test('parses exact user-provided short My OneApp sendMoney message', () {
+      final result = MpesaParser.parse(shortMsg, fallbackDate: fallback);
+
+      expect(result.isValid, isTrue);
+      expect(result.provider, MobileMoneyProvider.mpesa);
+      expect(result.mpesaRef, 'ULUQX8CTVG');
+      expect(result.type, MpesaTransactionType.sendMoney);
+      expect(result.resolvedTransactionType, 'expense');
+      expect(result.amount, 250.0);
+      expect(result.transactionCost, 0.0);
+      expect(result.newBalance, 0.0);
+      expect(result.counterpartyName, 'Brian Mbogo');
+      expect(result.counterpartyAccount, '079***950');
+      expect(result.transactionDate, DateTime(2026, 12, 30, 4, 9));
+    });
+
+    test('parses exact user-provided full M-Pesa sendMoney message', () {
+      final result = MpesaParser.parse(fullMsg, fallbackDate: fallback);
+
+      expect(result.isValid, isTrue);
+      expect(result.provider, MobileMoneyProvider.mpesa);
+      expect(result.mpesaRef, 'ULUQX8CTVG');
+      expect(result.type, MpesaTransactionType.sendMoney);
+      expect(result.resolvedTransactionType, 'expense');
+      expect(result.amount, 250.0);
+      expect(result.transactionCost, 7.0);
+      expect(result.newBalance, 16216.28);
+      expect(result.counterpartyName, 'BRIAN MBOGO');
+      expect(result.counterpartyAccount, '0794664950');
+      expect(result.transactionDate, DateTime(2026, 12, 30, 4, 9));
+    });
+
+    test('short and full formats produce consistent core transaction fields', () {
+      final shortResult = MpesaParser.parse(shortMsg, fallbackDate: fallback);
+      final fullResult = MpesaParser.parse(fullMsg, fallbackDate: fallback);
+
+      expect(shortResult.mpesaRef, fullResult.mpesaRef);
+      expect(shortResult.amount, fullResult.amount);
+      expect(shortResult.type, fullResult.type);
+      expect(shortResult.provider, fullResult.provider);
+      expect(
+        shortResult.resolvedTransactionType,
+        fullResult.resolvedTransactionType,
+      );
+      expect(shortResult.transactionDate, fullResult.transactionDate);
+      expect(
+        shortResult.counterpartyName.toLowerCase(),
+        fullResult.counterpartyName.toLowerCase(),
+      );
+    });
+
+    test('parses ordinal and named date variants', () {
+      final cases = <(String, DateTime)>[
+        ('1st Jan 2026', DateTime(2026, 1, 1, 9, 15)),
+        ('2nd Feb 2026', DateTime(2026, 2, 2, 9, 15)),
+        ('3rd Mar 2026', DateTime(2026, 3, 3, 9, 15)),
+        ('22nd Sept, 2026', DateTime(2026, 9, 22, 9, 15)),
+        ('5 December 26', DateTime(2026, 12, 5, 9, 15)),
+      ];
+
+      for (final (dateStr, expected) in cases) {
+        final msg =
+            'AB1CD23EF4 Confirmed. Ksh 100.00 sent to Jane Doe, 071***234 via My OneApp on $dateStr at 9:15 am.';
+        final result = MpesaParser.parse(msg, fallbackDate: fallback);
+        expect(result.isValid, isTrue, reason: dateStr);
+        expect(result.transactionDate, expected, reason: dateStr);
+        expect(result.counterpartyName, 'Jane Doe', reason: dateStr);
+        expect(result.counterpartyAccount, '071***234', reason: dateStr);
+      }
+    });
+
+    test('parses other My OneApp transaction types and keeps Airtel Money paybill tagged as M-Pesa', () {
+      final sendNoPhone = MpesaParser.parse(
+        'OA1AA22B33 Confirmed. Ksh 300.00 sent to Jane Doe via My OneApp on 30th Dec 2026 at 5:00 am.',
+        fallbackDate: fallback,
+      );
+      expect(sendNoPhone.isValid, isTrue);
+      expect(sendNoPhone.type, MpesaTransactionType.sendMoney);
+      expect(sendNoPhone.counterpartyName, 'Jane Doe');
+      expect(sendNoPhone.counterpartyAccount, isEmpty);
+      expect(sendNoPhone.transactionDate, DateTime(2026, 12, 30, 5, 0));
+
+      final sendCommaVia = MpesaParser.parse(
+        'OA1AA22B34 Confirmed. Ksh 350.00 sent to Jane Doe, via My OneApp on 30th Dec 2026 at 5:05 am.',
+        fallbackDate: fallback,
+      );
+      expect(sendCommaVia.isValid, isTrue);
+      expect(sendCommaVia.type, MpesaTransactionType.sendMoney);
+      expect(sendCommaVia.counterpartyName, 'Jane Doe');
+      expect(sendCommaVia.counterpartyAccount, isEmpty);
+      expect(sendCommaVia.transactionDate, DateTime(2026, 12, 30, 5, 5));
+
+      final paybill = MpesaParser.parse(
+        'OA2BB33C44 Confirmed. Ksh 1,200.00 sent to KPLC PREPAID for account 14289900112 via My OneApp on 30th Dec 2026 at 6:30 pm.',
+        fallbackDate: fallback,
+      );
+      expect(paybill.isValid, isTrue);
+      expect(paybill.provider, MobileMoneyProvider.mpesa);
+      expect(paybill.type, MpesaTransactionType.paybill);
+      expect(paybill.counterpartyName, 'KPLC PREPAID');
+      expect(paybill.counterpartyAccount, '14289900112');
+      expect(paybill.transactionDate, DateTime(2026, 12, 30, 18, 30));
+
+      final airtelPaybill = MpesaParser.parse(
+        'OA2BB33C45 Confirmed. Ksh 500.00 sent to AIRTEL MONEY for account 0733123456 via My OneApp on 30th Dec 2026 at 6:45 pm.',
+        fallbackDate: fallback,
+      );
+      expect(airtelPaybill.isValid, isTrue);
+      expect(airtelPaybill.provider, MobileMoneyProvider.mpesa);
+      expect(airtelPaybill.type, MpesaTransactionType.paybill);
+      expect(airtelPaybill.counterpartyName, 'AIRTEL MONEY');
+      expect(airtelPaybill.counterpartyAccount, '0733123456');
+
+      final buyGoods = MpesaParser.parse(
+        'OA3CC44D55 Confirmed. Ksh 450.00 paid to NAIVAS SUPERMARKET via My OneApp on 30th Dec 2026 at 1:15 pm.',
+        fallbackDate: fallback,
+      );
+      expect(buyGoods.isValid, isTrue);
+      expect(buyGoods.type, MpesaTransactionType.buyGoods);
+      expect(buyGoods.counterpartyName, 'NAIVAS SUPERMARKET');
+      expect(buyGoods.counterpartyAccount, isEmpty);
+
+      final buyGoodsTill = MpesaParser.parse(
+        'OA3CC44D56 Confirmed. Ksh 650.00 paid to QUICKMART, Till 123456 via My OneApp on 30th Dec 2026 at 2:10 pm.',
+        fallbackDate: fallback,
+      );
+      expect(buyGoodsTill.isValid, isTrue);
+      expect(buyGoodsTill.type, MpesaTransactionType.buyGoods);
+      expect(buyGoodsTill.counterpartyName, 'QUICKMART');
+      expect(buyGoodsTill.counterpartyAccount, '123456');
+
+      final receive = MpesaParser.parse(
+        'OA4DD55E66 Confirmed. You have received Ksh 800.00 from Brian Mbogo, 079***950 via My OneApp on 30th Dec 2026 at 7:20 am.',
+        fallbackDate: fallback,
+      );
+      expect(receive.isValid, isTrue);
+      expect(receive.type, MpesaTransactionType.receiveMoney);
+      expect(receive.resolvedTransactionType, 'income');
+      expect(receive.counterpartyName, 'Brian Mbogo');
+      expect(receive.counterpartyAccount, '079***950');
+      expect(receive.transactionDate, DateTime(2026, 12, 30, 7, 20));
+    });
+
+    test('parseBatch parses both short and full messages pasted together', () {
+      const block = '$shortMsg\n\n$fullMsg';
+      final split = MpesaParser.parseBatch(block, fallbackDate: fallback);
+
+      expect(split.valid, hasLength(2));
+      expect(split.unparsedSegments, isEmpty);
+      expect(split.valid[0].mpesaRef, 'ULUQX8CTVG');
+      expect(split.valid[1].mpesaRef, 'ULUQX8CTVG');
+      expect(split.valid[0].counterpartyAccount, '079***950');
+      expect(split.valid[1].counterpartyAccount, '0794664950');
+      expect(split.valid[0].transactionDate, DateTime(2026, 12, 30, 4, 9));
+      expect(split.valid[1].transactionDate, DateTime(2026, 12, 30, 4, 9));
+    });
+  });
 }

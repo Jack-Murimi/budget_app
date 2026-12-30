@@ -27,6 +27,16 @@ dart run build_runner build --delete-conflicting-outputs
 flutter run
 ```
 
+## Release & Delivery Workflow
+
+Unless the user explicitly asks to keep changes local or open a PR instead, after completing and verifying user-facing changes in `budget_app`:
+
+1. Bump `version:` (`X.Y.Z+BUILD`) in `pubspec.yaml` and align `kAppVersion` in `lib/core/constants/app_info.dart`.
+2. Update `PROGRESS.md` (`Current Snapshot` date, `Version`, `Latest Git Tag`, `Working Tree State`, and the completed work bullet).
+3. Verify Play Protect safety (no `READ_SMS` or `RECEIVE_SMS` in `android/app/src/main/AndroidManifest.xml`), then run `flutter gen-l10n`, `flutter analyze --no-fatal-infos`, and `flutter test`.
+4. Commit directly to `main`, create an annotated tag `vX.Y.Z` (`Budget KE vX.Y.Z`), and push both `main` and `vX.Y.Z` to `origin`.
+5. Confirm `.github/workflows/release.yml` (`Release Android APKs`) completes and publishes the signed split/universal APKs, `.aab`, and `SHA256SUMS.txt` on GitHub Releases, then share the release URL.
+
 ## Obsidian Vault Integration
 
 Jack's personal Obsidian project folder lives at:

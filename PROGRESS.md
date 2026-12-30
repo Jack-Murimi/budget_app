@@ -13,13 +13,13 @@ tags:
 
 Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
 
-## Current Snapshot (2026-12-25)
+## Current Snapshot (2026-12-30)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`)
-- **Version:** `1.0.10+11`
-- **Latest Git Tag:** `v1.0.10`
+- **Version:** `1.0.11+12`
+- **Latest Git Tag:** `v1.0.11`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.0.10`
+- **Working Tree State:** Clean release `v1.0.11`
 
 ---
 
@@ -91,3 +91,4 @@ Detailed technical specs for each item live in [ROADMAP.md](./ROADMAP.md).
 - [x] **Airtel Money SMS Parsing Support:** Extended `MpesaParseResult` (`MobileMoneyProvider`, `MpesaTransactionType.bundle`), `MpesaParser` (supporting both `<REF> Confirmed.` and `TID:<REF>.` Airtel Money formats, `Fee:`/`Bal:` extraction, `Airtel Money:` sender header stripping, and `Sender \nTID:` batch-split protection), `AccountRepository.findActiveAccountByProvider`, `MpesaResultHandler.bulkImportWithOverrides`, `TransactionForm`, `BatchMpesaPasteSheet`, `airtelBalanceSyncProvider` + `AccountDetailScreen` (isolated Airtel balance-drift tracking), `en`/`sw` localizations, and regression/widget tests in `test/mpesa_parser_test.dart` and `test/batch_mpesa_paste_test.dart`.
 - [x] **M-Pesa Promo Footer Isolation:** Scoped `MpesaParser._detectType`, `_resolveDirectionOverride`, and direction-dependent counterparty labels to `_transactionBody(msg)` (pre-balance/fee text) so Safaricom marketing footers appended after `New M-PESA balance is ...` (e.g. `Invest & earn daily interest with ZIIDI`) never misclassify normal receipts, with regression tests in `test/mpesa_parser_test.dart`.
 - [x] **Persistent Google Drive Account & Silent Daily Auto-Backup:** Persisted `google_drive_account_email` / `google_drive_account_id` in `SharedPreferences` and updated `GoogleDriveCloudBackend` to restore sessions and renew `drive.appdata` access tokens silently via `GoogleSignInPlatform.instance.clientAuthorizationTokensForScopes(..., promptIfUnauthorized: false)` instead of calling `attemptLightweightAuthentication()` (eliminating daily Credential Manager account-picker pop-ups on cold start), added silent legacy `v1.0.9` email discovery via `drive.about.get`, added 401 token cache clearing + single retry, disabled interactive prompts for `getLatestBackupInfo` and background auto-backup (`allowInteractiveAuth: false`), deferred startup auto-backup behind `AuthGate` unlock in `main.dart`, and added regression tests in `test/google_drive_backup_test.dart`.
+- [x] **Short `My OneApp` M-Pesa Receipt Parsing:** Updated `MpesaParser` to parse named/ordinal dates (`30th Dec 2026`, `22nd Sept, 2026`, `5 December 26`, including Fuliza due dates), 9-character masked phone numbers (`079***950`), comma-separated phone numbers, and optional `via <App>` channel clauses (tagging `My OneApp` receipts explicitly as `MobileMoneyProvider.mpesa` and isolating counterparty extraction to `_transactionBody(msg)` except `agentCashout`/`reversal`), with regression tests for both short and full formats in `test/mpesa_parser_test.dart`.
