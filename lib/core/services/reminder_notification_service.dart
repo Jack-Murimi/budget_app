@@ -60,8 +60,8 @@ class ReminderNotificationService {
   static const dailyRollingDays = 7;
   static const dailyTestNotificationId = 50099;
 
-  static const payloadAddTransaction = 'budgetke://add_transaction';
-  static const payloadBatchPaste = 'budgetke://batch_paste';
+  static const payloadAddTransaction = 'smartpesa://add_transaction';
+  static const payloadBatchPaste = 'smartpesa://batch_paste';
   static const actionAddTransactionId = 'daily_add_txn';
   static const actionBatchPasteId = 'daily_paste_mpesa';
 

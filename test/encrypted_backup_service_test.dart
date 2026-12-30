@@ -12,6 +12,7 @@ void main() {
     final encrypted =
         await service.encrypt(snapshot, passphrase: 'correct horse');
     final envelope = jsonDecode(encrypted) as Map<String, dynamic>;
+    expect(envelope['format'], EncryptedBackupService.backupFormat);
     expect(envelope['iterations'], EncryptedBackupService.defaultIterations);
 
     final restored =
@@ -39,6 +40,22 @@ void main() {
     final restored = await EncryptedBackupService().decrypt(
       jsonEncode(envelope),
       passphrase: 'legacy-pass',
+    );
+    expect(restored, snapshot);
+  });
+
+  test('decrypts legacy budget-ke-aes-gcm-backup-v1 format envelope', () async {
+    const snapshot = {'version': 2, 'transactions': []};
+    final service = EncryptedBackupService(
+      iterations: EncryptedBackupService.legacyIterations,
+    );
+    final encrypted = await service.encrypt(snapshot, passphrase: 'old-pass');
+    final envelope = jsonDecode(encrypted) as Map<String, dynamic>
+      ..['format'] = EncryptedBackupService.legacyBackupFormat;
+
+    final restored = await service.decrypt(
+      jsonEncode(envelope),
+      passphrase: 'old-pass',
     );
     expect(restored, snapshot);
   });

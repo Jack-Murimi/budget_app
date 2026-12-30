@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Listens to the budgetke:// (and budgetke-debug://) deep-link EventChannel and exposes a stream.
+/// Listens to the smartpesa:// (and smartpesa-debug://, plus legacy budgetke://) deep-link EventChannel and exposes a stream.
 /// Routes:
 ///   <scheme>://add_transaction       → open Add Transaction sheet
 ///   <scheme>://share_text?text=...   → parse shared M-Pesa text (single or batch)

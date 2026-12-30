@@ -216,7 +216,7 @@ void main() {
 
     expect(find.text('App Locked'), findsOneWidget);
 
-    linkCtrl.add('budgetke://add_transaction');
+    linkCtrl.add('smartpesa://add_transaction');
     await tester.pump();
     expect(find.byType(AddTransactionScreen), findsNothing);
     expect(find.text('App Locked'), findsOneWidget);
@@ -259,7 +259,45 @@ void main() {
     );
     await tester.pump();
 
-    linkCtrl.add('budgetke-debug://add_transaction');
+    linkCtrl.add('smartpesa-debug://add_transaction');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddTransactionScreen), findsOneWidget);
+  });
+
+  testWidgets('legacy budgetke add_transaction deep link still opens AddTransactionScreen',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'bio_enabled': false,
+      'onboarding_completed': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    final linkCtrl = StreamController<String>();
+    final navKey = GlobalKey<NavigatorState>();
+    addTearDown(db.close);
+    addTearDown(linkCtrl.close);
+
+    final container = ProviderContainer(
+      overrides: [
+        dbProvider.overrideWithValue(db),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: BudgetApp(
+          navigatorKey: navKey,
+          deepLinkStream: linkCtrl.stream,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    linkCtrl.add('budgetke://add_transaction');
     await tester.pumpAndSettle();
 
     expect(find.byType(AddTransactionScreen), findsOneWidget);
@@ -304,7 +342,7 @@ void main() {
     const sms =
         'UK3QX11U87 Confirmed. Ksh70.00 sent to JOHN DOE 0712345678 on 3/12/26 at 10:41 PM. New M-PESA balance is Ksh500.00. Transaction cost, Ksh0.00';
     final shareLink = Uri(
-      scheme: 'budgetke',
+      scheme: 'smartpesa',
       host: 'share_text',
       queryParameters: {'text': sms},
     ).toString();
@@ -359,7 +397,7 @@ UK3QX11U87 Confirmed. Ksh70.00 sent to JOHN DOE 0712345678 on 3/12/26 at 10:41 P
 VK4QX22V99 Confirmed. Ksh500.00 paid to KPLC PREPAID. on 15/10/26 at 8:00 PM. New M-PESA balance is Ksh2,000.00.
 ''';
     final shareLink = Uri(
-      scheme: 'budgetke',
+      scheme: 'smartpesa',
       host: 'share_text',
       queryParameters: {'text': batchSms},
     ).toString();

@@ -1,11 +1,11 @@
 {
-    "name": "budget_app",
-    "short_name": "budget_app",
+    "name": "SmartPesa",
+    "short_name": "SmartPesa",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#134E2A",
+    "theme_color": "#1F9D55",
+    "description": "Offline-first M-Pesa, Kenyan banks & multi-currency personal budget tracker.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

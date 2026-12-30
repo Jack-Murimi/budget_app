@@ -11,6 +11,8 @@ class EncryptedBackupService {
   })  : _cipher = cipher ?? AesGcm.with256bits(),
         _iterations = iterations;
 
+  static const String backupFormat = 'smartpesa-aes-gcm-backup-v1';
+  static const String legacyBackupFormat = 'budget-ke-aes-gcm-backup-v1';
   static const int defaultIterations = 600000;
   static const int legacyIterations = 100000;
 
@@ -30,7 +32,7 @@ class EncryptedBackupService {
       nonce: nonce,
     );
     return jsonEncode({
-      'format': 'budget-ke-aes-gcm-backup-v1',
+      'format': backupFormat,
       'iterations': _iterations,
       'salt': base64Encode(salt),
       'nonce': base64Encode(box.nonce),
@@ -44,7 +46,8 @@ class EncryptedBackupService {
     required String passphrase,
   }) async {
     final envelope = jsonDecode(encrypted) as Map<String, dynamic>;
-    if (envelope['format'] != 'budget-ke-aes-gcm-backup-v1') {
+    final format = envelope['format'];
+    if (format != backupFormat && format != legacyBackupFormat) {
       throw const FormatException('Unsupported backup format');
     }
     final rawIter = envelope['iterations'];

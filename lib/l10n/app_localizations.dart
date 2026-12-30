@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// Application title
   ///
   /// In en, this message translates to:
-  /// **'Budget KE'**
+  /// **'SmartPesa'**
   String get appTitle;
 
   /// No description provided for @navHome.
@@ -707,7 +707,7 @@ abstract class AppLocalizations {
   /// No description provided for @biometricPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Authenticate to open Budget KE'**
+  /// **'Authenticate to open SmartPesa'**
   String get biometricPrompt;
 
   /// No description provided for @biometricLockedTitle.
@@ -4362,7 +4362,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacySection1Body.
   ///
   /// In en, this message translates to:
-  /// **'All transactions, accounts, budgets, loans, Fuliza records, and savings goals are stored locally on your device in a private SQLite database. Budget KE does not operate developer backend servers or collect your financial data.'**
+  /// **'All transactions, accounts, budgets, loans, Fuliza records, and savings goals are stored locally on your device in a private SQLite database. SmartPesa does not operate developer backend servers or collect your financial data.'**
   String get privacySection1Body;
 
   /// No description provided for @privacySection2Title.
@@ -4374,7 +4374,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacySection2Body.
   ///
   /// In en, this message translates to:
-  /// **'Budget KE never requests READ_SMS or RECEIVE_SMS permissions and never scans your SMS inbox in the background. When you share or paste an M-Pesa confirmation message, parsing runs strictly on-device in memory.'**
+  /// **'SmartPesa never requests READ_SMS or RECEIVE_SMS permissions and never scans your SMS inbox in the background. When you share or paste an M-Pesa confirmation message, parsing runs strictly on-device in memory.'**
   String get privacySection2Body;
 
   /// No description provided for @privacySection3Title.
@@ -4410,7 +4410,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsSection1Body.
   ///
   /// In en, this message translates to:
-  /// **'Budget KE is open-source software licensed under the MIT License. By installing or using Budget KE, you agree to these Terms and Conditions and our Privacy Policy.'**
+  /// **'SmartPesa is open-source software licensed under the MIT License. By installing or using SmartPesa, you agree to these Terms and Conditions and our Privacy Policy.'**
   String get termsSection1Body;
 
   /// No description provided for @termsSection2Title.
@@ -4422,7 +4422,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsSection2Body.
   ///
   /// In en, this message translates to:
-  /// **'Budget KE is a personal expense-tracking utility only and does not provide financial, credit, tax, investment, or legal advice. It is not a bank or payment service and is not affiliated with Safaricom PLC (M-Pesa / Fuliza) or any listed Kenyan bank or wallet.'**
+  /// **'SmartPesa is a personal expense-tracking utility only and does not provide financial, credit, tax, investment, or legal advice. It is not a bank or payment service and is not affiliated with Safaricom PLC (M-Pesa / Fuliza) or any listed Kenyan bank or wallet.'**
   String get termsSection2Body;
 
   /// No description provided for @termsSection3Title.
@@ -4446,7 +4446,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsSection4Body.
   ///
   /// In en, this message translates to:
-  /// **'Budget KE is provided \"AS IS\" without warranties of any kind. To the maximum extent permitted by law, the developer is not liable for indirect damages or data loss. These terms are governed by the laws of the Republic of Kenya.'**
+  /// **'SmartPesa is provided \"AS IS\" without warranties of any kind. To the maximum extent permitted by law, the developer is not liable for indirect damages or data loss. These terms are governed by the laws of the Republic of Kenya.'**
   String get termsSection4Body;
 
   /// No description provided for @settingsHelpSection.
@@ -4614,7 +4614,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingPage2Body.
   ///
   /// In en, this message translates to:
-  /// **'Share any M-Pesa confirmation message directly to Budget KE or batch-paste dozens at once. Fees and Fuliza drawdowns are extracted automatically.'**
+  /// **'Share any M-Pesa confirmation message directly to SmartPesa or batch-paste dozens at once. Fees and Fuliza drawdowns are extracted automatically.'**
   String get onboardingPage2Body;
 
   /// No description provided for @onboardingZeroSmsBadge.
@@ -4662,7 +4662,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialTitle.
   ///
   /// In en, this message translates to:
-  /// **'How to Use Budget KE'**
+  /// **'How to Use SmartPesa'**
   String get tutorialTitle;
 
   /// No description provided for @tutorialStepCounter.
@@ -4698,13 +4698,13 @@ abstract class AppLocalizations {
   /// No description provided for @tutorialCh1Summary.
   ///
   /// In en, this message translates to:
-  /// **'Budget KE never reads your SMS inbox automatically. You choose what enters your ledger.'**
+  /// **'SmartPesa never reads your SMS inbox automatically. You choose what enters your ledger.'**
   String get tutorialCh1Summary;
 
   /// No description provided for @tutorialCh1Step1.
   ///
   /// In en, this message translates to:
-  /// **'Long-press an M-Pesa SMS in Messages > tap Share > choose Budget KE.'**
+  /// **'Long-press an M-Pesa SMS in Messages > tap Share > choose SmartPesa.'**
   String get tutorialCh1Step1;
 
   /// No description provided for @tutorialCh1Step2.

@@ -200,7 +200,7 @@ void main() {
         isTrue,
       );
       expect(markedCount, 1);
-      expect(backend.lastUploaded, contains('budget-ke-aes-gcm-backup-v1'));
+      expect(backend.lastUploaded, contains('smartpesa-aes-gcm-backup-v1'));
     });
   });
 }

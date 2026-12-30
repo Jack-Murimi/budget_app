@@ -150,26 +150,26 @@ jobs:
           rm -rf dist
           mkdir -p dist
 
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/budget-ke-${TAG}-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/budget-ke-${TAG}-armeabi-v7a.apk"
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/budget-ke-${TAG}-x86_64.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/budget-ke-${TAG}-universal.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "dist/budget-ke-${TAG}.aab"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/smartpesa-${TAG}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/smartpesa-${TAG}-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/smartpesa-${TAG}-x86_64.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/smartpesa-${TAG}-universal.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "dist/smartpesa-${TAG}.aab"
 
-          (cd dist && sha256sum "budget-ke-${TAG}-"*.apk "budget-ke-${TAG}.aab" > SHA256SUMS.txt)
+          (cd dist && sha256sum "smartpesa-${TAG}-"*.apk "smartpesa-${TAG}.aab" > SHA256SUMS.txt)
 
           mb_size() {
             awk -v bytes="$(wc -c < "$1")" 'BEGIN { printf "~%.1f MB", bytes / 1048576 }'
           }
 
-          ARM64_SIZE="$(mb_size "dist/budget-ke-${TAG}-arm64-v8a.apk")"
-          ARMEABI_SIZE="$(mb_size "dist/budget-ke-${TAG}-armeabi-v7a.apk")"
-          X86_64_SIZE="$(mb_size "dist/budget-ke-${TAG}-x86_64.apk")"
-          UNIVERSAL_SIZE="$(mb_size "dist/budget-ke-${TAG}-universal.apk")"
-          AAB_SIZE="$(mb_size "dist/budget-ke-${TAG}.aab")"
+          ARM64_SIZE="$(mb_size "dist/smartpesa-${TAG}-arm64-v8a.apk")"
+          ARMEABI_SIZE="$(mb_size "dist/smartpesa-${TAG}-armeabi-v7a.apk")"
+          X86_64_SIZE="$(mb_size "dist/smartpesa-${TAG}-x86_64.apk")"
+          UNIVERSAL_SIZE="$(mb_size "dist/smartpesa-${TAG}-universal.apk")"
+          AAB_SIZE="$(mb_size "dist/smartpesa-${TAG}.aab")"
 
           cat > dist-notes.md <<EOF
-          ## Budget KE ${TAG}
+          ## SmartPesa ${TAG}
 
           Offline-first M-Pesa & personal budget tracker for Kenya.
 
@@ -177,11 +177,11 @@ jobs:
 
           | File | Size | Recommended For |
           |---|---|---|
-          | \`budget-ke-${TAG}-arm64-v8a.apk\` | ${ARM64_SIZE} | Most modern Android phones (64-bit ARM) |
-          | \`budget-ke-${TAG}-armeabi-v7a.apk\` | ${ARMEABI_SIZE} | Older 32-bit Android devices |
-          | \`budget-ke-${TAG}-x86_64.apk\` | ${X86_64_SIZE} | Android emulators / x86_64 tablets |
-          | \`budget-ke-${TAG}-universal.apk\` | ${UNIVERSAL_SIZE} | Any Android device (if unsure which ABI) |
-          | \`budget-ke-${TAG}.aab\` | ${AAB_SIZE} | Google Play Console release bundle |
+          | \`smartpesa-${TAG}-arm64-v8a.apk\` | ${ARM64_SIZE} | Most modern Android phones (64-bit ARM) |
+          | \`smartpesa-${TAG}-armeabi-v7a.apk\` | ${ARMEABI_SIZE} | Older 32-bit Android devices |
+          | \`smartpesa-${TAG}-x86_64.apk\` | ${X86_64_SIZE} | Android emulators / x86_64 tablets |
+          | \`smartpesa-${TAG}-universal.apk\` | ${UNIVERSAL_SIZE} | Any Android device (if unsure which ABI) |
+          | \`smartpesa-${TAG}.aab\` | ${AAB_SIZE} | Google Play Console release bundle |
 
           Checksums are included in \`SHA256SUMS.txt\`.
           EOF
@@ -198,7 +198,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.stage.outputs.tag }}
-          name: Budget KE ${{ steps.stage.outputs.tag }}
+          name: SmartPesa ${{ steps.stage.outputs.tag }}
           body_path: dist-notes.md
           generate_release_notes: true
           draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || false }}

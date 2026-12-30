@@ -138,7 +138,7 @@ void main() {
 
     final rawUploaded = await service.downloadEncryptedBackup();
     expect(rawUploaded, isNotNull);
-    expect(rawUploaded, contains('budget-ke-aes-gcm-backup-v1'));
+    expect(rawUploaded, contains(EncryptedBackupService.backupFormat));
     expect(rawUploaded, isNot(contains('Secret M-Pesa Transfer')));
 
     final snapshot = await service.decryptBackup(
@@ -151,6 +151,38 @@ void main() {
     expect(restoredRows.length, 1);
     expect(restoredRows.first.header, 'Secret M-Pesa Transfer');
     expect(restoredRows.first.amount, 2500.0);
+  });
+
+  test(
+      'GoogleDriveBackupService falls back to legacy backup filename, prefers SmartPesa filename, and deletes both',
+      () async {
+    final backend = _FakeCloudBackend(initialEmail: 'jack@example.com');
+    final service = GoogleDriveBackupService(
+      backend: backend,
+      crypto: EncryptedBackupService(iterations: 10000),
+    );
+
+    const legacyPayload = '{"format":"budget-ke-aes-gcm-backup-v1","legacy":true}';
+    await backend.uploadBackup(
+      GoogleDriveBackupService.legacyBackupFileName,
+      legacyPayload,
+    );
+
+    final legacyInfo = await service.getBackupInfo();
+    expect(legacyInfo?.name, GoogleDriveBackupService.legacyBackupFileName);
+    expect(await service.downloadEncryptedBackup(), legacyPayload);
+
+    await service.backup(db, passphrase: 'new-passphrase');
+    final currentInfo = await service.getBackupInfo();
+    expect(currentInfo?.name, GoogleDriveBackupService.defaultBackupFileName);
+    final downloaded = await service.downloadEncryptedBackup();
+    expect(downloaded, contains(EncryptedBackupService.backupFormat));
+    expect(downloaded, isNot(equals(legacyPayload)));
+
+    expect(await service.deleteCloudBackup(), isTrue);
+    expect(await service.getBackupInfo(), isNull);
+    expect(await service.downloadEncryptedBackup(), isNull);
+    expect(await service.deleteCloudBackup(), isFalse);
   });
 
   testWidgets('DataPortabilityScreen connects, backs up, restores, and disconnects Google Drive',

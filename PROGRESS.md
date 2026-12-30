@@ -1,7 +1,7 @@
 ---
 type: note
 status: active
-project: Budget KE
+project: SmartPesa
 created: 2026-11-26
 tags:
   - progress
@@ -9,17 +9,17 @@ tags:
   - flutter
 ---
 
-# Budget KE — Engineering Progress & Status
+# SmartPesa — Engineering Progress & Status
 
-Authoritative engineering status for **Budget KE** (`com.budgetke.app`). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
+Authoritative engineering status for **SmartPesa** (`com.budgetke.app`, formerly **Budget KE**). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
 
 ## Current Snapshot (2026-12-30)
 
-- **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`)
-- **Version:** `1.0.11+12`
-- **Latest Git Tag:** `v1.0.11`
+- **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`, preserved for in-place upgrades & Google Sign-In OAuth)
+- **Version:** `1.1.0+13`
+- **Latest Git Tag:** `v1.1.0`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.0.11`
+- **Working Tree State:** Clean release `v1.1.0`
 
 ---
 
@@ -92,3 +92,4 @@ Detailed technical specs for each item live in [ROADMAP.md](./ROADMAP.md).
 - [x] **M-Pesa Promo Footer Isolation:** Scoped `MpesaParser._detectType`, `_resolveDirectionOverride`, and direction-dependent counterparty labels to `_transactionBody(msg)` (pre-balance/fee text) so Safaricom marketing footers appended after `New M-PESA balance is ...` (e.g. `Invest & earn daily interest with ZIIDI`) never misclassify normal receipts, with regression tests in `test/mpesa_parser_test.dart`.
 - [x] **Persistent Google Drive Account & Silent Daily Auto-Backup:** Persisted `google_drive_account_email` / `google_drive_account_id` in `SharedPreferences` and updated `GoogleDriveCloudBackend` to restore sessions and renew `drive.appdata` access tokens silently via `GoogleSignInPlatform.instance.clientAuthorizationTokensForScopes(..., promptIfUnauthorized: false)` instead of calling `attemptLightweightAuthentication()` (eliminating daily Credential Manager account-picker pop-ups on cold start), added silent legacy `v1.0.9` email discovery via `drive.about.get`, added 401 token cache clearing + single retry, disabled interactive prompts for `getLatestBackupInfo` and background auto-backup (`allowInteractiveAuth: false`), deferred startup auto-backup behind `AuthGate` unlock in `main.dart`, and added regression tests in `test/google_drive_backup_test.dart`.
 - [x] **Short `My OneApp` M-Pesa Receipt Parsing:** Updated `MpesaParser` to parse named/ordinal dates (`30th Dec 2026`, `22nd Sept, 2026`, `5 December 26`, including Fuliza due dates), 9-character masked phone numbers (`079***950`), comma-separated phone numbers, and optional `via <App>` channel clauses (tagging `My OneApp` receipts explicitly as `MobileMoneyProvider.mpesa` and isolating counterparty extraction to `_transactionBody(msg)` except `agentCashout`/`reversal`), with regression tests for both short and full formats in `test/mpesa_parser_test.dart`.
+- [x] **SmartPesa Rebrand (`v1.1.0`):** Renamed the app to **SmartPesa** across Android/iOS/Web/Linux/Windows labels, `en`/`sw` localizations, legal documents, `README.md`, `ROADMAP.md`, `PLAY_STORE_CHECKLIST.md`, `AGENTS.md`, and `.github/workflows/release.yml` (`smartpesa-vX.Y.Z-*.apk` / `.aab`), replaced text-based SVGs with pure-vector `SP` monogram logos (`assets/logo.svg`, `assets/logo_dark.svg`, full-bleed `assets/icon.png`, Android/iOS/Web launcher icons, and `splash_logo.xml`), regenerated `docs/screenshots/`, preserved `com.budgetke.app`, `budget_app_db`, and Android notification channel IDs for in-place upgrades and Google Drive OAuth, and kept full backward compatibility for legacy `budgetke://` deep links, `budget-ke-aes-gcm-backup-v1` envelopes, and `budget-ke-backup.json` Drive backups (with regression tests).

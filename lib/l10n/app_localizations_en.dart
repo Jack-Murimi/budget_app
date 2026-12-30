@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Budget KE';
+  String get appTitle => 'SmartPesa';
 
   @override
   String get navHome => 'Home';
@@ -316,7 +316,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAutoLock5min => 'After 5 minutes';
 
   @override
-  String get biometricPrompt => 'Authenticate to open Budget KE';
+  String get biometricPrompt => 'Authenticate to open SmartPesa';
 
   @override
   String get biometricLockedTitle => 'App Locked';
@@ -2528,14 +2528,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacySection1Body =>
-      'All transactions, accounts, budgets, loans, Fuliza records, and savings goals are stored locally on your device in a private SQLite database. Budget KE does not operate developer backend servers or collect your financial data.';
+      'All transactions, accounts, budgets, loans, Fuliza records, and savings goals are stored locally on your device in a private SQLite database. SmartPesa does not operate developer backend servers or collect your financial data.';
 
   @override
   String get privacySection2Title => '2. Zero SMS Permissions';
 
   @override
   String get privacySection2Body =>
-      'Budget KE never requests READ_SMS or RECEIVE_SMS permissions and never scans your SMS inbox in the background. When you share or paste an M-Pesa confirmation message, parsing runs strictly on-device in memory.';
+      'SmartPesa never requests READ_SMS or RECEIVE_SMS permissions and never scans your SMS inbox in the background. When you share or paste an M-Pesa confirmation message, parsing runs strictly on-device in memory.';
 
   @override
   String get privacySection3Title =>
@@ -2557,14 +2557,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsSection1Body =>
-      'Budget KE is open-source software licensed under the MIT License. By installing or using Budget KE, you agree to these Terms and Conditions and our Privacy Policy.';
+      'SmartPesa is open-source software licensed under the MIT License. By installing or using SmartPesa, you agree to these Terms and Conditions and our Privacy Policy.';
 
   @override
   String get termsSection2Title => '2. Personal Budgeting Disclaimer';
 
   @override
   String get termsSection2Body =>
-      'Budget KE is a personal expense-tracking utility only and does not provide financial, credit, tax, investment, or legal advice. It is not a bank or payment service and is not affiliated with Safaricom PLC (M-Pesa / Fuliza) or any listed Kenyan bank or wallet.';
+      'SmartPesa is a personal expense-tracking utility only and does not provide financial, credit, tax, investment, or legal advice. It is not a bank or payment service and is not affiliated with Safaricom PLC (M-Pesa / Fuliza) or any listed Kenyan bank or wallet.';
 
   @override
   String get termsSection3Title => '3. Passphrases & Backup Responsibility';
@@ -2578,7 +2578,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get termsSection4Body =>
-      'Budget KE is provided \"AS IS\" without warranties of any kind. To the maximum extent permitted by law, the developer is not liable for indirect damages or data loss. These terms are governed by the laws of the Republic of Kenya.';
+      'SmartPesa is provided \"AS IS\" without warranties of any kind. To the maximum extent permitted by law, the developer is not liable for indirect damages or data loss. These terms are governed by the laws of the Republic of Kenya.';
 
   @override
   String get settingsHelpSection => 'Help & Guide';
@@ -2670,7 +2670,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingPage2Body =>
-      'Share any M-Pesa confirmation message directly to Budget KE or batch-paste dozens at once. Fees and Fuliza drawdowns are extracted automatically.';
+      'Share any M-Pesa confirmation message directly to SmartPesa or batch-paste dozens at once. Fees and Fuliza drawdowns are extracted automatically.';
 
   @override
   String get onboardingZeroSmsBadge =>
@@ -2699,7 +2699,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'By continuing, you agree to our Terms & Conditions and Privacy Policy.';
 
   @override
-  String get tutorialTitle => 'How to Use Budget KE';
+  String get tutorialTitle => 'How to Use SmartPesa';
 
   @override
   String tutorialStepCounter(int current, int total) {
@@ -2720,11 +2720,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorialCh1Summary =>
-      'Budget KE never reads your SMS inbox automatically. You choose what enters your ledger.';
+      'SmartPesa never reads your SMS inbox automatically. You choose what enters your ledger.';
 
   @override
   String get tutorialCh1Step1 =>
-      'Long-press an M-Pesa SMS in Messages > tap Share > choose Budget KE.';
+      'Long-press an M-Pesa SMS in Messages > tap Share > choose SmartPesa.';
 
   @override
   String get tutorialCh1Step2 =>

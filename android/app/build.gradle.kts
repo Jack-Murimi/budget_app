@@ -52,7 +52,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["deepLinkScheme"] = "budgetke"
+        manifestPlaceholders["deepLinkScheme"] = "smartpesa"
+        manifestPlaceholders["legacyDeepLinkScheme"] = "budgetke"
     }
 
     signingConfigs {
@@ -76,7 +77,8 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            manifestPlaceholders["deepLinkScheme"] = "budgetke-debug"
+            manifestPlaceholders["deepLinkScheme"] = "smartpesa-debug"
+            manifestPlaceholders["legacyDeepLinkScheme"] = "budgetke-debug"
         }
         release {
             if (hasReleaseKeystore) {

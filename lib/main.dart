@@ -112,7 +112,7 @@ class _BudgetAppState extends ConsumerState<BudgetApp> {
     _deepLinkSub = DeepLinkService.listen(
       widget.navigatorKey,
       stream: widget.deepLinkStream,
-      onAddTransaction: () => _handleDeepLink('budgetke://add_transaction'),
+      onAddTransaction: () => _handleDeepLink('smartpesa://add_transaction'),
       onLink: _handleDeepLink,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {

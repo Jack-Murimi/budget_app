@@ -163,14 +163,17 @@ void main() {
           ),
         );
 
-    final backupFile = File(p.join(tempDir.path, 'budget-ke-backup.json'));
+    final backupFile = File(p.join(tempDir.path, 'smartpesa-backup.json'));
+    String? capturedSuggestedName;
 
     await tester.pumpWidget(
       MaterialApp(
         home: DataPortabilityScreen(
           db: db,
-          pickSaveLocation: ({suggestedName}) async =>
-              FileSaveLocation(backupFile.path),
+          pickSaveLocation: ({suggestedName}) async {
+            capturedSuggestedName = suggestedName;
+            return FileSaveLocation(backupFile.path);
+          },
           pickOpenFile: ({acceptedTypeGroups = const []}) async =>
               XFile(backupFile.path),
         ),
@@ -215,6 +218,7 @@ void main() {
     await waitWhileBusy(tester);
     await tester.pumpAndSettle();
 
+    expect(capturedSuggestedName, 'smartpesa-backup.json');
     expect(backupFile.existsSync(), isTrue);
     expect(find.text('Encrypted backup saved.'), findsOneWidget);
 

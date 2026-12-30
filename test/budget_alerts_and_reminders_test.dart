@@ -543,6 +543,16 @@ void main() {
           const NotificationResponse(
             notificationResponseType:
                 NotificationResponseType.selectedNotification,
+            payload: 'smartpesa://add_transaction',
+          ),
+        ),
+        'smartpesa://add_transaction',
+      );
+      expect(
+        ReminderNotificationService.resolveDeepLinkForResponse(
+          const NotificationResponse(
+            notificationResponseType:
+                NotificationResponseType.selectedNotification,
             payload: 'budgetke://add_transaction',
           ),
         ),

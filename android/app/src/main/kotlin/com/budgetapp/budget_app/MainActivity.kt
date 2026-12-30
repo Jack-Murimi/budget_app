@@ -82,7 +82,7 @@ class MainActivity : FlutterFragmentActivity() {
             val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
             if (!sharedText.isNullOrEmpty()) {
                 return Uri.Builder()
-                    .scheme("budgetke")
+                    .scheme("smartpesa")
                     .authority("share_text")
                     .appendQueryParameter("text", sharedText)
                     .build()

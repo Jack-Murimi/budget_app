@@ -1,6 +1,6 @@
-# Agent Guide — Budget KE (`budget_app`)
+# Agent Guide — SmartPesa (`budget_app`)
 
-Offline-first personal finance & M-Pesa budget tracker for Kenya (`com.budgetke.app`).
+Offline-first personal finance & M-Pesa budget tracker for Kenya (`com.budgetke.app`, formerly **Budget KE**).
 
 ## Source of Truth (Read First)
 
@@ -34,7 +34,7 @@ Unless the user explicitly asks to keep changes local or open a PR instead, afte
 1. Bump `version:` (`X.Y.Z+BUILD`) in `pubspec.yaml` and align `kAppVersion` in `lib/core/constants/app_info.dart`.
 2. Update `PROGRESS.md` (`Current Snapshot` date, `Version`, `Latest Git Tag`, `Working Tree State`, and the completed work bullet).
 3. Verify Play Protect safety (no `READ_SMS` or `RECEIVE_SMS` in `android/app/src/main/AndroidManifest.xml`), then run `flutter gen-l10n`, `flutter analyze --no-fatal-infos`, and `flutter test`.
-4. Commit directly to `main`, create an annotated tag `vX.Y.Z` (`Budget KE vX.Y.Z`), and push both `main` and `vX.Y.Z` to `origin`.
+4. Commit directly to `main`, create an annotated tag `vX.Y.Z` (`SmartPesa vX.Y.Z`), and push both `main` and `vX.Y.Z` to `origin`.
 5. Confirm `.github/workflows/release.yml` (`Release Android APKs`) completes and publishes the signed split/universal APKs, `.aab`, and `SHA256SUMS.txt` on GitHub Releases, then share the release URL.
 
 ## Obsidian Vault Integration

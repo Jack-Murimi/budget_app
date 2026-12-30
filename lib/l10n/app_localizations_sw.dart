@@ -9,7 +9,7 @@ class AppLocalizationsSw extends AppLocalizations {
   AppLocalizationsSw([String locale = 'sw']) : super(locale);
 
   @override
-  String get appTitle => 'Budget KE';
+  String get appTitle => 'SmartPesa';
 
   @override
   String get navHome => 'Nyumbani';
@@ -319,7 +319,7 @@ class AppLocalizationsSw extends AppLocalizations {
   String get settingsAutoLock5min => 'Baada ya dakika 5';
 
   @override
-  String get biometricPrompt => 'Thibitisha ili ufungue Budget KE';
+  String get biometricPrompt => 'Thibitisha ili ufungue SmartPesa';
 
   @override
   String get biometricLockedTitle => 'Programu Imefungwa';
@@ -2542,14 +2542,14 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get privacySection1Body =>
-      'Miamala, akaunti, bajeti, mikopo, rekodi za Fuliza, na malengo ya akiba huhifadhiwa kwenye kifaa chako pekee katika hifadhidata ya SQLite. Budget KE haina seva za msanidi zinazokusanya data yako ya kifedha.';
+      'Miamala, akaunti, bajeti, mikopo, rekodi za Fuliza, na malengo ya akiba huhifadhiwa kwenye kifaa chako pekee katika hifadhidata ya SQLite. SmartPesa haina seva za msanidi zinazokusanya data yako ya kifedha.';
 
   @override
   String get privacySection2Title => '2. Hakuna Ruhusa za SMS';
 
   @override
   String get privacySection2Body =>
-      'Budget KE haiombi kamwe ruhusa za READ_SMS au RECEIVE_SMS na haisomi kikasha chako cha SMS kisirisiri. Unaposhiriki au kubandika ujumbe wa M-Pesa, unachakatwa ndani ya kifaa chako pekee.';
+      'SmartPesa haiombi kamwe ruhusa za READ_SMS au RECEIVE_SMS na haisomi kikasha chako cha SMS kisirisiri. Unaposhiriki au kubandika ujumbe wa M-Pesa, unachakatwa ndani ya kifaa chako pekee.';
 
   @override
   String get privacySection3Title =>
@@ -2571,14 +2571,14 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get termsSection1Body =>
-      'Budget KE ni programu ya chanzo huria chini ya Leseni ya MIT. Kwa kusakinisha au kutumia Budget KE, unakubali Masharti na Vigezo hivi pamoja na Sera yetu ya Faragha.';
+      'SmartPesa ni programu ya chanzo huria chini ya Leseni ya MIT. Kwa kusakinisha au kutumia SmartPesa, unakubali Masharti na Vigezo hivi pamoja na Sera yetu ya Faragha.';
 
   @override
   String get termsSection2Title => '2. Kanusho la Ushauri wa Kifedha';
 
   @override
   String get termsSection2Body =>
-      'Budget KE ni chombo cha kufuatilia bajeti binafsi pekee na haitoi ushauri wa kifedha, mikopo, kodi, uwekezaji, au sheria. Si benki wala huduma ya malipo na haihusiani na Safaricom PLC (M-Pesa / Fuliza) au benki yoyote ya Kenya iliyoorodheshwa.';
+      'SmartPesa ni chombo cha kufuatilia bajeti binafsi pekee na haitoi ushauri wa kifedha, mikopo, kodi, uwekezaji, au sheria. Si benki wala huduma ya malipo na haihusiani na Safaricom PLC (M-Pesa / Fuliza) au benki yoyote ya Kenya iliyoorodheshwa.';
 
   @override
   String get termsSection3Title => '3. Nenosiri na Uwajibikaji wa Nakala';
@@ -2592,7 +2592,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get termsSection4Body =>
-      'Budget KE inatolewa \"KAMA ILIVYO\" bila dhamana ya aina yoyote. Kwa kiwango kinachoruhusiwa na sheria, msanidi hatawajibika kwa hasara au upotevu wa data. Masharti haya yanasimamiwa na sheria za Jamhuri ya Kenya.';
+      'SmartPesa inatolewa \"KAMA ILIVYO\" bila dhamana ya aina yoyote. Kwa kiwango kinachoruhusiwa na sheria, msanidi hatawajibika kwa hasara au upotevu wa data. Masharti haya yanasimamiwa na sheria za Jamhuri ya Kenya.';
 
   @override
   String get settingsHelpSection => 'Msaada na Mwongozo';
@@ -2684,7 +2684,7 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get onboardingPage2Body =>
-      'Shiriki ujumbe wowote wa uthibitisho wa M-Pesa moja kwa moja kwa Budget KE au bandika nyingi kwa pamoja. Ada na Fuliza hutolewa kiotomatiki.';
+      'Shiriki ujumbe wowote wa uthibitisho wa M-Pesa moja kwa moja kwa SmartPesa au bandika nyingi kwa pamoja. Ada na Fuliza hutolewa kiotomatiki.';
 
   @override
   String get onboardingZeroSmsBadge =>
@@ -2713,7 +2713,7 @@ class AppLocalizationsSw extends AppLocalizations {
       'Kwa kuendelea, unakubali Masharti na Vigezo na Sera yetu ya Faragha.';
 
   @override
-  String get tutorialTitle => 'Jinsi ya Kutumia Budget KE';
+  String get tutorialTitle => 'Jinsi ya Kutumia SmartPesa';
 
   @override
   String tutorialStepCounter(int current, int total) {
@@ -2734,11 +2734,11 @@ class AppLocalizationsSw extends AppLocalizations {
 
   @override
   String get tutorialCh1Summary =>
-      'Budget KE haisomi kikasha chako cha SMS kiotomatiki. Unachagua kinachoingia.';
+      'SmartPesa haisomi kikasha chako cha SMS kiotomatiki. Unachagua kinachoingia.';
 
   @override
   String get tutorialCh1Step1 =>
-      'Bonyeza kwa muda ujumbe wa M-Pesa > gusa Shiriki > chagua Budget KE.';
+      'Bonyeza kwa muda ujumbe wa M-Pesa > gusa Shiriki > chagua SmartPesa.';
 
   @override
   String get tutorialCh1Step2 =>

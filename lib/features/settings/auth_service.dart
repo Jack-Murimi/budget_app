@@ -36,7 +36,7 @@ class AuthService {
   Future<bool> authenticate({String? localizedReason}) async {
     try {
       return await _localAuth.authenticate(
-        localizedReason: localizedReason ?? 'Authenticate to open Budget KE',
+        localizedReason: localizedReason ?? 'Authenticate to open SmartPesa',
         persistAcrossBackgrounding: true,
       );
     } on MissingPluginException {

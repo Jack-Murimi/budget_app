@@ -7,50 +7,60 @@
 
     <!-- Main badge centered strictly inside the 160dp safe zone of the 288dp Android 12+ icon -->
     <path
-        android:fillColor="#1B5E20"
+        android:fillColor="#186D3B"
         android:pathData="M110,82 L178,82 A28,28 0 0,1 206,110 L206,178 A28,28 0 0,1 178,206 L110,206 A28,28 0 0,1 82,178 L82,110 A28,28 0 0,1 110,82 Z" />
 
     <!-- Subtle inner highlight -->
     <path
-        android:fillAlpha="0.45"
-        android:fillColor="#2E7D32"
+        android:fillAlpha="0.35"
+        android:fillColor="#22A05B"
         android:pathData="M114,90 L174,90 A24,24 0 0,1 198,114 L198,140 Q144,126 90,140 L90,114 A24,24 0 0,1 114,90 Z" />
 
-    <!-- Subtle upward growth arc behind monogram -->
-    <path
-        android:pathData="M106,158 Q144,114 182,158"
-        android:strokeAlpha="0.38"
-        android:strokeColor="#66BB6A"
-        android:strokeLineCap="round"
-        android:strokeWidth="5" />
+    <!-- SmartPesa SP monogram scaled from 512x512 logo.svg into [82..206] -->
+    <group
+        android:translateX="82"
+        android:translateY="82"
+        android:scaleX="0.2421875"
+        android:scaleY="0.2421875">
 
-    <!-- Geometric 'K' -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M105,114 H115 V160 H105 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M115,137 L132,114 H143 L124,137 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M115,137 L124,135 L143,160 H132 Z" />
+        <!-- Subtle ascending growth arc behind monogram -->
+        <path
+            android:pathData="M 100,342 Q 238,228 394,160"
+            android:strokeAlpha="0.28"
+            android:strokeColor="#6EE7B7"
+            android:strokeLineCap="round"
+            android:strokeWidth="18" />
 
-    <!-- Geometric 'E' -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M149,114 H159 V160 H149 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M159,114 H183 V123 H159 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M159,132 H179 V141 H159 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M159,151 H183 V160 H159 Z" />
+        <!-- Geometric 'S' -->
+        <path
+            android:pathData="M 216,182 C 200,162 128,162 126,200 C 124,236 218,238 218,280 C 218,320 144,322 122,298"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="34" />
 
-    <!-- Bottom accent bar -->
-    <path
-        android:fillColor="#66BB6A"
-        android:pathData="M109,171 H179 A4,4 0 0,1 183,175 A4,4 0 0,1 179,179 H109 A4,4 0 0,1 105,175 A4,4 0 0,1 109,171 Z" />
+        <!-- Geometric 'P' -->
+        <path
+            android:pathData="M 284,315 L 284,169"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="34" />
+        <path
+            android:pathData="M 284,169 L 342,169 C 378,169 392,190 392,214 C 392,238 378,258 342,258 L 284,258"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="34" />
+
+        <!-- Bottom mint-emerald accent bar -->
+        <path
+            android:fillColor="#6EE7B7"
+            android:pathData="M 128,376 H 334 A 12,12 0 0,1 346,388 A 12,12 0 0,1 334,400 H 128 A 12,12 0 0,1 116,388 A 12,12 0 0,1 128,376 Z" />
+
+        <!-- Trailing mint dot -->
+        <path
+            android:fillColor="#A7F3D0"
+            android:pathData="M 378,374 A 14,14 0 1,1 378,402 A 14,14 0 1,1 378,374 Z" />
+    </group>
 </vector>

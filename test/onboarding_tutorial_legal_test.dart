@@ -156,7 +156,7 @@ void main() {
 
     await tester.pumpWidget(wrap(const Locale('sw')));
     await tester.pumpAndSettle();
-    expect(find.text('Jinsi ya Kutumia Budget KE'), findsOneWidget);
+    expect(find.text('Jinsi ya Kutumia SmartPesa'), findsOneWidget);
     expect(find.text('Hatua 6 kati ya 6'), findsOneWidget);
   });
 

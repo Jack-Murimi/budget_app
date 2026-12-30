@@ -629,7 +629,8 @@ class GoogleDriveBackupService {
             ),
         _crypto = crypto ?? EncryptedBackupService();
 
-  static const String defaultBackupFileName = 'budget-ke-backup.json';
+  static const String defaultBackupFileName = 'smartpesa-backup.json';
+  static const String legacyBackupFileName = 'budget-ke-backup.json';
 
   /// Formats Sign-In / Drive errors into readable user-facing messages.
   static String formatError(Object error) {
@@ -657,8 +658,11 @@ class GoogleDriveBackupService {
 
   Future<void> signOut() => _backend.signOut();
 
-  Future<CloudBackupFileInfo?> getBackupInfo() =>
-      _backend.getLatestBackupInfo(defaultBackupFileName);
+  Future<CloudBackupFileInfo?> getBackupInfo() async {
+    final current = await _backend.getLatestBackupInfo(defaultBackupFileName);
+    if (current != null) return current;
+    return _backend.getLatestBackupInfo(legacyBackupFileName);
+  }
 
   Future<CloudBackupFileInfo> backup(
     AppDatabase db, {
@@ -669,11 +673,17 @@ class GoogleDriveBackupService {
     return _backend.uploadBackup(defaultBackupFileName, encrypted);
   }
 
-  Future<String?> downloadEncryptedBackup() =>
-      _backend.downloadBackup(defaultBackupFileName);
+  Future<String?> downloadEncryptedBackup() async {
+    final current = await _backend.downloadBackup(defaultBackupFileName);
+    if (current != null) return current;
+    return _backend.downloadBackup(legacyBackupFileName);
+  }
 
-  Future<bool> deleteCloudBackup() =>
-      _backend.deleteBackup(defaultBackupFileName);
+  Future<bool> deleteCloudBackup() async {
+    final deletedCurrent = await _backend.deleteBackup(defaultBackupFileName);
+    final deletedLegacy = await _backend.deleteBackup(legacyBackupFileName);
+    return deletedCurrent || deletedLegacy;
+  }
 
   Future<Map<String, dynamic>> decryptBackup(
     String raw, {

@@ -2,10 +2,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/logo_dark.svg">
-  <img src="assets/logo.svg" alt="Budget KE Logo" width="88" height="88">
+  <img src="assets/logo.svg" alt="SmartPesa Logo" width="88" height="88">
 </picture>
 
-<h1>Budget KE</h1>
+<h1>SmartPesa</h1>
 
 <p><strong>Offline-first M-Pesa, Kenyan banks & multi-currency personal budget tracker built for privacy.</strong></p>
 
@@ -77,7 +77,7 @@
 
 ### Effortless M-Pesa Entry (Play Protect Safe)
 - **Zero SMS Permissions:** Never requests `READ_SMS` or `RECEIVE_SMS` — your SMS inbox stays 100% private.
-- **Share-to-Budget KE (`ACTION_SEND`):** Long-press any M-Pesa SMS in Messages → tap **Share** → select **Budget KE** to jump straight into a pre-filled transaction (or batch review for multiple messages).
+- **Share-to-SmartPesa (`ACTION_SEND`):** Long-press any M-Pesa SMS in Messages → tap **Share** → select **SmartPesa** to jump straight into a pre-filled transaction (or batch review for multiple messages).
 - **Batch M-Pesa Paste:** Paste multiple M-Pesa confirmations at once with automatic splitting, reference deduplication, Fuliza drawdown/repayment linking, and payee auto-categorization.
 
 ### Built for Kenyan Wallets, Banks & Currencies
@@ -109,11 +109,11 @@ Download the latest signed Android APK directly from [**GitHub Releases**](https
 
 | File | Recommended For |
 |---|---|
-| `budget-ke-vX.Y.Z-arm64-v8a.apk` | Most modern Android phones (64-bit ARM) |
-| `budget-ke-vX.Y.Z-armeabi-v7a.apk` | Older 32-bit Android devices |
-| `budget-ke-vX.Y.Z-x86_64.apk` | Android emulators / `x86_64` tablets |
-| `budget-ke-vX.Y.Z-universal.apk` | Any Android device (if unsure which ABI) |
-| `budget-ke-vX.Y.Z.aab` | Google Play Console distribution bundle |
+| `smartpesa-vX.Y.Z-arm64-v8a.apk` | Most modern Android phones (64-bit ARM) |
+| `smartpesa-vX.Y.Z-armeabi-v7a.apk` | Older 32-bit Android devices |
+| `smartpesa-vX.Y.Z-x86_64.apk` | Android emulators / `x86_64` tablets |
+| `smartpesa-vX.Y.Z-universal.apk` | Any Android device (if unsure which ABI) |
+| `smartpesa-vX.Y.Z.aab` | Google Play Console distribution bundle |
 | `SHA256SUMS.txt` | Checksums for verifying downloaded binaries |
 
 ---

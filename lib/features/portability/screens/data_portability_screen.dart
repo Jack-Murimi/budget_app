@@ -582,7 +582,7 @@ class _DataPortabilityScreenState extends State<DataPortabilityScreen> {
       final snapshot = await DatabaseBackupService(widget.db).snapshot();
       final encrypted = await EncryptedBackupService()
           .encrypt(snapshot, passphrase: passphrase);
-      final saved = await _save('budget-ke-backup.json', encrypted);
+      final saved = await _save('smartpesa-backup.json', encrypted);
       if (saved) {
         _notifyBackupCompleted();
         if (mounted) _message(l10n.encryptedBackupSaved);

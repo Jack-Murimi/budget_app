@@ -11,7 +11,7 @@
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.budgetke.app.debug"
             android:targetClass="com.budgetapp.budget_app.MainActivity"
-            android:data="budgetke-debug://add_transaction" />
+            android:data="smartpesa-debug://add_transaction" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
 

@@ -1,4 +1,4 @@
-# Budget KE — Feature & Engineering Roadmap
+# SmartPesa — Feature & Engineering Roadmap
 
 Offline-first personal finance & M-Pesa budget tracker for Kenya (`com.budgetke.app`).
 
@@ -8,11 +8,11 @@ Offline-first personal finance & M-Pesa budget tracker for Kenya (`com.budgetke.
 
 Because `READ_SMS` triggers Google Play Protect's Enhanced Fraud Protection sideloading block, automatic SMS importing should rely on zero-permission OS entry points.
 
-### 1.1 Android Share-to-Budget KE (`ACTION_SEND`)
+### 1.1 Android Share-to-SmartPesa (`ACTION_SEND`)
 - **Android Manifest** ([AndroidManifest.xml](android/app/src/main/AndroidManifest.xml)):
   - Add an `<intent-filter>` on `MainActivity` for `android.intent.action.SEND` (`DEFAULT` category, `mimeType="text/plain"`).
 - **Native Bridge** ([MainActivity.kt](android/app/src/main/kotlin/com/budgetapp/budget_app/MainActivity.kt)):
-  - Extract `Intent.EXTRA_TEXT` in `configureFlutterEngine` (cold launch) and `onNewIntent` (warm launch) and emit an encoded `budgetke://share_text?text=...` (or dedicated `MethodChannel` / `EventChannel`) event to Flutter.
+  - Extract `Intent.EXTRA_TEXT` in `configureFlutterEngine` (cold launch) and `onNewIntent` (warm launch) and emit an encoded `smartpesa://share_text?text=...` (legacy `budgetke://` still accepted) event to Flutter.
 - **Flutter Routing** ([main.dart](lib/main.dart), [mpesa_result_handler.dart](lib/features/transactions/services/mpesa_result_handler.dart)):
   - Queue incoming shared text behind `AuthGate` if the app is locked.
   - Parse via `MpesaParser.parse(sharedText)` and route directly to `AddTransactionScreen(parseResult: ...)` (or handle Fuliza drawdown/repayment & duplicate checks cleanly).
