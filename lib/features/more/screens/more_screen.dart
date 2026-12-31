@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants/app_edition.dart';
 import '../../../l10n/l10n.dart';
 import '../../../main.dart';
 import '../../../shared/widgets/motion.dart';
@@ -19,6 +20,7 @@ import '../../recurring/screens/recurring_screen.dart';
 import '../../settings/daily_reminder_provider.dart';
 import '../../settings/daily_reminder_sheet.dart';
 import '../../settings/settings_screen.dart';
+import '../../sms/screens/sms_inbox_screen.dart';
 import '../../transactions/screens/paybill_directory_screen.dart';
 import '../models/more_item_config.dart';
 
@@ -26,8 +28,9 @@ List<MoreSectionConfig> buildMoreSections(
   BuildContext context,
   WidgetRef ref,
   AppLocalizations l10n,
-  DailyReminderSettings dailyReminder,
-) {
+  DailyReminderSettings dailyReminder, {
+  AppEdition edition = AppEdition.play,
+}) {
   final reminderBadge = dailyReminder.enabled
       ? MaterialLocalizations.of(context).formatTimeOfDay(
           dailyReminder.timeOfDay,
@@ -109,6 +112,14 @@ List<MoreSectionConfig> buildMoreSections(
           icon: Icons.storefront_outlined,
           destination: (_) => const PaybillDirectoryScreen(),
         ),
+        if (edition.supportsSmsInbox)
+          MoreItemConfig(
+            title: l10n.smsInboxTitle,
+            subtitle: l10n.moreSmsInboxSub,
+            icon: Icons.sms_outlined,
+            badge: l10n.editionFullBadge,
+            destination: (_) => const SmsInboxScreen(),
+          ),
       ],
     ),
     MoreSectionConfig(
@@ -217,7 +228,14 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final dailyReminder = ref.watch(dailyReminderProvider);
-    final allSections = buildMoreSections(context, ref, l10n, dailyReminder);
+    final edition = ref.watch(appEditionProvider);
+    final allSections = buildMoreSections(
+      context,
+      ref,
+      l10n,
+      dailyReminder,
+      edition: edition,
+    );
     final isSearching = _query.isNotEmpty;
 
     final List<MoreSectionConfig> visibleSections;

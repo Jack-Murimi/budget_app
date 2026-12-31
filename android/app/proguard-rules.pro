@@ -8,6 +8,7 @@
 
 -keep class com.budgetapp.budget_app.MainActivity { *; }
 -keep class com.budgetapp.budget_app.BudgetWidget { *; }
+-keep class com.budgetapp.budget_app.SmsBridge { *; }
 
 # Keep SQLite / Drift native bindings
 -keep class org.sqlite.** { *; }

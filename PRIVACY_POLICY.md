@@ -27,11 +27,12 @@ We never receive or have access to any of this locally stored data.
 
 ---
 
-## 3. Zero SMS Permissions (`READ_SMS` / `RECEIVE_SMS`)
+## 3. SMS Permissions (`Play` vs `Full` Edition)
 
-SmartPesa does **not** request or hold Android `READ_SMS` or `RECEIVE_SMS` permissions and never reads your SMS inbox in the background.
+- **Play Edition (Google Play Store):** Does **not** request or hold Android `READ_SMS` or `RECEIVE_SMS` permissions and never reads your SMS inbox. M-Pesa and Airtel Money messages are parsed only when you share (`ACTION_SEND`) or paste text manually.
+- **Full Edition (Direct Sideload APK):** Requests optional on-demand `READ_SMS` **only** when you open **SMS Inbox Import** and tap **Grant SMS Access & Scan**. It does **not** request `RECEIVE_SMS` and never listens for incoming SMS in the background.
 
-When you choose to parse an M-Pesa confirmation message—by pasting text into the app or sharing a message via Android's **Share** menu (`ACTION_SEND`)—the text is parsed **100% on-device** in memory. No SMS content is ever transmitted to us or any third party.
+In both editions, SMS parsing runs **100% on-device** in memory. No SMS content is ever transmitted to us or any third party.
 
 ---
 

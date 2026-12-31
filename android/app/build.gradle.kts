@@ -56,6 +56,16 @@ android {
         manifestPlaceholders["legacyDeepLinkScheme"] = "budgetke"
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+        create("full") {
+            dimension = "distribution"
+        }
+    }
+
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {

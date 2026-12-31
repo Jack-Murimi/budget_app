@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_edition.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/cashflow_calculator.dart';
 import '../../../shared/utils/color_utils.dart';
@@ -13,6 +14,7 @@ import '../../categories/providers/category_providers.dart';
 import '../../categories/widgets/category_picker.dart';
 import '../../home/widgets/floating_action_buttons.dart';
 import '../../home/widgets/transaction_list_item.dart';
+import '../../sms/screens/sms_inbox_screen.dart';
 import '../models/transaction_model.dart';
 import '../providers/transaction_providers.dart';
 import '../services/mpesa_parser.dart';
@@ -142,6 +144,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final accountsAsync = ref.watch(accountsWithBalanceProvider);
     final accountCurrencies = ref.watch(accountCurrencyMapProvider);
     final exchangeRates = ref.watch(exchangeRateMapProvider);
+    final edition = ref.watch(appEditionProvider);
 
     final activeFilterCount = [
       selectedType != 'all',
@@ -227,6 +230,20 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               setState(() => _calendarMode = !_calendarMode);
             },
           ),
+          if (edition.supportsSmsInbox)
+            IconButton(
+              icon: const Icon(Icons.sms_outlined),
+              tooltip: l10n.smsInboxTitle,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SmsInboxScreen(),
+                  ),
+                );
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.playlist_add_rounded),
             tooltip: l10n.batchPasteTitle,
@@ -390,23 +407,44 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                               ),
                             ] else if (_searchCtrl.text.trim().isEmpty) ...[
                               const SizedBox(height: 14),
-                              FilledButton.tonalIcon(
-                                onPressed: () {
-                                  const sampleSms =
-                                      'UK3QX11U87 Confirmed. Ksh 1,250.00 paid to NAIVAS SUPERMARKET on 3/12/26 at 10:15 AM. New M-PESA balance is Ksh 8,420.00. Transaction cost, Ksh 0.00';
-                                  final sample = MpesaParser.parse(sampleSms);
-                                  if (!sample.isValid) return;
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => AddTransactionScreen(
-                                        parseResult: sample,
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  if (edition.supportsSmsInbox)
+                                    FilledButton.icon(
+                                      onPressed: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const SmsInboxScreen(),
+                                        ),
                                       ),
+                                      icon: const Icon(Icons.sms_outlined),
+                                      label: Text(l10n.smsInboxScanAction),
                                     ),
-                                  );
-                                },
-                                icon: const Icon(Icons.auto_fix_high_rounded),
-                                label: Text(l10n.trySampleMpesaSms),
+                                  FilledButton.tonalIcon(
+                                    onPressed: () {
+                                      const sampleSms =
+                                          'UK3QX11U87 Confirmed. Ksh 1,250.00 paid to NAIVAS SUPERMARKET on 3/12/26 at 10:15 AM. New M-PESA balance is Ksh 8,420.00. Transaction cost, Ksh 0.00';
+                                      final sample =
+                                          MpesaParser.parse(sampleSms);
+                                      if (!sample.isValid) return;
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => AddTransactionScreen(
+                                            parseResult: sample,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                        Icons.auto_fix_high_rounded),
+                                    label: Text(l10n.trySampleMpesaSms),
+                                  ),
+                                ],
                               ),
                             ],
                           ],

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants/app_edition.dart';
 import '../../../core/constants/app_info.dart';
 import '../../../l10n/l10n.dart';
 
@@ -13,6 +15,13 @@ class LegalDocumentScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    AppEdition edition = kDefaultAppEdition;
+    try {
+      edition = ProviderScope.containerOf(context, listen: false)
+          .read(appEditionProvider);
+    } catch (_) {}
+    final editionLabel =
+        edition.isFull ? l10n.editionFullBadge : l10n.editionPlayBadge;
     final isPrivacy = type == LegalDocumentType.privacyPolicy;
     final title =
         isPrivacy ? l10n.privacyPolicyTitle : l10n.termsConditionsTitle;
@@ -20,7 +29,10 @@ class LegalDocumentScreen extends StatelessWidget {
     final sections = isPrivacy
         ? <(String, String)>[
             (l10n.privacySection1Title, l10n.privacySection1Body),
-            (l10n.privacySection2Title, l10n.privacySection2Body),
+            if (edition.isFull)
+              (l10n.privacySection2TitleFull, l10n.privacySection2BodyFull)
+            else
+              (l10n.privacySection2Title, l10n.privacySection2Body),
             (l10n.privacySection3Title, l10n.privacySection3Body),
             (l10n.privacySection4Title, l10n.privacySection4Body),
           ]
@@ -46,7 +58,7 @@ class LegalDocumentScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${l10n.appTitle} • v$kAppVersion',
+                  '${l10n.appTitle} • v$kAppVersion ($editionLabel)',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.colorScheme.primary,
                   ),

@@ -36,10 +36,18 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Verify Play Protect safety (no SMS permissions)
+      - name: Verify Play Protect & flavor manifest safety
         run: |
           if grep -Eq 'android\.permission\.(READ_SMS|RECEIVE_SMS)' android/app/src/main/AndroidManifest.xml; then
-            echo "::error::AndroidManifest.xml must not declare READ_SMS or RECEIVE_SMS."
+            echo "::error::android/app/src/main/AndroidManifest.xml must not declare READ_SMS or RECEIVE_SMS."
+            exit 1
+          fi
+          if [ -f android/app/src/play/AndroidManifest.xml ] && grep -Eq 'android\.permission\.(READ_SMS|RECEIVE_SMS)' android/app/src/play/AndroidManifest.xml; then
+            echo "::error::android/app/src/play/AndroidManifest.xml must not declare READ_SMS or RECEIVE_SMS."
+            exit 1
+          fi
+          if [ -f android/app/src/full/AndroidManifest.xml ] && grep -Eq 'android\.permission\.RECEIVE_SMS' android/app/src/full/AndroidManifest.xml; then
+            echo "::error::android/app/src/full/AndroidManifest.xml must not declare RECEIVE_SMS."
             exit 1
           fi
 
@@ -130,7 +138,7 @@ jobs:
             -alias "$KEY_ALIAS" > /dev/null
           echo "has_secrets=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build signed split and universal release APKs and Play AAB
+      - name: Build signed Play & Full release APKs and Play AAB
         if: steps.keystore.outputs.has_secrets == 'true'
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release-keystore.jks
@@ -138,9 +146,38 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          flutter build apk --release --split-per-abi
-          flutter build apk --release
-          flutter build appbundle --release
+          flutter build apk --release --flavor play --split-per-abi --dart-define=SMARTPESA_EDITION=play
+          flutter build apk --release --flavor play --dart-define=SMARTPESA_EDITION=play
+          flutter build appbundle --release --flavor play --dart-define=SMARTPESA_EDITION=play
+          flutter build apk --release --flavor full --split-per-abi --dart-define=SMARTPESA_EDITION=full
+          flutter build apk --release --flavor full --dart-define=SMARTPESA_EDITION=full
+
+      - name: Audit merged APK SMS permissions with aapt2
+        if: steps.keystore.outputs.has_secrets == 'true'
+        run: |
+          AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)"
+          if [ -z "$AAPT2" ]; then
+            echo "::error::Could not locate aapt2 under $ANDROID_HOME/build-tools"
+            exit 1
+          fi
+          PLAY_PERMS="$("$AAPT2" dump permissions build/app/outputs/flutter-apk/app-play-arm64-v8a-release.apk)"
+          FULL_PERMS="$("$AAPT2" dump permissions build/app/outputs/flutter-apk/app-full-arm64-v8a-release.apk)"
+          echo "=== Play APK Permissions ==="
+          echo "$PLAY_PERMS"
+          echo "=== Full APK Permissions ==="
+          echo "$FULL_PERMS"
+          if echo "$PLAY_PERMS" | grep -Eq 'android\.permission\.(READ_SMS|RECEIVE_SMS)'; then
+            echo "::error::Play APK must NOT contain READ_SMS or RECEIVE_SMS."
+            exit 1
+          fi
+          if ! echo "$FULL_PERMS" | grep -q 'android\.permission\.READ_SMS'; then
+            echo "::error::Full APK must contain android.permission.READ_SMS."
+            exit 1
+          fi
+          if echo "$FULL_PERMS" | grep -q 'android\.permission\.RECEIVE_SMS'; then
+            echo "::error::Full APK must NOT contain android.permission.RECEIVE_SMS."
+            exit 1
+          fi
 
       - name: Stage release artifacts and generate notes
         id: stage
@@ -150,38 +187,59 @@ jobs:
           rm -rf dist
           mkdir -p dist
 
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist/smartpesa-${TAG}-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist/smartpesa-${TAG}-armeabi-v7a.apk"
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist/smartpesa-${TAG}-x86_64.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/smartpesa-${TAG}-universal.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "dist/smartpesa-${TAG}.aab"
+          cp build/app/outputs/flutter-apk/app-play-arm64-v8a-release.apk "dist/smartpesa-${TAG}-play-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-play-armeabi-v7a-release.apk "dist/smartpesa-${TAG}-play-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-play-x86_64-release.apk "dist/smartpesa-${TAG}-play-x86_64.apk"
+          cp build/app/outputs/flutter-apk/app-play-release.apk "dist/smartpesa-${TAG}-play-universal.apk"
+          cp build/app/outputs/bundle/playRelease/app-play-release.aab "dist/smartpesa-${TAG}-play.aab"
 
-          (cd dist && sha256sum "smartpesa-${TAG}-"*.apk "smartpesa-${TAG}.aab" > SHA256SUMS.txt)
+          cp build/app/outputs/flutter-apk/app-full-arm64-v8a-release.apk "dist/smartpesa-${TAG}-full-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-full-armeabi-v7a-release.apk "dist/smartpesa-${TAG}-full-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-full-x86_64-release.apk "dist/smartpesa-${TAG}-full-x86_64.apk"
+          cp build/app/outputs/flutter-apk/app-full-release.apk "dist/smartpesa-${TAG}-full-universal.apk"
+
+          (cd dist && sha256sum "smartpesa-${TAG}-"*.apk "smartpesa-${TAG}-play.aab" > SHA256SUMS.txt)
 
           mb_size() {
             awk -v bytes="$(wc -c < "$1")" 'BEGIN { printf "~%.1f MB", bytes / 1048576 }'
           }
 
-          ARM64_SIZE="$(mb_size "dist/smartpesa-${TAG}-arm64-v8a.apk")"
-          ARMEABI_SIZE="$(mb_size "dist/smartpesa-${TAG}-armeabi-v7a.apk")"
-          X86_64_SIZE="$(mb_size "dist/smartpesa-${TAG}-x86_64.apk")"
-          UNIVERSAL_SIZE="$(mb_size "dist/smartpesa-${TAG}-universal.apk")"
-          AAB_SIZE="$(mb_size "dist/smartpesa-${TAG}.aab")"
+          PLAY_ARM64_SIZE="$(mb_size "dist/smartpesa-${TAG}-play-arm64-v8a.apk")"
+          PLAY_ARMEABI_SIZE="$(mb_size "dist/smartpesa-${TAG}-play-armeabi-v7a.apk")"
+          PLAY_X86_64_SIZE="$(mb_size "dist/smartpesa-${TAG}-play-x86_64.apk")"
+          PLAY_UNIVERSAL_SIZE="$(mb_size "dist/smartpesa-${TAG}-play-universal.apk")"
+          PLAY_AAB_SIZE="$(mb_size "dist/smartpesa-${TAG}-play.aab")"
+
+          FULL_ARM64_SIZE="$(mb_size "dist/smartpesa-${TAG}-full-arm64-v8a.apk")"
+          FULL_ARMEABI_SIZE="$(mb_size "dist/smartpesa-${TAG}-full-armeabi-v7a.apk")"
+          FULL_X86_64_SIZE="$(mb_size "dist/smartpesa-${TAG}-full-x86_64.apk")"
+          FULL_UNIVERSAL_SIZE="$(mb_size "dist/smartpesa-${TAG}-full-universal.apk")"
 
           cat > dist-notes.md <<EOF
           ## SmartPesa ${TAG}
 
-          Offline-first M-Pesa & personal budget tracker for Kenya.
+          Offline-first M-Pesa, Airtel Money & personal budget tracker for Kenya. Both editions share package ID \`com.budgetke.app\`, so you can switch or upgrade in-place without losing your local data or Google Drive backup.
 
-          ### Which APK should I download?
+          ### Play Edition *(Zero SMS permissions — Google Play compatible)*
 
           | File | Size | Recommended For |
           |---|---|---|
-          | \`smartpesa-${TAG}-arm64-v8a.apk\` | ${ARM64_SIZE} | Most modern Android phones (64-bit ARM) |
-          | \`smartpesa-${TAG}-armeabi-v7a.apk\` | ${ARMEABI_SIZE} | Older 32-bit Android devices |
-          | \`smartpesa-${TAG}-x86_64.apk\` | ${X86_64_SIZE} | Android emulators / x86_64 tablets |
-          | \`smartpesa-${TAG}-universal.apk\` | ${UNIVERSAL_SIZE} | Any Android device (if unsure which ABI) |
-          | \`smartpesa-${TAG}.aab\` | ${AAB_SIZE} | Google Play Console release bundle |
+          | \`smartpesa-${TAG}-play-arm64-v8a.apk\` | ${PLAY_ARM64_SIZE} | Most modern Android phones (64-bit ARM) |
+          | \`smartpesa-${TAG}-play-armeabi-v7a.apk\` | ${PLAY_ARMEABI_SIZE} | Older 32-bit Android devices |
+          | \`smartpesa-${TAG}-play-x86_64.apk\` | ${PLAY_X86_64_SIZE} | Android emulators / x86_64 tablets |
+          | \`smartpesa-${TAG}-play-universal.apk\` | ${PLAY_UNIVERSAL_SIZE} | Any Android device (if unsure which ABI) |
+          | \`smartpesa-${TAG}-play.aab\` | ${PLAY_AAB_SIZE} | Google Play Console release bundle |
+
+          ### Full Edition *(Includes on-demand \`READ_SMS\` Inbox Import — no \`RECEIVE_SMS\`)*
+
+          | File | Size | Recommended For |
+          |---|---|---|
+          | \`smartpesa-${TAG}-full-arm64-v8a.apk\` | ${FULL_ARM64_SIZE} | Most modern Android phones (64-bit ARM) |
+          | \`smartpesa-${TAG}-full-armeabi-v7a.apk\` | ${FULL_ARMEABI_SIZE} | Older 32-bit Android devices |
+          | \`smartpesa-${TAG}-full-x86_64.apk\` | ${FULL_X86_64_SIZE} | Android emulators / x86_64 tablets |
+          | \`smartpesa-${TAG}-full-universal.apk\` | ${FULL_UNIVERSAL_SIZE} | Any Android device (if unsure which ABI) |
+
+          > **Android 13+ tip for Full APK:** If SMS permission is greyed out after sideloading, open **App Info → ⋮ → Allow restricted settings → Permissions → SMS → Allow**.
 
           Checksums are included in \`SHA256SUMS.txt\`.
           EOF

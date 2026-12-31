@@ -8,7 +8,7 @@ Use this checklist when preparing **SmartPesa** (`com.budgetke.app`) for review 
 
 - [x] **Package ID:** `com.budgetke.app` (`android/app/build.gradle.kts`, preserved for in-place upgrades and existing Google Sign-In OAuth)
 - [x] **Target SDK:** `targetSdk = 36` (`compileSdk = 37`)
-- [x] **Signed App Bundle (`.aab`):** Generated automatically in `.github/workflows/release.yml` as `smartpesa-vX.Y.Z.aab` (or locally via `flutter build appbundle --release`)
+- [x] **Signed App Bundle (`.aab`):** Generated automatically in `.github/workflows/release.yml` as `smartpesa-vX.Y.Z-play.aab` (or locally via `flutter build appbundle --release --flavor play --dart-define=SMARTPESA_EDITION=play`)
 - [x] **Play Protect / SMS Policy Safe:** Zero `READ_SMS` or `RECEIVE_SMS` permissions; M-Pesa messages are entered only via user-initiated Share (`ACTION_SEND`) or Paste.
 - [x] **Internet Permission:** `<uses-permission android:name="android.permission.INTERNET"/>` declared in `android/app/src/main/AndroidManifest.xml` for optional Google Sign-In / Drive `appDataFolder` backup.
 - [x] **ProGuard / R8:** Release shrinking enabled with `android/app/proguard-rules.pro`.

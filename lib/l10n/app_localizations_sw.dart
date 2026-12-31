@@ -3457,4 +3457,169 @@ class AppLocalizationsSw extends AppLocalizations {
   @override
   String get insightsCoachHealthyBody =>
       'Hakuna tahadhari za kuzidi matumizi sasa. Endelea kurekodi miamala ili uendelee kufikia malengo yako.';
+
+  @override
+  String get editionPlayBadge => 'Play';
+
+  @override
+  String get editionFullBadge => 'Full';
+
+  @override
+  String get privacySection2TitleFull =>
+      '2. Usomaji wa Hiari wa SMS (Toleo la Full)';
+
+  @override
+  String get privacySection2BodyFull =>
+      'Toleo la Full huomba ruhusa ya READ_SMS tu unapofungua Uingizaji wa SMS na kugusa Ruhusu SMS. Haisikilizi SMS mpya chinichini (hakuna RECEIVE_SMS), huchakata jumbe za M-Pesa na Airtel Money kwenye kifaa chako pekee, na haitumi SMS kwa seva yoyote.';
+
+  @override
+  String get smsInboxTitle => 'Uingizaji wa SMS';
+
+  @override
+  String get smsInboxScanAction => 'Kagua SMS';
+
+  @override
+  String get moreSmsInboxSub => 'Chagua na uingize SMS za M-Pesa au Airtel';
+
+  @override
+  String get smsInboxPermissionTitle => 'Ingiza SMS za M-Pesa na Airtel Money';
+
+  @override
+  String get smsInboxPermissionBody =>
+      'SmartPesa Full inaweza kukagua kikasha chako cha SMS kwenye kifaa chako ili uchague jumbe za M-Pesa na Airtel Money unazotaka kuingiza. Hakuna kinachotoka kwenye simu yako, na hakuna usikilizaji wa chinichini.';
+
+  @override
+  String get smsInboxGrantAndScan => 'Ruhusu SMS na Kagua';
+
+  @override
+  String get smsInboxRestrictedTitle => 'Ruhusa ya SMS Inahitaji Mipangilio';
+
+  @override
+  String get smsInboxRestrictedBody =>
+      'Kwa kuwa APK hii ilisakinishwa nje ya Google Play, Android 13+ inaweza kuzuia ruhusa ya SMS hadi uruhusu mipangilio iliyozuiliwa.\n\n1. Gusa Fungua Mipangilio hapa chini.\n2. Gusa menyu ya ⋮ (juu kulia) > Allow restricted settings.\n3. Fungua Permissions > SMS > Allow, kisha rudi na uguse Kagua Tena.';
+
+  @override
+  String get smsInboxOpenSettings => 'Fungua Mipangilio';
+
+  @override
+  String get smsInboxScanAgain => 'Kagua Tena';
+
+  @override
+  String get smsInboxUnsupportedTitle => 'Haipatikani kwenye Toleo la Play';
+
+  @override
+  String get smsInboxUnsupportedBody =>
+      'Toleo hili la Play Store halina ruhusa ya kusoma kikasha cha SMS. Tumia Shiriki kwa SmartPesa au Bandika kuingiza jumbe za M-Pesa na Airtel Money.';
+
+  @override
+  String get smsInboxScanning => 'Inakagua jumbe kwenye kifaa…';
+
+  @override
+  String get smsInboxRefresh => 'Onyesha upya';
+
+  @override
+  String get smsInboxShowHidden => 'Onyesha zilizofichwa';
+
+  @override
+  String smsInboxRestoredHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Jumbe $count zilizorejeshwa',
+      one: 'Ujumbe 1 uliorejeshwa',
+      zero: 'Hakuna jumbe zilizofichwa za kurejesha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smsInboxWindow7d => 'Siku 7';
+
+  @override
+  String get smsInboxWindow30d => 'Siku 30';
+
+  @override
+  String get smsInboxWindow90d => 'Siku 90';
+
+  @override
+  String get smsInboxWindowAll => 'Zote';
+
+  @override
+  String get smsInboxProviderMpesa => 'M-Pesa';
+
+  @override
+  String get smsInboxProviderAirtel => 'Airtel Money';
+
+  @override
+  String get smsInboxSearchHint => 'Tafuta mpokeaji, nambari, au ujumbe…';
+
+  @override
+  String smsInboxNewCount(int count) {
+    return '$count mpya';
+  }
+
+  @override
+  String smsInboxImportedCount(int count) {
+    return '$count zilizoingizwa';
+  }
+
+  @override
+  String smsInboxHiddenCount(int count) {
+    return '$count zilizofichwa';
+  }
+
+  @override
+  String smsInboxSkippedCount(int count) {
+    return '$count zisizo za kifedha zimerukwa';
+  }
+
+  @override
+  String get smsInboxImportedBadge => 'Imeingizwa';
+
+  @override
+  String smsInboxSelectAll(int count) {
+    return 'Chagua zote ($count)';
+  }
+
+  @override
+  String get smsInboxClearSelection => 'Ondoa uchaguzi';
+
+  @override
+  String smsInboxImportSelected(int count) {
+    return 'Ingiza Zilizochaguliwa ($count)';
+  }
+
+  @override
+  String get smsInboxEditAndSave => 'Hariri na Hifadhi';
+
+  @override
+  String get smsInboxHide => 'Ficha';
+
+  @override
+  String get smsInboxRawMessage => 'Ujumbe halisi wa SMS';
+
+  @override
+  String smsInboxFeeLabel(String fee) {
+    return 'Ada: $fee';
+  }
+
+  @override
+  String get smsInboxEmptyTitle => 'Hakuna jumbe zinazolingana';
+
+  @override
+  String get smsInboxEmptyBody =>
+      'Jaribu kupanua muda wa tarehe, kuondoa vichujio, au kuonyesha jumbe ambazo tayari zimeingizwa.';
+
+  @override
+  String smsInboxErrorRead(String error) {
+    return 'Imeshindwa kusoma SMS: $error';
+  }
+
+  @override
+  String get smsInboxHiddenToast => 'Ujumbe umefichwa kutoka Uingizaji wa SMS';
+
+  @override
+  String smsInboxImportResult(int count, int skipped) {
+    return 'Zimeingizwa $count ($skipped zimerukwa)';
+  }
 }

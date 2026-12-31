@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/constants/app_edition.dart';
 import 'core/database/app_database.dart';
 import 'core/services/deep_link_service.dart';
 import 'core/services/reminder_notification_service.dart';
@@ -21,6 +22,7 @@ import 'features/recurring/providers/recurring_providers.dart';
 import 'features/settings/auth_gate.dart';
 import 'features/settings/auth_service.dart';
 import 'features/settings/daily_reminder_provider.dart';
+import 'features/sms/services/sms_inbox_scanner.dart';
 import 'l10n/l10n.dart';
 import 'shared/providers/locale_provider.dart';
 import 'shared/providers/theme_provider.dart';
@@ -52,14 +54,19 @@ Future<(ColorScheme?, ColorScheme?)> _preloadDynamicSchemes() async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Start SQLite isolate warm-up, SharedPreferences, and dynamic palette
-  // concurrently so MaterialApp renders once on frame 1 with final colors.
+  // Start SQLite isolate warm-up, SharedPreferences, dynamic palette, and native
+  // edition detection concurrently so MaterialApp renders once on frame 1.
   final db = AppDatabase();
   final prefsFuture = SharedPreferences.getInstance();
   final schemesFuture = _preloadDynamicSchemes();
+  final nativeEditionFuture = SmsInboxScanner.detectNativeEdition().timeout(
+    const Duration(milliseconds: 120),
+    onTimeout: () => null,
+  );
 
   final prefs = await prefsFuture;
   final (lightDynamic, darkDynamic) = await schemesFuture;
+  final edition = (await nativeEditionFuture) ?? kDefaultAppEdition;
 
   runApp(
     ProviderScope(
@@ -69,6 +76,7 @@ Future<void> main() async {
           return db;
         }),
         sharedPreferencesProvider.overrideWithValue(prefs),
+        appEditionProvider.overrideWithValue(edition),
       ],
       child: BudgetApp(
         navigatorKey: _navigatorKey,

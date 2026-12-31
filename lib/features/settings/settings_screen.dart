@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/constants/app_edition.dart';
 import '../../core/constants/app_info.dart';
 import '../../l10n/l10n.dart';
 import '../../main.dart';
@@ -433,7 +434,10 @@ class SettingsScreen extends ConsumerWidget {
                     leading: const Icon(Icons.info_outline),
                     title: Text(l10n.appTitle),
                     subtitle: Text(l10n.settingsAboutSubtitle),
-                    trailing: Text('v$kAppVersion', style: theme.textTheme.bodySmall),
+                    trailing: Text(
+                      'v$kAppVersion • ${ref.watch(appEditionProvider).isFull ? l10n.editionFullBadge : l10n.editionPlayBadge}',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ),
                 ),
               ],

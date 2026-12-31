@@ -3440,4 +3440,169 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get insightsCoachHealthyBody =>
       'No overspending alerts right now. Keep logging transactions to stay on top of your goals.';
+
+  @override
+  String get editionPlayBadge => 'Play';
+
+  @override
+  String get editionFullBadge => 'Full';
+
+  @override
+  String get privacySection2TitleFull =>
+      '2. Optional On-Demand SMS Reading (Full Edition)';
+
+  @override
+  String get privacySection2BodyFull =>
+      'The Full edition requests READ_SMS only when you open SMS Inbox Import and tap Grant SMS Access. It never listens for incoming SMS in the background (no RECEIVE_SMS permission), parses M-Pesa and Airtel Money messages strictly on-device, and never sends SMS text to any server.';
+
+  @override
+  String get smsInboxTitle => 'SMS Inbox Import';
+
+  @override
+  String get smsInboxScanAction => 'Scan SMS Inbox';
+
+  @override
+  String get moreSmsInboxSub => 'Pick & import M-Pesa or Airtel SMS';
+
+  @override
+  String get smsInboxPermissionTitle => 'Import M-Pesa & Airtel Money SMS';
+
+  @override
+  String get smsInboxPermissionBody =>
+      'SmartPesa Full can scan your SMS inbox on-device so you can pick exactly which M-Pesa and Airtel Money messages to import. Nothing leaves your phone, and there is no background SMS listener.';
+
+  @override
+  String get smsInboxGrantAndScan => 'Grant SMS Access & Scan';
+
+  @override
+  String get smsInboxRestrictedTitle => 'SMS Access Needs Settings Approval';
+
+  @override
+  String get smsInboxRestrictedBody =>
+      'Because this APK was installed outside Google Play, Android 13+ may block SMS access until you allow restricted settings.\n\n1. Tap Open App Settings below.\n2. Tap the ⋮ menu (top-right) > Allow restricted settings.\n3. Open Permissions > SMS > Allow, then return and tap Scan Again.';
+
+  @override
+  String get smsInboxOpenSettings => 'Open App Settings';
+
+  @override
+  String get smsInboxScanAgain => 'Scan Again';
+
+  @override
+  String get smsInboxUnsupportedTitle => 'Not Available in Play Edition';
+
+  @override
+  String get smsInboxUnsupportedBody =>
+      'This Play Store edition does not include SMS inbox permissions. Use Share-to-SmartPesa or Paste to import M-Pesa and Airtel Money messages.';
+
+  @override
+  String get smsInboxScanning => 'Scanning messages on-device…';
+
+  @override
+  String get smsInboxRefresh => 'Refresh';
+
+  @override
+  String get smsInboxShowHidden => 'Show hidden messages';
+
+  @override
+  String smsInboxRestoredHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restored $count hidden messages',
+      one: 'Restored 1 hidden message',
+      zero: 'No hidden messages to restore',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smsInboxWindow7d => '7 days';
+
+  @override
+  String get smsInboxWindow30d => '30 days';
+
+  @override
+  String get smsInboxWindow90d => '90 days';
+
+  @override
+  String get smsInboxWindowAll => 'All';
+
+  @override
+  String get smsInboxProviderMpesa => 'M-Pesa';
+
+  @override
+  String get smsInboxProviderAirtel => 'Airtel Money';
+
+  @override
+  String get smsInboxSearchHint => 'Search payee, ref, or message…';
+
+  @override
+  String smsInboxNewCount(int count) {
+    return '$count new';
+  }
+
+  @override
+  String smsInboxImportedCount(int count) {
+    return '$count imported';
+  }
+
+  @override
+  String smsInboxHiddenCount(int count) {
+    return '$count hidden';
+  }
+
+  @override
+  String smsInboxSkippedCount(int count) {
+    return '$count skipped non-financial';
+  }
+
+  @override
+  String get smsInboxImportedBadge => 'Imported';
+
+  @override
+  String smsInboxSelectAll(int count) {
+    return 'Select all ($count)';
+  }
+
+  @override
+  String get smsInboxClearSelection => 'Clear selection';
+
+  @override
+  String smsInboxImportSelected(int count) {
+    return 'Import Selected ($count)';
+  }
+
+  @override
+  String get smsInboxEditAndSave => 'Edit & Save';
+
+  @override
+  String get smsInboxHide => 'Hide';
+
+  @override
+  String get smsInboxRawMessage => 'Raw SMS message';
+
+  @override
+  String smsInboxFeeLabel(String fee) {
+    return 'Fee: $fee';
+  }
+
+  @override
+  String get smsInboxEmptyTitle => 'No matching messages';
+
+  @override
+  String get smsInboxEmptyBody =>
+      'Try expanding the date window, clearing your filters, or showing already-imported messages.';
+
+  @override
+  String smsInboxErrorRead(String error) {
+    return 'Could not read SMS inbox: $error';
+  }
+
+  @override
+  String get smsInboxHiddenToast => 'Message hidden from SMS Inbox Import';
+
+  @override
+  String smsInboxImportResult(int count, int skipped) {
+    return 'Imported $count ($skipped skipped)';
+  }
 }

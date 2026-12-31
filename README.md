@@ -75,10 +75,15 @@
 
 ## Features
 
-### Effortless M-Pesa Entry (Play Protect Safe)
-- **Zero SMS Permissions:** Never requests `READ_SMS` or `RECEIVE_SMS` — your SMS inbox stays 100% private.
+### Two Editions: Play & Full (Shared `com.budgetke.app`)
+Both editions share the same package ID so you can switch or upgrade in-place with your local database and Google Drive backup intact.
+- **Play Edition:** Zero SMS permissions — 100% Google Play Store & Play Protect compliant. Uses **Share-to-SmartPesa** and **Batch Paste**.
+- **Full Edition (Direct Sideload):** Adds an optional, on-demand **SMS Inbox Import** (`READ_SMS` only — zero `RECEIVE_SMS` background listener) to scan M-Pesa & Airtel Money messages and pick exactly which ones to import on-device.
+
+### Effortless M-Pesa Entry
 - **Share-to-SmartPesa (`ACTION_SEND`):** Long-press any M-Pesa SMS in Messages → tap **Share** → select **SmartPesa** to jump straight into a pre-filled transaction (or batch review for multiple messages).
 - **Batch M-Pesa Paste:** Paste multiple M-Pesa confirmations at once with automatic splitting, reference deduplication, Fuliza drawdown/repayment linking, and payee auto-categorization.
+- **On-Demand SMS Inbox Import *(Full Edition only)*:** Filter by date window (`7d` / `30d` / `90d` / `All`) and provider (`M-Pesa` / `Airtel Money`), override categories, hide ignored messages, and import only the entries you select.
 
 ### Built for Kenyan Wallets, Banks & Currencies
 - **15 Official Kenyan Brand Badges:** M-Pesa, Airtel Money, T-Kash, Cash, Equity Bank, KCB Bank, Co-op Bank, NCBA, Absa, Standard Chartered, I&M Bank, Stanbic Bank, DTB, Family Bank, and Sidian Bank.
@@ -105,16 +110,26 @@
 
 ## Download & Installation
 
-Download the latest signed Android APK directly from [**GitHub Releases**](https://github.com/Jack-Murimi/budget_app/releases/latest):
+Download signed Android builds directly from [**GitHub Releases**](https://github.com/Jack-Murimi/budget_app/releases/latest):
 
+#### Play Edition (Zero SMS permissions — Play Store compatible)
 | File | Recommended For |
 |---|---|
-| `smartpesa-vX.Y.Z-arm64-v8a.apk` | Most modern Android phones (64-bit ARM) |
-| `smartpesa-vX.Y.Z-armeabi-v7a.apk` | Older 32-bit Android devices |
-| `smartpesa-vX.Y.Z-x86_64.apk` | Android emulators / `x86_64` tablets |
-| `smartpesa-vX.Y.Z-universal.apk` | Any Android device (if unsure which ABI) |
-| `smartpesa-vX.Y.Z.aab` | Google Play Console distribution bundle |
-| `SHA256SUMS.txt` | Checksums for verifying downloaded binaries |
+| `smartpesa-vX.Y.Z-play-arm64-v8a.apk` | Most modern Android phones (64-bit ARM) |
+| `smartpesa-vX.Y.Z-play-armeabi-v7a.apk` | Older 32-bit Android devices |
+| `smartpesa-vX.Y.Z-play-x86_64.apk` | Android emulators / `x86_64` tablets |
+| `smartpesa-vX.Y.Z-play-universal.apk` | Any Android device (if unsure which ABI) |
+| `smartpesa-vX.Y.Z-play.aab` | Google Play Console distribution bundle |
+
+#### Full Edition (Includes on-demand `READ_SMS` Inbox Import)
+| File | Recommended For |
+|---|---|
+| `smartpesa-vX.Y.Z-full-arm64-v8a.apk` | Most modern Android phones (64-bit ARM) |
+| `smartpesa-vX.Y.Z-full-armeabi-v7a.apk` | Older 32-bit Android devices |
+| `smartpesa-vX.Y.Z-full-x86_64.apk` | Android emulators / `x86_64` tablets |
+| `smartpesa-vX.Y.Z-full-universal.apk` | Any Android device (if unsure which ABI) |
+
+Checksums for all binaries are published in `SHA256SUMS.txt`. On Android 13+, if SMS permission is blocked on the sideloaded Full APK, open **App Info → ⋮ → Allow restricted settings → Permissions → SMS → Allow**.
 
 ---
 
@@ -142,8 +157,9 @@ dart run build_runner build --delete-conflicting-outputs
 flutter analyze --no-fatal-infos
 flutter test
 
-# 5. Run on a connected device or emulator
-flutter run
+# 5. Run either edition on a connected device or emulator
+flutter run --flavor play --dart-define=SMARTPESA_EDITION=play
+flutter run --flavor full --dart-define=SMARTPESA_EDITION=full
 ```
 
 ### Automated Releases (GitHub Actions)

@@ -16,9 +16,11 @@ class MainActivity : FlutterFragmentActivity() {
     private val widgetChannel = "budget_app/widget"
     private var pendingLink: String? = null
     private var eventSink: EventChannel.EventSink? = null
+    private val smsBridge by lazy { SmsBridge(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        smsBridge.registerChannel(flutterEngine)
 
         // Security: FLAG_SECURE
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, securityChannel)
@@ -66,6 +68,17 @@ class MainActivity : FlutterFragmentActivity() {
         extractDeepLink(intent)?.let { pendingLink = it }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (smsBridge.onRequestPermissionsResult(requestCode, permissions, grantResults)) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -73,6 +86,11 @@ class MainActivity : FlutterFragmentActivity() {
             if (eventSink != null) eventSink?.success(link)
             else pendingLink = link
         }
+    }
+
+    override fun onDestroy() {
+        smsBridge.shutdown()
+        super.onDestroy()
     }
 
     private fun extractDeepLink(intent: Intent?): String? {

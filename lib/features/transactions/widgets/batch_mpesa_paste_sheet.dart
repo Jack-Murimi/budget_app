@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants/app_edition.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/utils/date_formatter.dart';
 import '../../accounts/providers/mpesa_balance_sync_provider.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../categories/widgets/category_picker.dart';
+import '../../sms/screens/sms_inbox_screen.dart';
 import '../models/mpesa_parse_result.dart';
 import '../services/mpesa_parser.dart';
 import '../services/mpesa_result_handler.dart';
@@ -179,6 +181,7 @@ class _BatchMpesaPasteSheetState extends ConsumerState<BatchMpesaPasteSheet> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final categoriesById = ref.watch(categoriesByIdProvider);
+    final edition = ref.watch(appEditionProvider);
 
     final readyCount =
         _previewItems.where((item) => !item.isDuplicate).length;
@@ -219,6 +222,20 @@ class _BatchMpesaPasteSheetState extends ConsumerState<BatchMpesaPasteSheet> {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
+                  if (edition.supportsSmsInbox)
+                    TextButton.icon(
+                      onPressed: () {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        nav.push(
+                          MaterialPageRoute(
+                            builder: (_) => const SmsInboxScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.sms_outlined, size: 18),
+                      label: Text(l10n.smsInboxScanAction),
+                    ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     tooltip: l10n.close,

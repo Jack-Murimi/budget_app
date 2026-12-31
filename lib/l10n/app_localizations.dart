@@ -5799,6 +5799,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No overspending alerts right now. Keep logging transactions to stay on top of your goals.'**
   String get insightsCoachHealthyBody;
+
+  /// No description provided for @editionPlayBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get editionPlayBadge;
+
+  /// No description provided for @editionFullBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get editionFullBadge;
+
+  /// No description provided for @privacySection2TitleFull.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Optional On-Demand SMS Reading (Full Edition)'**
+  String get privacySection2TitleFull;
+
+  /// No description provided for @privacySection2BodyFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The Full edition requests READ_SMS only when you open SMS Inbox Import and tap Grant SMS Access. It never listens for incoming SMS in the background (no RECEIVE_SMS permission), parses M-Pesa and Airtel Money messages strictly on-device, and never sends SMS text to any server.'**
+  String get privacySection2BodyFull;
+
+  /// No description provided for @smsInboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS Inbox Import'**
+  String get smsInboxTitle;
+
+  /// No description provided for @smsInboxScanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan SMS Inbox'**
+  String get smsInboxScanAction;
+
+  /// No description provided for @moreSmsInboxSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick & import M-Pesa or Airtel SMS'**
+  String get moreSmsInboxSub;
+
+  /// No description provided for @smsInboxPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import M-Pesa & Airtel Money SMS'**
+  String get smsInboxPermissionTitle;
+
+  /// No description provided for @smsInboxPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'SmartPesa Full can scan your SMS inbox on-device so you can pick exactly which M-Pesa and Airtel Money messages to import. Nothing leaves your phone, and there is no background SMS listener.'**
+  String get smsInboxPermissionBody;
+
+  /// No description provided for @smsInboxGrantAndScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant SMS Access & Scan'**
+  String get smsInboxGrantAndScan;
+
+  /// No description provided for @smsInboxRestrictedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS Access Needs Settings Approval'**
+  String get smsInboxRestrictedTitle;
+
+  /// No description provided for @smsInboxRestrictedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Because this APK was installed outside Google Play, Android 13+ may block SMS access until you allow restricted settings.\n\n1. Tap Open App Settings below.\n2. Tap the ⋮ menu (top-right) > Allow restricted settings.\n3. Open Permissions > SMS > Allow, then return and tap Scan Again.'**
+  String get smsInboxRestrictedBody;
+
+  /// No description provided for @smsInboxOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open App Settings'**
+  String get smsInboxOpenSettings;
+
+  /// No description provided for @smsInboxScanAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Again'**
+  String get smsInboxScanAgain;
+
+  /// No description provided for @smsInboxUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Available in Play Edition'**
+  String get smsInboxUnsupportedTitle;
+
+  /// No description provided for @smsInboxUnsupportedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This Play Store edition does not include SMS inbox permissions. Use Share-to-SmartPesa or Paste to import M-Pesa and Airtel Money messages.'**
+  String get smsInboxUnsupportedBody;
+
+  /// No description provided for @smsInboxScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning messages on-device…'**
+  String get smsInboxScanning;
+
+  /// No description provided for @smsInboxRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get smsInboxRefresh;
+
+  /// No description provided for @smsInboxShowHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden messages'**
+  String get smsInboxShowHidden;
+
+  /// No description provided for @smsInboxRestoredHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No hidden messages to restore} =1{Restored 1 hidden message} other{Restored {count} hidden messages}}'**
+  String smsInboxRestoredHidden(int count);
+
+  /// No description provided for @smsInboxWindow7d.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get smsInboxWindow7d;
+
+  /// No description provided for @smsInboxWindow30d.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get smsInboxWindow30d;
+
+  /// No description provided for @smsInboxWindow90d.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days'**
+  String get smsInboxWindow90d;
+
+  /// No description provided for @smsInboxWindowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get smsInboxWindowAll;
+
+  /// No description provided for @smsInboxProviderMpesa.
+  ///
+  /// In en, this message translates to:
+  /// **'M-Pesa'**
+  String get smsInboxProviderMpesa;
+
+  /// No description provided for @smsInboxProviderAirtel.
+  ///
+  /// In en, this message translates to:
+  /// **'Airtel Money'**
+  String get smsInboxProviderAirtel;
+
+  /// No description provided for @smsInboxSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search payee, ref, or message…'**
+  String get smsInboxSearchHint;
+
+  /// No description provided for @smsInboxNewCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String smsInboxNewCount(int count);
+
+  /// No description provided for @smsInboxImportedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} imported'**
+  String smsInboxImportedCount(int count);
+
+  /// No description provided for @smsInboxHiddenCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hidden'**
+  String smsInboxHiddenCount(int count);
+
+  /// No description provided for @smsInboxSkippedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} skipped non-financial'**
+  String smsInboxSkippedCount(int count);
+
+  /// No description provided for @smsInboxImportedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get smsInboxImportedBadge;
+
+  /// No description provided for @smsInboxSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all ({count})'**
+  String smsInboxSelectAll(int count);
+
+  /// No description provided for @smsInboxClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get smsInboxClearSelection;
+
+  /// No description provided for @smsInboxImportSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Selected ({count})'**
+  String smsInboxImportSelected(int count);
+
+  /// No description provided for @smsInboxEditAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit & Save'**
+  String get smsInboxEditAndSave;
+
+  /// No description provided for @smsInboxHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get smsInboxHide;
+
+  /// No description provided for @smsInboxRawMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw SMS message'**
+  String get smsInboxRawMessage;
+
+  /// No description provided for @smsInboxFeeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee: {fee}'**
+  String smsInboxFeeLabel(String fee);
+
+  /// No description provided for @smsInboxEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching messages'**
+  String get smsInboxEmptyTitle;
+
+  /// No description provided for @smsInboxEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try expanding the date window, clearing your filters, or showing already-imported messages.'**
+  String get smsInboxEmptyBody;
+
+  /// No description provided for @smsInboxErrorRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read SMS inbox: {error}'**
+  String smsInboxErrorRead(String error);
+
+  /// No description provided for @smsInboxHiddenToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Message hidden from SMS Inbox Import'**
+  String get smsInboxHiddenToast;
+
+  /// No description provided for @smsInboxImportResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} ({skipped} skipped)'**
+  String smsInboxImportResult(int count, int skipped);
 }
 
 class _AppLocalizationsDelegate
