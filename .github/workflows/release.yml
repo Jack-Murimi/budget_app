@@ -160,8 +160,8 @@ jobs:
             echo "::error::Could not locate aapt2 under $ANDROID_HOME/build-tools"
             exit 1
           fi
-          PLAY_PERMS="$("$AAPT2" dump permissions build/app/outputs/flutter-apk/app-play-arm64-v8a-release.apk)"
-          FULL_PERMS="$("$AAPT2" dump permissions build/app/outputs/flutter-apk/app-full-arm64-v8a-release.apk)"
+          PLAY_PERMS="$("$AAPT2" dump permissions build/app/outputs/flutter-apk/app-arm64-v8a-play-release.apk)"
+          FULL_PERMS="$("$AAPT2" dump permissions build/app/outputs/flutter-apk/app-arm64-v8a-full-release.apk)"
           echo "=== Play APK Permissions ==="
           echo "$PLAY_PERMS"
           echo "=== Full APK Permissions ==="
@@ -187,15 +187,15 @@ jobs:
           rm -rf dist
           mkdir -p dist
 
-          cp build/app/outputs/flutter-apk/app-play-arm64-v8a-release.apk "dist/smartpesa-${TAG}-play-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-play-armeabi-v7a-release.apk "dist/smartpesa-${TAG}-play-armeabi-v7a.apk"
-          cp build/app/outputs/flutter-apk/app-play-x86_64-release.apk "dist/smartpesa-${TAG}-play-x86_64.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-play-release.apk "dist/smartpesa-${TAG}-play-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-play-release.apk "dist/smartpesa-${TAG}-play-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-play-release.apk "dist/smartpesa-${TAG}-play-x86_64.apk"
           cp build/app/outputs/flutter-apk/app-play-release.apk "dist/smartpesa-${TAG}-play-universal.apk"
           cp build/app/outputs/bundle/playRelease/app-play-release.aab "dist/smartpesa-${TAG}-play.aab"
 
-          cp build/app/outputs/flutter-apk/app-full-arm64-v8a-release.apk "dist/smartpesa-${TAG}-full-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-full-armeabi-v7a-release.apk "dist/smartpesa-${TAG}-full-armeabi-v7a.apk"
-          cp build/app/outputs/flutter-apk/app-full-x86_64-release.apk "dist/smartpesa-${TAG}-full-x86_64.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-full-release.apk "dist/smartpesa-${TAG}-full-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-full-release.apk "dist/smartpesa-${TAG}-full-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-full-release.apk "dist/smartpesa-${TAG}-full-x86_64.apk"
           cp build/app/outputs/flutter-apk/app-full-release.apk "dist/smartpesa-${TAG}-full-universal.apk"
 
           (cd dist && sha256sum "smartpesa-${TAG}-"*.apk "smartpesa-${TAG}-play.aab" > SHA256SUMS.txt)
