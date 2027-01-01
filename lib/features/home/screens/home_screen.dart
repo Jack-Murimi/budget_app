@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/services/widget_update_service.dart';
 import '../../../l10n/l10n.dart';
 import '../../../main.dart';
 import '../../../shared/providers/discreet_mode_provider.dart';
 import '../../../shared/providers/theme_provider.dart';
+import '../../../shared/providers/user_profile_provider.dart';
 import '../../../shared/utils/color_utils.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
@@ -33,7 +33,9 @@ import '../../portability/providers/backup_reminder_provider.dart';
 import '../../portability/screens/data_portability_screen.dart';
 import '../../recurring/providers/recurring_providers.dart';
 import '../../recurring/screens/recurring_screen.dart';
+import '../../settings/daily_reminder_sheet.dart';
 import '../../transactions/providers/transaction_providers.dart';
+import '../../transactions/screens/transactions_screen.dart';
 import '../providers/navigation_providers.dart';
 import '../widgets/category_pie_chart.dart';
 import '../widgets/floating_action_buttons.dart';
@@ -82,16 +84,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return l10n.greetingEvening;
   }
 
+  Future<void> _editDisplayName(BuildContext context) async {
+    final current = ref.read(userDisplayNameProvider);
+    final controller = TextEditingController(text: current);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          maxLength: 32,
+          decoration: const InputDecoration(
+            hintText: 'e.g. Jack',
+            counterText: '',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: Text(context.l10n.save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (saved != null && mounted) {
+      await ref.read(userDisplayNameProvider.notifier).setName(saved);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    final isDark = theme.brightness == Brightness.dark;
+    final p = BreezePalette.of(context);
+    final displayName = ref.watch(userDisplayNameProvider);
+    final effectiveName = displayName.isNotEmpty ? displayName : l10n.appTitle;
+    final avatarInitial = effectiveName.characters.first.toUpperCase();
     final transactionsAsync = ref.watch(recentTransactionsProvider);
     final monthTxnsAsync = ref.watch(currentMonthTransactionsProvider);
     final summaryAsync = ref.watch(monthSummaryProvider);
     final netWorthAsync = ref.watch(totalNetWorthProvider);
     final discreet = ref.watch(discreetModeProvider);
+    final dueRecurring =
+        ref.watch(dueOrOverdueRecurringProvider).valueOrNull ?? const [];
+    final hasNotificationDot = dueRecurring.isNotEmpty;
 
     ref.listen<AsyncValue<MonthSummary>>(
       monthSummaryProvider,
@@ -104,32 +147,69 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 68,
+        backgroundColor: p.background,
+        surfaceTintColor: Colors.transparent,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: p.line),
+        ),
+        titleSpacing: 16,
         title: Row(
           children: [
-            SvgPicture.asset(
-              isDark ? 'assets/logo_dark.svg' : 'assets/logo.svg',
-              height: 32,
-              width: 32,
+            Semantics(
+              button: true,
+              label: 'Edit profile name',
+              child: InkWell(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _editDisplayName(context);
+                },
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: p.primarySoft,
+                    border: Border.all(color: p.line, width: 1),
+                  ),
+                  child: Text(
+                    avatarInitial,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: p.isDark ? p.success : p.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    l10n.appTitle,
+                    displayName.isNotEmpty
+                        ? '${l10n.appTitle} · ${_greeting(l10n)}'
+                        : _greeting(l10n),
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      letterSpacing: 0.3,
+                      color: p.ink2,
+                      fontWeight: FontWeight.w500,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    _greeting(l10n),
+                    effectiveName,
                     style: theme.textTheme.titleMedium?.copyWith(
+                      color: p.ink,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
+                      letterSpacing: -0.2,
                     ),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -138,20 +218,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         actions: [
+          BreezeCircleIconButton(
+            icon: PhosphorIconsRegular.magnifyingGlass,
+            tooltip: l10n.navTransactions,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const TransactionsScreen(),
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
           Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: BreezeCircleIconButton(
-              icon: discreet
-                  ? PhosphorIconsRegular.eyeSlash
-                  : PhosphorIconsRegular.eye,
-              active: discreet,
-              tooltip: discreet
-                  ? l10n.discreetModeShowTooltip
-                  : l10n.discreetModeHideTooltip,
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                ref.read(discreetModeProvider.notifier).toggle();
-              },
+            padding: const EdgeInsets.only(right: 16),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                BreezeCircleIconButton(
+                  icon: PhosphorIconsRegular.bell,
+                  tooltip: l10n.dailyReminderTitle,
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    showDailyReminderSheet(context, ref);
+                  },
+                ),
+                if (hasNotificationDot)
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: p.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: p.background, width: 1.5),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -184,6 +292,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             totalIncome: summary.totalIncome,
                             month: summary.month,
                             hiddenBalances: discreet,
+                            onToggleDiscreet: () {
+                              HapticFeedback.selectionClick();
+                              ref.read(discreetModeProvider.notifier).toggle();
+                            },
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(

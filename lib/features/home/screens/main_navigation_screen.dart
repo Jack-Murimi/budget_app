@@ -49,40 +49,35 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                 : const SizedBox.shrink(),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: p.line, width: 1)),
-        ),
-        child: NavigationBar(
-          selectedIndex: clampedIndex,
-          animationDuration: Motion.medium,
-          onDestinationSelected: (i) {
-            if (i != clampedIndex) HapticFeedback.selectionClick();
-            ref.read(selectedTabProvider.notifier).state = i;
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(PhosphorIconsRegular.house),
-              selectedIcon: const Icon(PhosphorIconsFill.house),
-              label: l10n.navHome,
-            ),
-            NavigationDestination(
-              icon: const Icon(PhosphorIconsRegular.receipt),
-              selectedIcon: const Icon(PhosphorIconsFill.receipt),
-              label: l10n.navTransactions,
-            ),
-            NavigationDestination(
-              icon: const Icon(PhosphorIconsRegular.chartPieSlice),
-              selectedIcon: const Icon(PhosphorIconsFill.chartPieSlice),
-              label: l10n.navBudgets,
-            ),
-            NavigationDestination(
-              icon: const Icon(PhosphorIconsRegular.dotsThreeCircle),
-              selectedIcon: const Icon(PhosphorIconsFill.dotsThreeCircle),
-              label: l10n.navMore,
-            ),
-          ],
-        ),
+      bottomNavigationBar: _BreezeBottomNavBar(
+        selectedIndex: clampedIndex,
+        palette: p,
+        onSelected: (i) {
+          if (i != clampedIndex) HapticFeedback.selectionClick();
+          ref.read(selectedTabProvider.notifier).state = i;
+        },
+        items: [
+          _BreezeNavItem(
+            icon: PhosphorIconsRegular.house,
+            activeIcon: PhosphorIconsFill.house,
+            label: l10n.navHome,
+          ),
+          _BreezeNavItem(
+            icon: PhosphorIconsRegular.receipt,
+            activeIcon: PhosphorIconsFill.receipt,
+            label: l10n.navTransactions,
+          ),
+          _BreezeNavItem(
+            icon: PhosphorIconsRegular.chartPieSlice,
+            activeIcon: PhosphorIconsFill.chartPieSlice,
+            label: l10n.navBudgets,
+          ),
+          _BreezeNavItem(
+            icon: PhosphorIconsRegular.dotsThreeCircle,
+            activeIcon: PhosphorIconsFill.dotsThreeCircle,
+            label: l10n.navMore,
+          ),
+        ],
       ),
       floatingActionButton: AnimatedSwitcher(
         duration: Motion.medium,
@@ -95,6 +90,90 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
         child: showFab
             ? const HomeFloatingActionButtons(key: ValueKey('fabs'))
             : const SizedBox.shrink(key: ValueKey('no-fab')),
+      ),
+    );
+  }
+}
+
+class _BreezeNavItem {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+
+  const _BreezeNavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
+}
+
+/// Flat, pill-less bottom navigation bar matching the Stitch Breeze design.
+class _BreezeBottomNavBar extends StatelessWidget {
+  final int selectedIndex;
+  final BreezePalette palette;
+  final ValueChanged<int> onSelected;
+  final List<_BreezeNavItem> items;
+
+  const _BreezeBottomNavBar({
+    required this.selectedIndex,
+    required this.palette,
+    required this.onSelected,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final theme = Theme.of(context);
+    return Material(
+      color: p.surface,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: p.line, width: 1)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => onSelected(i),
+                      splashColor: p.primary.withValues(alpha: 0.08),
+                      highlightColor: Colors.transparent,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            i == selectedIndex
+                                ? items[i].activeIcon
+                                : items[i].icon,
+                            size: 22,
+                            color: i == selectedIndex ? p.primary : p.ink2,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            items[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 11,
+                              fontWeight: i == selectedIndex
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: i == selectedIndex ? p.primary : p.ink2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

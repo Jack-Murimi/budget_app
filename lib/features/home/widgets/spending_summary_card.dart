@@ -13,6 +13,7 @@ class SpendingSummaryCard extends StatelessWidget {
   final double totalIncome;
   final String month;
   final bool hiddenBalances;
+  final VoidCallback? onToggleDiscreet;
   final VoidCallback? onTap;
 
   const SpendingSummaryCard({
@@ -22,6 +23,7 @@ class SpendingSummaryCard extends StatelessWidget {
     required this.totalIncome,
     required this.month,
     this.hiddenBalances = false,
+    this.onToggleDiscreet,
     this.onTap,
   });
 
@@ -98,6 +100,29 @@ class SpendingSummaryCard extends StatelessWidget {
                               PhosphorIconsRegular.caretRight,
                               size: 14,
                               color: p.ink2,
+                            ),
+                          ],
+                          if (onToggleDiscreet != null) ...[
+                            const SizedBox(width: 6),
+                            Semantics(
+                              button: true,
+                              label: hiddenBalances
+                                  ? l10n.discreetModeShowTooltip
+                                  : l10n.discreetModeHideTooltip,
+                              child: InkWell(
+                                onTap: onToggleDiscreet,
+                                borderRadius: BorderRadius.circular(999),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Icon(
+                                    hiddenBalances
+                                        ? PhosphorIconsRegular.eyeSlash
+                                        : PhosphorIconsRegular.eye,
+                                    size: 16,
+                                    color: p.ink2,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                           const Spacer(),
