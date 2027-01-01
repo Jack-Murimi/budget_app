@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:budget_app/core/database/app_database.dart';
@@ -50,8 +51,8 @@ void main() {
     await pumpBudgetsScreen(tester, container);
 
     expect(find.text('No budgets set yet'), findsOneWidget);
-    expect(find.byIcon(Icons.add), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.add));
+    expect(find.byIcon(PhosphorIconsBold.plus), findsNWidgets(2));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('Name *'), findsOneWidget);
     expect(find.text('Amount (KES) *'), findsOneWidget);
@@ -140,7 +141,7 @@ void main() {
     await pumpBudgetsScreen(tester, container);
 
     // Tap FAB to open dialog
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
     // Verify dialog contents
@@ -203,7 +204,7 @@ void main() {
 
     // Check contrast between CircleAvatar backgroundColor and Icon color
     final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar).first);
-    final icon = tester.widget<Icon>(find.byIcon(Icons.bolt).first);
+    final icon = tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.lightning).first);
     expect(avatar.backgroundColor, isNot(equals(icon.color)));
 
     // Switch to archived view
@@ -312,7 +313,7 @@ void main() {
     await pumpBudgetsScreen(tester, container);
 
     // Open Create Budget dialog
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -363,8 +364,8 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    // Verify card shows combined spent across both categories
-    expect(find.text('Friends & Fun'), findsOneWidget);
+    // Verify card shows combined spent across both categories (legend + list row)
+    expect(find.text('Friends & Fun'), findsWidgets);
     expect(find.text('KES 2,000.00 / KES 5,000.00'), findsOneWidget);
 
     final createdBudgets = await db.select(db.budgets).get();
@@ -377,7 +378,7 @@ void main() {
     expect(giftsParent.id, isNot(linked.first.categoryId));
 
     // Open BudgetDetailScreen and verify category chips + contributing txns
-    await tester.tap(find.text('Friends & Fun'));
+    await tester.tap(find.text('Friends & Fun').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(BudgetDetailScreen), findsOneWidget);
@@ -427,7 +428,7 @@ void main() {
     expect(find.text('Old Archived'), findsOneWidget);
 
     // Create a brand new budget via FAB without any manual refresh
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Name *'),
@@ -517,9 +518,9 @@ void main() {
 
     await pumpBudgetsScreen(tester, container);
 
-    // Auto-computed Monthly Overall sums 4000 + 6000 = 10,000.00
+    // Auto-computed Monthly Overall sums 4000 + 6000 = 10,000.00 (shown in stat tiles)
     expect(find.text('Monthly Overall'), findsOneWidget);
-    expect(find.text('KES 10,000.00'), findsOneWidget);
+    expect(find.text('KES 10,000.00'), findsWidgets);
 
     await tester.scrollUntilVisible(find.text('Weekly Overall'), 250);
     expect(find.text('Weekly Overall'), findsOneWidget);

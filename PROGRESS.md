@@ -13,19 +13,20 @@ tags:
 
 Authoritative engineering status for **SmartPesa** (`com.budgetke.app`, formerly **Budget KE**). See [ROADMAP.md](./ROADMAP.md) for detailed technical designs for upcoming phases.
 
-## Current Snapshot (2026-12-30)
+## Current Snapshot (2027-01-01)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`, preserved for in-place upgrades & Google Sign-In OAuth)
-- **Version:** `1.2.0+14`
-- **Latest Git Tag:** `v1.2.0`
+- **Version:** `1.2.1+15`
+- **Latest Git Tag:** `v1.2.1`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.2.0`
+- **Working Tree State:** Clean release `v1.2.1`
 
 ---
 
 ## Completed Work
 
 ### Shipped Releases & Audit Remediation
+- [x] **`v1.2.1` — Breeze Dark Mode Budget Screen & Phosphor Icons:** Added `phosphoricons_flutter` (`^1.1.1`, Flutter 3.47 / Dart 3.13–compatible replacement for `phosphor_flutter` whose `extends IconData` fails against `final class IconData`), added `PhosphorIconHelper` (`lib/shared/utils/phosphor_icon_helper.dart`) and Breeze design primitives (`lib/features/budgets/widgets/breeze_budget_widgets.dart`), and recreated `BudgetsScreen` to match the Stitch `smartpesa` Breeze Dark Mode design while keeping all budget reactivity, multi-period grouping, allocation reconciliation, pinning, and archive features (`test/budgets_screen_test.dart` updated and passing).
 - [x] **Audit & Remediation Phases 1–4 (`4934791`, `a7d62a9`, `3b6d0eb`, `d27a941`, `afe3a91`):** Unified `CashflowCalculator` integer-cents math, biometric `AuthGate` & queued `budgetke://` deep links, Drift schema v18 + FK enforcement + 12-table encrypted/CSV backup hardening, M-Pesa parser & Fuliza lifecycle hardening, archived budgets/accounts, custom rollover budgets, `RecurrenceEngine` `autoRecord`, and dark/OLED theme polish.
 - [x] **Audit & Remediation Phase 5 (`544f961`):** Complete `en` + `sw` l10n wiring across the app, SQLite-level balance/summary perf optimizations, `TransactionForm` refactor, release build config, and widget/repository test suite.
 - [x] **`v1.0.0` (`01978cf`, `6e61ef0`):** Redesigned UI typography (bundled local `Poppins`), cards, and Material 3 motion; added R8 `dontwarn` rule for unused Play Core deferred components.
