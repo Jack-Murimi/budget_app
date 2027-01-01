@@ -6,6 +6,7 @@ import 'package:budget_app/main.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -70,8 +71,8 @@ void main() {
     // Verify fee callout
     expect(find.text('+KES 15.00 fee'), findsOneWidget);
 
-    // Verify category icon (local_grocery_store)
-    expect(find.byIcon(Icons.local_grocery_store), findsOneWidget);
+    // Verify category icon (local_grocery_store -> Phosphor shoppingCart)
+    expect(find.byIcon(PhosphorIconsRegular.shoppingCart), findsOneWidget);
 
     // Verify tap navigates to AddTransactionScreen (edit mode)
     await tester.tap(find.byType(ListTile));
@@ -100,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('⇄ KES 5,000.00'), findsOneWidget);
-    expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.arrowsLeftRight), findsOneWidget);
   });
 
   testWidgets('renders Fuliza badge alongside fee and restores 48x48 delete tap target',

@@ -14,6 +14,7 @@ import 'package:budget_app/shared/providers/theme_provider.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -385,7 +386,7 @@ void main() {
     expect(find.textContaining('KES 10,000.00 (15.0%)'), findsOneWidget);
 
     // Enable Discreet Mode -> masks overall budget and pacing figures
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    await tester.tap(find.byIcon(PhosphorIconsRegular.eye));
     await tester.pumpAndSettle();
     expect(find.text('Ksh •••••'), findsWidgets);
     expect(find.textContaining('KES 10,000.00'), findsNothing);

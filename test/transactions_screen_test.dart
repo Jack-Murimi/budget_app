@@ -5,6 +5,7 @@ import 'package:budget_app/main.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -160,9 +161,9 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.tag), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.arrowDown), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.arrowsLeftRight), findsOneWidget);
   });
 
   testWidgets('This Week active chip label, parent category filter matching subcategories, and narrow summary bar',
