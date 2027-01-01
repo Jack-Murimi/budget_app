@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../l10n/l10n.dart';
-import '../../../shared/utils/category_icon_helper.dart';
 import '../../../shared/utils/color_utils.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/utils/date_formatter.dart';
+import '../../../shared/utils/phosphor_icon_helper.dart';
 import '../../add_transaction/screens/add_transaction_screen.dart';
+import '../../budgets/widgets/breeze_budget_widgets.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../transactions/models/transaction_model.dart';
 
@@ -35,18 +37,17 @@ class TransactionListItem extends ConsumerWidget {
     final isIncome = type == 'income';
     final isTransfer = type == 'transfer';
 
+    final p = BreezePalette.of(context);
     final Color categoryColor = parseHexColor(
       category?.colorHex,
       fallback: isIncome
-          ? theme.colorScheme.primary
-          : (isTransfer
-              ? theme.colorScheme.tertiary
-              : theme.colorScheme.secondary),
+          ? p.primary
+          : (isTransfer ? p.tertiary : p.secondary),
     );
 
     final IconData icon = transaction.isSplit
-        ? Icons.call_split_rounded
-        : CategoryIconHelper.resolveCategoryIcon(
+        ? PhosphorIconsRegular.gitBranch
+        : PhosphorIconHelper.resolveCategoryIcon(
             iconName: category?.icon,
             categoryName: category?.name,
             type: type,
@@ -57,9 +58,8 @@ class TransactionListItem extends ConsumerWidget {
         isIncome ? transaction.amount : transaction.amount + fee;
 
     final sign = isIncome ? '+' : (isTransfer ? '⇄ ' : '-');
-    final amountColor = isIncome
-        ? theme.colorScheme.primary
-        : (isTransfer ? theme.colorScheme.tertiary : theme.colorScheme.error);
+    final amountColor =
+        isIncome ? p.success : (isTransfer ? p.tertiary : p.danger);
 
     String? categoryLabel;
     if (transaction.isSplit) {

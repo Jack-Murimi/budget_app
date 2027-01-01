@@ -2,10 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/utils/date_formatter.dart';
 import '../../add_transaction/screens/add_transaction_screen.dart';
+import '../../budgets/widgets/breeze_budget_widgets.dart';
 import '../../settings/daily_reminder_provider.dart';
 import '../../transactions/models/mpesa_parse_result.dart';
 import '../../transactions/services/mpesa_parser.dart';
@@ -240,35 +242,51 @@ class _HomeFloatingActionButtonsState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
+    final p = BreezePalette.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        FloatingActionButton.small(
-          heroTag: 'fab_parse',
-          backgroundColor: cs.secondaryContainer,
-          foregroundColor: cs.onSecondaryContainer,
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            _run(_pasteAndParse);
-          },
-          tooltip: l10n.pasteMpesaSmsTooltip,
-          child: const Icon(Icons.content_paste_rounded),
+        SizedBox(
+          width: 44,
+          height: 44,
+          child: FloatingActionButton.small(
+            heroTag: 'fab_parse',
+            backgroundColor: p.surface2,
+            foregroundColor: p.ink,
+            elevation: 2,
+            shape: CircleBorder(
+              side: BorderSide(color: p.line, width: 1),
+            ),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              _run(_pasteAndParse);
+            },
+            tooltip: l10n.pasteMpesaSmsTooltip,
+            child: const Icon(PhosphorIconsRegular.clipboardText, size: 20),
+          ),
         ),
-        const SizedBox(height: 12),
-        FloatingActionButton(
-          heroTag: 'fab_add_manual',
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            _run(
-              () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
-              ),
-            );
-          },
-          tooltip: l10n.addManuallyTooltip,
-          child: const Icon(Icons.add_rounded, size: 28),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: 56,
+          height: 56,
+          child: FloatingActionButton(
+            heroTag: 'fab_add_manual',
+            backgroundColor: p.primary,
+            foregroundColor: p.isDark ? p.background : Colors.white,
+            elevation: 4,
+            shape: const CircleBorder(),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              _run(
+                () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
+                ),
+              );
+            },
+            tooltip: l10n.addManuallyTooltip,
+            child: const Icon(PhosphorIconsBold.plus, size: 24),
+          ),
         ),
       ],
     );

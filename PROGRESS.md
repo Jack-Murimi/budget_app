@@ -16,16 +16,17 @@ Authoritative engineering status for **SmartPesa** (`com.budgetke.app`, formerly
 ## Current Snapshot (2027-01-01)
 
 - **App ID:** `com.budgetke.app` (debug builds: `com.budgetke.app.debug`, preserved for in-place upgrades & Google Sign-In OAuth)
-- **Version:** `1.2.1+15`
-- **Latest Git Tag:** `v1.2.1`
+- **Version:** `1.3.0+16`
+- **Latest Git Tag:** `v1.3.0`
 - **Database Schema:** Drift SQLite **v24** (`PRAGMA foreign_keys = ON`, integer-cents `CentsConverter`)
-- **Working Tree State:** Clean release `v1.2.1`
+- **Working Tree State:** Clean release `v1.3.0`
 
 ---
 
 ## Completed Work
 
 ### Shipped Releases & Audit Remediation
+- [x] **`v1.3.0` — Full-App Stitch Breeze Redesign & Updated GitHub Screenshots:** Applied the Stitch Breeze (Dark Mode) design tokens (`#101112` bg, `#1C1D1E` surface, `#252628` surface-2, `#313336` hairlines, `#03A751` emerald primary, `#A3A0F4` lavender secondary, `#E7A85B` amber tertiary, `20px` bordered cards, stadium pills) and cohesive light-mode counterpart globally in `AppTheme`; upgraded `MainNavigationScreen` bottom nav, `HomeFloatingActionButtons`, `SpendingSummaryCard`, `TransactionListItem`, and `HomeScreen` header to `phosphoricons_flutter` & Breeze components; tightened `BudgetsScreen` `Spent` stat tile footer to compact format (`KES 45.0K`); and updated `tool/generate_screenshots_test.dart` (loading real Phosphor + Material icon fonts) to regenerate all 6 README screenshots in `docs/screenshots/`.
 - [x] **`v1.2.1` — Breeze Dark Mode Budget Screen & Phosphor Icons:** Added `phosphoricons_flutter` (`^1.1.1`, Flutter 3.47 / Dart 3.13–compatible replacement for `phosphor_flutter` whose `extends IconData` fails against `final class IconData`), added `PhosphorIconHelper` (`lib/shared/utils/phosphor_icon_helper.dart`) and Breeze design primitives (`lib/features/budgets/widgets/breeze_budget_widgets.dart`), and recreated `BudgetsScreen` to match the Stitch `smartpesa` Breeze Dark Mode design while keeping all budget reactivity, multi-period grouping, allocation reconciliation, pinning, and archive features (`test/budgets_screen_test.dart` updated and passing).
 - [x] **Audit & Remediation Phases 1–4 (`4934791`, `a7d62a9`, `3b6d0eb`, `d27a941`, `afe3a91`):** Unified `CashflowCalculator` integer-cents math, biometric `AuthGate` & queued `budgetke://` deep links, Drift schema v18 + FK enforcement + 12-table encrypted/CSV backup hardening, M-Pesa parser & Fuliza lifecycle hardening, archived budgets/accounts, custom rollover budgets, `RecurrenceEngine` `autoRecord`, and dark/OLED theme polish.
 - [x] **Audit & Remediation Phase 5 (`544f961`):** Complete `en` + `sw` l10n wiring across the app, SQLite-level balance/summary perf optimizations, `TransactionForm` refactor, release build config, and widget/repository test suite.

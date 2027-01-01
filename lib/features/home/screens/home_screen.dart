@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/services/widget_update_service.dart';
 import '../../../l10n/l10n.dart';
 import '../../../main.dart';
@@ -21,6 +22,7 @@ import '../../add_transaction/screens/add_transaction_screen.dart';
 import '../../budgets/providers/budget_providers.dart';
 import '../../budgets/screens/budget_detail_screen.dart';
 import '../../budgets/screens/budgets_screen.dart';
+import '../../budgets/widgets/breeze_budget_widgets.dart';
 import '../../budgets/widgets/budget_pacing_badge.dart';
 import '../../debts/providers/debt_providers.dart';
 import '../../debts/screens/debts_screen.dart';
@@ -136,19 +138,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              discreet
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: BreezeCircleIconButton(
+              icon: discreet
+                  ? PhosphorIconsRegular.eyeSlash
+                  : PhosphorIconsRegular.eye,
+              active: discreet,
+              tooltip: discreet
+                  ? l10n.discreetModeShowTooltip
+                  : l10n.discreetModeHideTooltip,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                ref.read(discreetModeProvider.notifier).toggle();
+              },
             ),
-            tooltip: discreet
-                ? l10n.discreetModeShowTooltip
-                : l10n.discreetModeHideTooltip,
-            onPressed: () {
-              HapticFeedback.selectionClick();
-              ref.read(discreetModeProvider.notifier).toggle();
-            },
           ),
         ],
       ),

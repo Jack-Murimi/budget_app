@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/currency_formatter.dart';
 import '../../../shared/widgets/motion.dart';
+import '../../budgets/widgets/breeze_budget_widgets.dart';
 
-/// Hero card: gradient surface, oversized animated net worth, glass pills.
+/// Breeze-styled net worth hero card with crisp surface layering, subtle
+/// emerald glow, tabular figures, and inset Income / Expenses stat pills.
 class SpendingSummaryCard extends StatelessWidget {
   final double netWorth;
   final double totalSpent;
@@ -25,11 +28,11 @@ class SpendingSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final p = BreezePalette.of(context);
     final l10n = context.l10n;
     final net = totalIncome - totalSpent;
     final isPositive = net >= 0;
-    final onHero = scheme.onPrimaryContainer;
+    final trendColor = isPositive ? p.success : p.danger;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -37,49 +40,46 @@ class SpendingSummaryCard extends StatelessWidget {
         haptic: true,
         onTap: onTap,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(24),
+              color: p.surface,
               border: Border.all(
-                color: scheme.primary.withValues(alpha: 0.28),
+                color: p.isDark
+                    ? p.line
+                    : p.primary.withValues(alpha: 0.22),
               ),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  scheme.primaryContainer,
-                  Color.lerp(
-                    scheme.primaryContainer,
-                    scheme.tertiaryContainer,
-                    0.7,
-                  )!,
-                ],
+                colors: p.isDark
+                    ? [
+                        Color.lerp(p.surface, p.primarySoft, 0.55)!,
+                        p.surface,
+                      ]
+                    : [
+                        p.primary.withValues(alpha: 0.08),
+                        p.surface,
+                      ],
               ),
             ),
             child: Stack(
               children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _HeroGridPainter(
-                      color: onHero.withValues(alpha: 0.045),
-                    ),
-                  ),
-                ),
                 Positioned(
-                  right: -40,
-                  top: -40,
+                  right: -46,
+                  top: -46,
                   child: Container(
-                    width: 160,
-                    height: 160,
+                    width: 156,
+                    height: 156,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: onHero.withValues(alpha: 0.06),
+                      color: p.primary.withValues(alpha: p.isDark ? 0.1 : 0.08),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -88,38 +88,54 @@ class SpendingSummaryCard extends StatelessWidget {
                           Text(
                             l10n.netWorth,
                             style: theme.textTheme.labelLarge?.copyWith(
-                              color: onHero.withValues(alpha: 0.78),
+                              color: p.ink2,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: 0.3,
                             ),
                           ),
                           if (onTap != null) ...[
-                            const SizedBox(width: 2),
+                            const SizedBox(width: 4),
                             Icon(
-                              Icons.chevron_right_rounded,
-                              size: 16,
-                              color: onHero.withValues(alpha: 0.7),
+                              PhosphorIconsRegular.caretRight,
+                              size: 14,
+                              color: p.ink2,
                             ),
                           ],
                           const Spacer(),
-                          Text(
-                            month,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: onHero.withValues(alpha: 0.72),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
                           Container(
-                            width: 7,
-                            height: 7,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: scheme.primary,
-                              shape: BoxShape.circle,
+                              color: p.surface2,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: p.line),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: p.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  month,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: p.ink2,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -130,46 +146,46 @@ class SpendingSummaryCard extends StatelessWidget {
                                   hidden: true,
                                 ),
                                 style: theme.textTheme.displaySmall?.copyWith(
-                                  fontSize: 38,
-                                  color: onHero,
+                                  fontSize: 34,
+                                  color: p.ink,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
                                 ),
                               )
                             : AnimatedAmount(
                                 value: netWorth,
                                 format: CurrencyFormatter.format,
                                 style: theme.textTheme.displaySmall?.copyWith(
-                                  fontSize: 38,
-                                  color: onHero,
+                                  fontSize: 34,
+                                  color: p.ink,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
                                 ),
                               ),
                       ),
                       const SizedBox(height: 10),
-                      AnimatedContainer(
-                        duration: Motion.medium,
-                        curve: Motion.emphasized,
+                      Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
                           color: isPositive
-                              ? scheme.primary.withValues(alpha: 0.16)
-                              : scheme.error.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: (isPositive ? scheme.primary : scheme.error)
-                                .withValues(alpha: 0.25),
-                          ),
+                              ? p.primarySoft
+                              : p.danger.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               isPositive
-                                  ? Icons.trending_up_rounded
-                                  : Icons.trending_down_rounded,
-                              size: 14,
-                              color: isPositive ? scheme.primary : scheme.error,
+                                  ? PhosphorIconsBold.trendUp
+                                  : PhosphorIconsBold.trendDown,
+                              size: 13,
+                              color: trendColor,
                             ),
                             const SizedBox(width: 5),
                             Text(
@@ -180,8 +196,7 @@ class SpendingSummaryCard extends StatelessWidget {
                                     )
                                   : '${isPositive ? '+' : ''}${CurrencyFormatter.format(net)}',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color:
-                                    isPositive ? scheme.primary : scheme.error,
+                                color: trendColor,
                                 fontWeight: FontWeight.w700,
                                 fontFeatures: const [
                                   FontFeature.tabularFigures()
@@ -193,10 +208,7 @@ class SpendingSummaryCard extends StatelessWidget {
                               Text(
                                 l10n.thisMonthSuffix,
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: (isPositive
-                                          ? scheme.primary
-                                          : scheme.error)
-                                      .withValues(alpha: 0.85),
+                                  color: trendColor.withValues(alpha: 0.85),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -204,25 +216,25 @@ class SpendingSummaryCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
                             child: _SummaryPill(
-                              icon: Icons.south_west_rounded,
+                              icon: PhosphorIconsBold.arrowDownLeft,
                               label: l10n.income,
                               amount: totalIncome,
-                              color: scheme.primary,
+                              color: p.success,
                               hiddenBalances: hiddenBalances,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: _SummaryPill(
-                              icon: Icons.north_east_rounded,
+                              icon: PhosphorIconsBold.arrowUpRight,
                               label: l10n.expensesLabel,
                               amount: totalSpent,
-                              color: scheme.error,
+                              color: p.danger,
                               hiddenBalances: hiddenBalances,
                             ),
                           ),
@@ -238,30 +250,6 @@ class SpendingSummaryCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _HeroGridPainter extends CustomPainter {
-  final Color color;
-
-  const _HeroGridPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 0.8;
-    const step = 26.0;
-    for (double x = step; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = step; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HeroGridPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 class _SummaryPill extends StatelessWidget {
@@ -282,33 +270,35 @@ class _SummaryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final p = BreezePalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
-        ),
+        color: p.surface2,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: p.line),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 16, color: color),
+            child: Icon(icon, size: 15, color: color),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label,
-                    style: theme.textTheme.labelSmall,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  label,
+                  style: theme.textTheme.labelSmall?.copyWith(color: p.ink2),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 hiddenBalances
                     ? Text(
                         CurrencyFormatter.formatAmount(
@@ -316,14 +306,18 @@ class _SummaryPill extends StatelessWidget {
                           hidden: true,
                         ),
                         style: theme.textTheme.titleSmall?.copyWith(
+                          color: p.ink,
                           fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       )
                     : AnimatedAmount(
                         value: amount,
                         format: CurrencyFormatter.formatCompact,
                         style: theme.textTheme.titleSmall?.copyWith(
+                          color: p.ink,
                           fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
               ],

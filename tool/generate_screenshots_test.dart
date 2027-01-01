@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:budget_app/core/database/app_database.dart';
@@ -46,6 +47,45 @@ Future<void> _loadRealFonts() async {
       Future.value(ByteData.sublistView(iconsFile.readAsBytesSync())),
     );
     await iconLoader.load();
+  }
+
+  // Load Phosphor icon fonts so golden screenshots render crisp glyphs.
+  final pkgConfigFile = File('.dart_tool/package_config.json');
+  if (pkgConfigFile.existsSync()) {
+    final decoded =
+        jsonDecode(pkgConfigFile.readAsStringSync()) as Map<String, dynamic>;
+    final packages = decoded['packages'] as List<dynamic>;
+    for (final entry in packages) {
+      final map = entry as Map<String, dynamic>;
+      if (map['name'] == 'phosphoricons_flutter') {
+        final rootUri = Uri.parse(map['rootUri'] as String);
+        final pkgDir = Directory.fromUri(rootUri);
+        final fontMap = <String, String>{
+          'packages/phosphoricons_flutter/Phosphor': 'Phosphor.ttf',
+          'packages/phosphoricons_flutter/PhosphorRegular': 'Phosphor.ttf',
+          'packages/phosphoricons_flutter/PhosphorFill': 'Phosphor-Fill.ttf',
+          'packages/phosphoricons_flutter/PhosphorBold': 'Phosphor-Bold.ttf',
+          'packages/phosphoricons_flutter/PhosphorLight': 'Phosphor-Light.ttf',
+          'packages/phosphoricons_flutter/PhosphorThin': 'Phosphor-Thin.ttf',
+          'packages/phosphoricons_flutter/PhosphorDuotone':
+              'Phosphor-Duotone.ttf',
+          'Phosphor': 'Phosphor.ttf',
+          'PhosphorFill': 'Phosphor-Fill.ttf',
+          'PhosphorBold': 'Phosphor-Bold.ttf',
+        };
+        for (final e in fontMap.entries) {
+          final f = File('${pkgDir.path}/lib/fonts/${e.value}');
+          if (f.existsSync()) {
+            final loader = FontLoader(e.key);
+            loader.addFont(
+              Future.value(ByteData.sublistView(f.readAsBytesSync())),
+            );
+            await loader.load();
+          }
+        }
+        break;
+      }
+    }
   }
 }
 
@@ -334,12 +374,13 @@ void main() {
       matchesGoldenFile('../docs/screenshots/home_dark.png'),
     );
 
-    // 4. Accounts screen (Kenyan banks & multi-currency)
+    // 4. Accounts screen (Kenyan banks & multi-currency, Breeze Dark)
     await tester.pumpWidget(
       _wrapScreen(
         db: db,
         prefs: prefs,
         home: const AccountsScreen(),
+        themeMode: ThemeMode.dark,
       ),
     );
     await tester.pumpAndSettle();
@@ -348,12 +389,13 @@ void main() {
       matchesGoldenFile('../docs/screenshots/accounts.png'),
     );
 
-    // 5. Budgets screen (multi-category & pacing)
+    // 5. Budgets screen (Stitch Breeze Dark Mode & Phosphor icons)
     await tester.pumpWidget(
       _wrapScreen(
         db: db,
         prefs: prefs,
         home: const BudgetsScreen(),
+        themeMode: ThemeMode.dark,
       ),
     );
     await tester.pumpAndSettle();

@@ -9,6 +9,7 @@ import 'package:budget_app/shared/providers/theme_provider.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -210,7 +211,7 @@ void main() {
     expect(find.text('Ksh 1,200 (100.0%)'), findsOneWidget);
 
     // Toggle Discreet Mode via AppBar eye icon
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    await tester.tap(find.byIcon(PhosphorIconsRegular.eye));
     await tester.pumpAndSettle();
 
     expect(find.text('Ksh •••••'), findsWidgets);
@@ -219,7 +220,7 @@ void main() {
     expect(find.text('Ksh 1,200 (100.0%)'), findsNothing);
 
     // Disable Discreet Mode and verify Accounts 'See all' opens AccountsScreen
-    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+    await tester.tap(find.byIcon(PhosphorIconsRegular.eyeSlash));
     await tester.pumpAndSettle();
     final accountsSeeAll = find.text('See all').first;
     await tester.ensureVisible(accountsSeeAll);

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/motion.dart';
 import '../../budgets/screens/budgets_screen.dart';
+import '../../budgets/widgets/breeze_budget_widgets.dart';
 import '../../more/screens/more_screen.dart';
 import '../../transactions/screens/transactions_screen.dart';
 import '../providers/navigation_providers.dart';
@@ -31,6 +33,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final p = BreezePalette.of(context);
     final selectedIndex = ref.watch(selectedTabProvider);
     final clampedIndex = selectedIndex.clamp(0, 3);
     final showFab = clampedIndex == 0 || clampedIndex == 1;
@@ -46,35 +49,40 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                 : const SizedBox.shrink(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: clampedIndex,
-        animationDuration: Motion.medium,
-        onDestinationSelected: (i) {
-          if (i != clampedIndex) HapticFeedback.selectionClick();
-          ref.read(selectedTabProvider.notifier).state = i;
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.dashboard_outlined),
-            selectedIcon: const Icon(Icons.dashboard_rounded),
-            label: l10n.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long_rounded),
-            label: l10n.navTransactions,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.pie_chart_outline_rounded),
-            selectedIcon: const Icon(Icons.pie_chart_rounded),
-            label: l10n.navBudgets,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.more_horiz_rounded),
-            selectedIcon: const Icon(Icons.more_horiz_rounded),
-            label: l10n.navMore,
-          ),
-        ],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: p.line, width: 1)),
+        ),
+        child: NavigationBar(
+          selectedIndex: clampedIndex,
+          animationDuration: Motion.medium,
+          onDestinationSelected: (i) {
+            if (i != clampedIndex) HapticFeedback.selectionClick();
+            ref.read(selectedTabProvider.notifier).state = i;
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(PhosphorIconsRegular.house),
+              selectedIcon: const Icon(PhosphorIconsFill.house),
+              label: l10n.navHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(PhosphorIconsRegular.receipt),
+              selectedIcon: const Icon(PhosphorIconsFill.receipt),
+              label: l10n.navTransactions,
+            ),
+            NavigationDestination(
+              icon: const Icon(PhosphorIconsRegular.chartPieSlice),
+              selectedIcon: const Icon(PhosphorIconsFill.chartPieSlice),
+              label: l10n.navBudgets,
+            ),
+            NavigationDestination(
+              icon: const Icon(PhosphorIconsRegular.dotsThreeCircle),
+              selectedIcon: const Icon(PhosphorIconsFill.dotsThreeCircle),
+              label: l10n.navMore,
+            ),
+          ],
+        ),
       ),
       floatingActionButton: AnimatedSwitcher(
         duration: Motion.medium,

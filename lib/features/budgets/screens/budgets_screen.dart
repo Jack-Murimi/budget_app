@@ -343,7 +343,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             badgeColor: spentColor,
             valueText: CurrencyFormatter.format(overview.effectiveSpent),
             footLeft: _periodLabel(overview.period, l10n),
-            footRight: CurrencyFormatter.format(overview.effectiveLimit),
+            footRight: CurrencyFormatter.formatCompact(overview.effectiveLimit),
             progress: overview.progress,
             progressColor: spentColor,
             sparkPoints: isOver
